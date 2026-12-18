@@ -68,7 +68,7 @@ describe('BulkRenameDialog', () => {
     it('renders the dialog when isOpen is true', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      expect(screen.getByText('Bulk Rename')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
   });
 
@@ -76,19 +76,19 @@ describe('BulkRenameDialog', () => {
     it('displays the dialog title', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      expect(screen.getByText('Bulk Rename')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
 
     it('displays file count summary', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      expect(screen.getByText(/3\s*files/)).toBeInTheDocument();
+      expect(screen.getByText('fileCount')).toBeInTheDocument();
     });
 
     it('displays singular file count when only one file', () => {
       render(<BulkRenameDialog {...mockProps} files={[mockFiles[0]]} />);
 
-      expect(screen.getByText(/1\s*file(?!s)/)).toBeInTheDocument();
+      expect(screen.getByText('fileCount')).toBeInTheDocument();
     });
 
     it('displays pattern input', () => {
@@ -108,19 +108,19 @@ describe('BulkRenameDialog', () => {
     it('displays Cancel button', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      expect(screen.getByText('Cancel')).toBeInTheDocument();
+      expect(screen.getByText('cancel')).toBeInTheDocument();
     });
 
     it('displays Preview button', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      expect(screen.getByText('Preview')).toBeInTheDocument();
+      expect(screen.getByText('preview')).toBeInTheDocument();
     });
 
     it('displays Rename button', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      expect(screen.getByText('Rename')).toBeInTheDocument();
+      expect(screen.getByText('rename')).toBeInTheDocument();
     });
   });
 
@@ -219,11 +219,11 @@ describe('BulkRenameDialog', () => {
       fireEvent.change(replacementInput, { target: { value: 'img' } });
 
       await waitFor(() => {
-        expect(screen.getByText('Preview')).toBeInTheDocument();
+        expect(screen.getByText('preview')).toBeInTheDocument();
       });
 
       // Click explicit preview
-      fireEvent.click(screen.getByText('Preview'));
+      fireEvent.click(screen.getByText('preview'));
 
       await waitFor(() => {
         // DiffText renders names across multiple <span> elements,
@@ -275,7 +275,7 @@ describe('BulkRenameDialog', () => {
     it('disables Rename button when pattern is empty', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      const renameSpan = screen.getByText('Rename');
+      const renameSpan = screen.getByText('rename');
       const renameButton = renameSpan.closest('button');
       expect(renameButton).toBeDisabled();
     });
@@ -283,7 +283,7 @@ describe('BulkRenameDialog', () => {
     it('disables Preview button when pattern is empty', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      const previewSpan = screen.getByText('Preview');
+      const previewSpan = screen.getByText('preview');
       const previewButton = previewSpan.closest('button');
       expect(previewButton).toBeDisabled();
     });
@@ -293,7 +293,7 @@ describe('BulkRenameDialog', () => {
     it('calls onClose when Cancel is clicked', () => {
       render(<BulkRenameDialog {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Cancel'));
+      fireEvent.click(screen.getByText('cancel'));
 
       expect(mockProps.onClose).toHaveBeenCalledTimes(1);
     });

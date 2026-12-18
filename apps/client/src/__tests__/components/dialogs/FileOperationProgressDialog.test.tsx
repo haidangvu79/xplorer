@@ -202,7 +202,7 @@ describe('FileOperationProgressDialog', () => {
         );
       });
 
-      expect(screen.getByText('Done')).toBeInTheDocument();
+      expect(screen.getByText('statusDone')).toBeInTheDocument();
     });
 
     it('auto-dismisses completed operations after 4 seconds', async () => {
@@ -221,14 +221,14 @@ describe('FileOperationProgressDialog', () => {
         );
       });
 
-      expect(screen.getByText('Done')).toBeInTheDocument();
+      expect(screen.getByText('statusDone')).toBeInTheDocument();
 
       // Advance past the 4s auto-dismiss
       await act(async () => {
         vi.advanceTimersByTime(4500);
       });
 
-      expect(screen.queryByText('Done')).not.toBeInTheDocument();
+      expect(screen.queryByText('statusDone')).not.toBeInTheDocument();
     });
 
     it('shows total bytes for completed operations', async () => {
@@ -288,7 +288,7 @@ describe('FileOperationProgressDialog', () => {
         );
       });
 
-      expect(screen.getByText('Failed')).toBeInTheDocument();
+      expect(screen.getByText('statusFailed')).toBeInTheDocument();
     });
 
     it('auto-dismisses failed operations after 4 seconds', async () => {
@@ -448,7 +448,7 @@ describe('FileOperationProgressDialog', () => {
         );
       });
 
-      expect(screen.getByText('Unknown')).toBeInTheDocument();
+      expect(screen.getByText('unknownFile')).toBeInTheDocument();
     });
   });
 
@@ -525,7 +525,7 @@ describe('FileOperationProgressDialog', () => {
         );
       });
 
-      expect(screen.getByText('File Operation')).toBeInTheDocument();
+      expect(screen.getByText('fileOperation')).toBeInTheDocument();
     });
   });
 });

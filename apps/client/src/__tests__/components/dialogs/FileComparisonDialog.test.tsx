@@ -339,8 +339,8 @@ describe('FileComparisonDialog', () => {
     await waitFor(() => {
       expect(screen.getAllByText('file1.txt').length).toBeGreaterThan(0);
       expect(screen.getAllByText('file2.txt').length).toBeGreaterThan(0);
-      expect(screen.getByText('Size: 1.0 KB')).toBeInTheDocument();
-      expect(screen.getByText('Size: 2.0 KB')).toBeInTheDocument();
+      expect(screen.getByText('Size: 1024 B')).toBeInTheDocument();
+      expect(screen.getByText('Size: 2048 B')).toBeInTheDocument();
     });
   });
 

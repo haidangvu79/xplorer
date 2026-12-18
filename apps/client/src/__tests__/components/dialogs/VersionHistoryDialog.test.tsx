@@ -63,7 +63,7 @@ describe('VersionHistoryDialog', () => {
 
     it('renders when open', async () => {
       render(<VersionHistoryDialog {...defaultProps} />);
-      expect(screen.getByText('Version History')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
   });
 
@@ -79,8 +79,8 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Version 1')).toBeInTheDocument();
-        expect(screen.getByText('Version 2')).toBeInTheDocument();
+        // One versionLabel per version (the t() mock drops the {{n}} value)
+        expect(screen.getAllByText('versionLabel')).toHaveLength(2);
       });
     });
 
@@ -88,7 +88,7 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('2 versions')).toBeInTheDocument();
+        expect(screen.getByText('versionCount')).toBeInTheDocument();
       });
     });
 
@@ -109,7 +109,7 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('No versions saved yet')).toBeInTheDocument();
+        expect(screen.getByText('noVersions')).toBeInTheDocument();
       });
     });
 
@@ -119,9 +119,7 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(
-          screen.getByText(/Click "Create Snapshot" to save the current state/),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/noVersionsHint/)).toBeInTheDocument();
       });
     });
   });
@@ -129,17 +127,17 @@ describe('VersionHistoryDialog', () => {
   describe('Create snapshot', () => {
     it('has Create Snapshot button', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
-      expect(screen.getByText('Create Snapshot')).toBeInTheDocument();
+      expect(screen.getByText('createSnapshot')).toBeInTheDocument();
     });
 
     it('creates a version when clicking Create Snapshot', async () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Version 1')).toBeInTheDocument();
+        expect(screen.getAllByText('versionLabel').length).toBeGreaterThan(0);
       });
 
-      fireEvent.click(screen.getByText('Create Snapshot'));
+      fireEvent.click(screen.getByText('createSnapshot'));
 
       await waitFor(() => {
         expect(mockCreateVersion).toHaveBeenCalledWith('C:\\Users\\Test\\notes.txt');
@@ -150,14 +148,14 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Version 1')).toBeInTheDocument();
+        expect(screen.getAllByText('versionLabel').length).toBeGreaterThan(0);
       });
 
-      fireEvent.click(screen.getByText('Create Snapshot'));
+      fireEvent.click(screen.getByText('createSnapshot'));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Version created' }),
+          expect.objectContaining({ title: 'toastCreatedTitle' }),
         );
       });
     });
@@ -168,7 +166,7 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Delete All')).toBeInTheDocument();
+        expect(screen.getByText('deleteAll')).toBeInTheDocument();
       });
     });
 
@@ -178,7 +176,7 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.queryByText('Delete All')).not.toBeInTheDocument();
+        expect(screen.queryByText('deleteAll')).not.toBeInTheDocument();
       });
     });
 
@@ -186,10 +184,10 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Delete All')).toBeInTheDocument();
+        expect(screen.getByText('deleteAll')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('Delete All'));
+      fireEvent.click(screen.getByText('deleteAll'));
 
       await waitFor(() => {
         expect(mockDeleteAllVersions).toHaveBeenCalledWith('C:\\Users\\Test\\notes.txt');
@@ -214,7 +212,7 @@ describe('VersionHistoryDialog', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Try again')).toBeInTheDocument();
+        expect(screen.getByText('tryAgain')).toBeInTheDocument();
       });
     });
   });
@@ -223,7 +221,7 @@ describe('VersionHistoryDialog', () => {
     it('calls onClose when Close footer button is clicked', () => {
       render(<VersionHistoryDialog {...defaultProps} />);
       // There is a "Close" button in the footer
-      fireEvent.click(screen.getByText('Close'));
+      fireEvent.click(screen.getByText('close'));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
   });

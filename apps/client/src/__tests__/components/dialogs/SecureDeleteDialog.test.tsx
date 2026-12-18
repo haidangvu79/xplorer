@@ -86,7 +86,7 @@ describe('SecureDeleteDialog', () => {
     it('renders when open with files', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
       // "Secure Delete" appears in both the heading and the button
-      const elements = screen.getAllByText('Secure Delete');
+      const elements = screen.getAllByText('title');
       expect(elements.length).toBeGreaterThanOrEqual(1);
     });
   });
@@ -94,12 +94,12 @@ describe('SecureDeleteDialog', () => {
   describe('Warning display', () => {
     it('shows irreversibility warning', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByText('This action is irreversible.')).toBeInTheDocument();
+      expect(screen.getByText('warningIrreversible')).toBeInTheDocument();
     });
 
     it('shows DoD standard description', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByText(/DoD 5220.22-M standard/)).toBeInTheDocument();
+      expect(screen.getByText(/warningDescription/)).toBeInTheDocument();
     });
   });
 
@@ -111,12 +111,12 @@ describe('SecureDeleteDialog', () => {
 
     it('shows "Files (N)" label for multiple files', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByText('Files (2)')).toBeInTheDocument();
+      expect(screen.getByText('filesLabel')).toBeInTheDocument();
     });
 
     it('shows "File" label for single file', () => {
       render(<SecureDeleteDialog {...defaultProps} files={[sampleFiles[0]]} />);
-      expect(screen.getByText('File')).toBeInTheDocument();
+      expect(screen.getByText('fileLabel')).toBeInTheDocument();
     });
 
     it('truncates long file lists with "and N more"', () => {
@@ -129,7 +129,7 @@ describe('SecureDeleteDialog', () => {
         file_type: 'text',
       }));
       render(<SecureDeleteDialog {...defaultProps} files={manyFiles} />);
-      expect(screen.getByText(/and 2 more/)).toBeInTheDocument();
+      expect(screen.getByText(/andMore/)).toBeInTheDocument();
     });
   });
 
@@ -142,14 +142,14 @@ describe('SecureDeleteDialog', () => {
 
     it('shows pass options', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByText('1 pass (quick)')).toBeInTheDocument();
-      expect(screen.getByText('3 passes (DoD 5220.22-M)')).toBeInTheDocument();
-      expect(screen.getByText('7 passes (maximum)')).toBeInTheDocument();
+      expect(screen.getByText('passes1')).toBeInTheDocument();
+      expect(screen.getByText('passes3')).toBeInTheDocument();
+      expect(screen.getByText('passes7')).toBeInTheDocument();
     });
 
     it('shows pass description for 3 passes', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByText('Zeros, ones, then random data')).toBeInTheDocument();
+      expect(screen.getByText('passesDesc3')).toBeInTheDocument();
     });
 
     it('allows changing pass count', () => {
@@ -161,21 +161,21 @@ describe('SecureDeleteDialog', () => {
 
     it('shows overwrite pattern description', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByText('Pass 1: Fill with zeros (0x00)')).toBeInTheDocument();
-      expect(screen.getByText('Pass 2: Fill with ones (0xFF)')).toBeInTheDocument();
-      expect(screen.getByText('Pass 3: Fill with random data')).toBeInTheDocument();
+      expect(screen.getByText('pass1Desc')).toBeInTheDocument();
+      expect(screen.getByText('pass2Desc')).toBeInTheDocument();
+      expect(screen.getByText('pass3Desc')).toBeInTheDocument();
     });
   });
 
   describe('Confirmation checkbox', () => {
     it('shows confirmation checkbox', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByText(/permanently destroy the selected/)).toBeInTheDocument();
+      expect(screen.getByText(/confirmText/)).toBeInTheDocument();
     });
 
     it('delete button is disabled without confirmation', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      const deleteButton = screen.getByLabelText('Securely delete files');
+      const deleteButton = screen.getByLabelText('deleteAriaLabel');
       expect(deleteButton).toBeDisabled();
     });
 
@@ -184,7 +184,7 @@ describe('SecureDeleteDialog', () => {
       const checkbox = screen.getByRole('checkbox');
       fireEvent.click(checkbox);
 
-      const deleteButton = screen.getByLabelText('Securely delete files');
+      const deleteButton = screen.getByLabelText('deleteAriaLabel');
       expect(deleteButton).not.toBeDisabled();
     });
   });
@@ -197,7 +197,7 @@ describe('SecureDeleteDialog', () => {
       fireEvent.click(screen.getByRole('checkbox'));
 
       // Click delete
-      fireEvent.click(screen.getByLabelText('Securely delete files'));
+      fireEvent.click(screen.getByLabelText('deleteAriaLabel'));
 
       await waitFor(() => {
         expect(mockSecureDelete).toHaveBeenCalledWith(
@@ -211,7 +211,7 @@ describe('SecureDeleteDialog', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
 
       fireEvent.click(screen.getByRole('checkbox'));
-      fireEvent.click(screen.getByLabelText('Securely delete files'));
+      fireEvent.click(screen.getByLabelText('deleteAriaLabel'));
 
       await waitFor(() => {
         expect(defaultProps.onComplete).toHaveBeenCalled();
@@ -223,11 +223,11 @@ describe('SecureDeleteDialog', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
 
       fireEvent.click(screen.getByRole('checkbox'));
-      fireEvent.click(screen.getByLabelText('Securely delete files'));
+      fireEvent.click(screen.getByLabelText('deleteAriaLabel'));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Securely Deleted' }),
+          expect.objectContaining({ title: 'toastSuccessTitle' }),
         );
       });
     });
@@ -238,12 +238,12 @@ describe('SecureDeleteDialog', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
 
       fireEvent.click(screen.getByRole('checkbox'));
-      fireEvent.click(screen.getByLabelText('Securely delete files'));
+      fireEvent.click(screen.getByLabelText('deleteAriaLabel'));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: 'Secure Delete Failed',
+            title: 'toastFailedTitle',
             variant: 'destructive',
           }),
         );
@@ -260,12 +260,12 @@ describe('SecureDeleteDialog', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
 
       fireEvent.click(screen.getByRole('checkbox'));
-      fireEvent.click(screen.getByLabelText('Securely delete files'));
+      fireEvent.click(screen.getByLabelText('deleteAriaLabel'));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: 'Secure Delete Failed',
+            title: 'toastFailedTitle',
             variant: 'destructive',
           }),
         );
@@ -276,12 +276,12 @@ describe('SecureDeleteDialog', () => {
   describe('Cancel', () => {
     it('renders Cancel button', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByLabelText('Cancel')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'cancel' })).toBeInTheDocument();
     });
 
     it('calls onClose when Cancel is clicked', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      fireEvent.click(screen.getByLabelText('Cancel'));
+      fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
 
@@ -292,12 +292,12 @@ describe('SecureDeleteDialog', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
 
       fireEvent.click(screen.getByRole('checkbox'));
-      fireEvent.click(screen.getByLabelText('Securely delete files'));
+      fireEvent.click(screen.getByLabelText('deleteAriaLabel'));
 
       // Wait for the processing state to be set
       await waitFor(() => {
         // The cancel button should be disabled during processing
-        expect(screen.getByLabelText('Cancel')).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeDisabled();
       });
     });
   });
@@ -309,7 +309,7 @@ describe('SecureDeleteDialog', () => {
       fireEvent.click(screen.getByRole('checkbox'));
 
       // Find the dialog container by the heading
-      const heading = screen.getByRole('heading', { name: 'Secure Delete' });
+      const heading = screen.getByRole('heading', { name: 'title' });
       const dialog = heading.closest('div[class*="bg-xp-surface"]')!;
       fireEvent.keyDown(dialog, { key: 'Enter' });
 
@@ -321,7 +321,7 @@ describe('SecureDeleteDialog', () => {
     it('closes on Escape key', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
 
-      const heading = screen.getByRole('heading', { name: 'Secure Delete' });
+      const heading = screen.getByRole('heading', { name: 'title' });
       const dialog = heading.closest('div[class*="bg-xp-surface"]')!;
       fireEvent.keyDown(dialog, { key: 'Escape' });
 
@@ -332,7 +332,7 @@ describe('SecureDeleteDialog', () => {
   describe('Delete button label', () => {
     it('shows Secure Delete button with trash icon', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByLabelText('Securely delete files')).toBeInTheDocument();
+      expect(screen.getByLabelText('deleteAriaLabel')).toBeInTheDocument();
       expect(screen.getByTestId('trash-icon')).toBeInTheDocument();
     });
   });
@@ -340,12 +340,12 @@ describe('SecureDeleteDialog', () => {
   describe('Close button', () => {
     it('renders close button in header', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      expect(screen.getByLabelText('Close secure delete dialog')).toBeInTheDocument();
+      expect(screen.getByLabelText('closeAriaLabel')).toBeInTheDocument();
     });
 
     it('calls onClose when close button clicked', () => {
       render(<SecureDeleteDialog {...defaultProps} />);
-      fireEvent.click(screen.getByLabelText('Close secure delete dialog'));
+      fireEvent.click(screen.getByLabelText('closeAriaLabel'));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
   });

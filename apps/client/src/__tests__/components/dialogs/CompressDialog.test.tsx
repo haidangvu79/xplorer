@@ -81,7 +81,7 @@ describe('CompressDialog', () => {
     it('renders the dialog when isOpen is true', async () => {
       render(<CompressDialog {...mockProps} />);
 
-      expect(screen.getByText('Compress Files')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
   });
 
@@ -89,27 +89,27 @@ describe('CompressDialog', () => {
     it('displays the dialog title', () => {
       render(<CompressDialog {...mockProps} />);
 
-      expect(screen.getByText('Compress Files')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
 
     it('displays Compress button', async () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Compress')).toBeInTheDocument();
+        expect(screen.getByText('compress')).toBeInTheDocument();
       });
     });
 
     it('displays Cancel button', () => {
       render(<CompressDialog {...mockProps} />);
 
-      expect(screen.getByText('Cancel')).toBeInTheDocument();
+      expect(screen.getByText('cancel')).toBeInTheDocument();
     });
 
     it('displays close button with aria-label', () => {
       render(<CompressDialog {...mockProps} />);
 
-      expect(screen.getByLabelText('Close compress dialog')).toBeInTheDocument();
+      expect(screen.getByLabelText('close')).toBeInTheDocument();
     });
   });
 
@@ -118,7 +118,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Files to compress:')).toBeInTheDocument();
+        expect(screen.getByText('filesToCompress')).toBeInTheDocument();
         expect(screen.getByText('3')).toBeInTheDocument(); // total_files
         expect(screen.getByText('1')).toBeInTheDocument(); // total_directories
       });
@@ -140,7 +140,7 @@ describe('CompressDialog', () => {
 
       render(<CompressDialog {...mockProps} />);
 
-      expect(screen.getByText('Analyzing files...')).toBeInTheDocument();
+      expect(screen.getByText('analyzing')).toBeInTheDocument();
     });
 
     it('shows error state when compression info fails', async () => {
@@ -149,7 +149,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Error Analyzing Files')).toBeInTheDocument();
+        expect(screen.getByText('errorAnalyzingTitle')).toBeInTheDocument();
         expect(screen.getByText('Access denied')).toBeInTheDocument();
       });
     });
@@ -160,7 +160,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Try Again')).toBeInTheDocument();
+        expect(screen.getByText('tryAgain')).toBeInTheDocument();
       });
     });
   });
@@ -170,11 +170,11 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Output Path')).toBeInTheDocument();
+        expect(screen.getByText('outputPath')).toBeInTheDocument();
       });
 
       // Should have an auto-generated output path
-      const outputInput = screen.getByPlaceholderText('Enter output path...');
+      const outputInput = screen.getByPlaceholderText('outputPathPlaceholder');
       expect(outputInput).toBeInTheDocument();
     });
 
@@ -182,10 +182,10 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Output Path')).toBeInTheDocument();
+        expect(screen.getByText('outputPath')).toBeInTheDocument();
       });
 
-      const outputInput = screen.getByPlaceholderText('Enter output path...');
+      const outputInput = screen.getByPlaceholderText('outputPathPlaceholder');
       fireEvent.change(outputInput, { target: { value: 'D:\\archives\\my_archive.zip' } });
 
       expect(outputInput).toHaveValue('D:\\archives\\my_archive.zip');
@@ -195,7 +195,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByLabelText('Browse for output directory')).toBeInTheDocument();
+        expect(screen.getByLabelText('browseOutputDir')).toBeInTheDocument();
       });
     });
   });
@@ -205,7 +205,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Compression Format')).toBeInTheDocument();
+        expect(screen.getByText('format')).toBeInTheDocument();
         expect(screen.getByText('Zip')).toBeInTheDocument();
         expect(screen.getByText('TarGz')).toBeInTheDocument();
         expect(screen.getByText('TarBz2')).toBeInTheDocument();
@@ -240,7 +240,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText(/Compression Level: 6/)).toBeInTheDocument();
+        expect(screen.getByText('level')).toBeInTheDocument();
       });
     });
 
@@ -248,8 +248,8 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Fastest (1)')).toBeInTheDocument();
-        expect(screen.getByText('Best (9)')).toBeInTheDocument();
+        expect(screen.getByText('levelFastest')).toBeInTheDocument();
+        expect(screen.getByText('levelBest')).toBeInTheDocument();
       });
     });
   });
@@ -259,10 +259,8 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Password Protection (Optional)')).toBeInTheDocument();
-        expect(
-          screen.getByPlaceholderText('Enter password to protect archive...'),
-        ).toBeInTheDocument();
+        expect(screen.getByText('passwordLabel')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('passwordPlaceholder')).toBeInTheDocument();
       });
     });
 
@@ -270,7 +268,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        const passwordInput = screen.getByPlaceholderText('Enter password to protect archive...');
+        const passwordInput = screen.getByPlaceholderText('passwordPlaceholder');
         fireEvent.change(passwordInput, { target: { value: 'secret123' } });
         expect(passwordInput).toHaveValue('secret123');
       });
@@ -282,7 +280,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Include hidden files')).toBeInTheDocument();
+        expect(screen.getByText('includeHidden')).toBeInTheDocument();
       });
     });
 
@@ -290,7 +288,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Follow symbolic links')).toBeInTheDocument();
+        expect(screen.getByText('followSymlinks')).toBeInTheDocument();
       });
     });
 
@@ -298,7 +296,7 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        const checkbox = screen.getByText('Include hidden files')
+        const checkbox = screen.getByText('includeHidden')
           .previousElementSibling as HTMLInputElement;
         expect(checkbox.checked).toBe(false);
         fireEvent.click(checkbox);
@@ -312,10 +310,10 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Compress')).toBeInTheDocument();
+        expect(screen.getByText('compress')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('Compress'));
+      fireEvent.click(screen.getByText('compress'));
 
       await waitFor(() => {
         expect(TauriAPI.compressFiles).toHaveBeenCalled();
@@ -326,13 +324,13 @@ describe('CompressDialog', () => {
       render(<CompressDialog {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Output Path')).toBeInTheDocument();
+        expect(screen.getByText('outputPath')).toBeInTheDocument();
       });
 
-      const outputInput = screen.getByPlaceholderText('Enter output path...');
+      const outputInput = screen.getByPlaceholderText('outputPathPlaceholder');
       fireEvent.change(outputInput, { target: { value: '' } });
 
-      const compressButton = screen.getByLabelText('Compress files');
+      const compressButton = screen.getByLabelText('compress');
       expect(compressButton).toBeDisabled();
     });
   });
@@ -341,7 +339,7 @@ describe('CompressDialog', () => {
     it('calls onClose when Cancel is clicked', () => {
       render(<CompressDialog {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Cancel'));
+      fireEvent.click(screen.getByText('cancel'));
 
       expect(mockProps.onClose).toHaveBeenCalledTimes(1);
     });
@@ -349,7 +347,7 @@ describe('CompressDialog', () => {
     it('calls onClose when close button is clicked', () => {
       render(<CompressDialog {...mockProps} />);
 
-      fireEvent.click(screen.getByLabelText('Close compress dialog'));
+      fireEvent.click(screen.getByLabelText('close'));
 
       expect(mockProps.onClose).toHaveBeenCalled();
     });
