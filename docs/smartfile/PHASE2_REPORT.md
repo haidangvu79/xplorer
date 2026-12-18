@@ -71,6 +71,33 @@ Chạy lại: `cd apps/src-tauri && cargo test --release --lib measure_watcher_b
 - Trong mọi lần đo **không gặp cờ rescan** (FSEvents không làm rơi event với 20k event/0,5 s). Nhánh rescan mới chỉ được kiểm bằng event giả (`rescan_flag_triggers_a_full_rescan_of_the_root`).
 - Lỗi duy nhất là **giả định về đường dẫn**, không phải về FSEvents. `tempfile` trên macOS nằm dưới `/var/folders`, mà `/var` là symlink tới `/private/var`. Rule exclusion được canonicalize, nhưng test lại quét root chưa canonicalize. App không bị lỗi này vì `normalize_roots` luôn canonicalize root, và các test `sync.rs` cũng đã làm như vậy. Đã sửa phần setup của test, không nới lỏng assert.
 
+## Chạy thật trong app (bản debug `.app`, quét `~`)
+
+Bản `tauri dev` là binary chưa đóng gói nên công cụ điều khiển không nhận ra được. App được đóng gói bằng `tauri build --debug --bundles app` (`com.xplorer.app`), không đổi code. Hộp thoại quyền macOS do người dùng tự trả lời.
+
+| Chỉ số | Kết quả |
+|---|---|
+| Root | `/Users/haidangvu` (mặc định, exclude `~/Library`, `node_modules`, `__pycache__`, `*.photoslibrary`, file ẩn) |
+| Số mục / bị exclude / thư mục không đọc được | **211.126** / 965 / **0** |
+| Thời gian quét (bản **debug**, 1 luồng) | **25,3 s** |
+| RAM / file index | khoảng 15,2 MB / 15,7 MB |
+| Watcher | Live. File mới tạo trong `~/dev/xplorer` có trong index đã lưu sau dưới 1 s |
+| Query p95 ở cỡ này (bench release, 211.119 entry) | p50 3,32 ms, **p95 7,39 ms**, max 27,46 ms, **đạt mốc ≤ 30 ms** |
+
+**Lỗi tìm thấy và đã sửa (`fix(search): make the sidebar search use the global index`):** Phase 1 chỉ nối index vào `SmartSearch.tsx`, nhưng component này **không được mount ở đâu cả** (đã là code chết từ upstream `f59e6202`). Ô tìm kiếm thật (`explorer/SearchResultsPanel.tsx` → `hooks/use-live-search.ts`) vẫn duyệt thư mục hiện tại bằng `find_files`, nên ở màn Home không ra gì. Giờ `useLiveSearch` hỏi index trước: giới hạn trong thư mục đang mở nếu đó là path thật, còn ở Home thì tìm toàn bộ. Nó quay về `find_files` khi index trống/lỗi, hoặc khi không có kết quả nào trong thư mục đang mở (thư mục có thể nằm ngoài root, hoặc là thư mục ẩn). Debounce là 50 ms khi index đã sẵn sàng.
+
+Kiểm tra trong app sau khi sửa, gõ từ màn Home:
+- Tên file vừa tạo lúc app đang mở → ra đúng 1 kết quả (watcher → index → ô tìm kiếm).
+- `phase report` → 2 file `PHASE1/2_REPORT.md`, có kích thước thật.
+- `au lac grand` (không dấu) → 5 file "Âu Lạc Grand Prize…" trong 5 thư mục, có cả `~/Desktop`.
+
+Test của hook: thêm 5 test cho index, đều pass. **11 test cũ trong `use-live-search.test.ts` đã fail sẵn ở upstream:** chúng mock `readDirectory`, trong khi hook đã dùng `findFiles` từ commit `e31363e0`. Số fail giữ nguyên trước và sau khi sửa. `SearchResultsPanel.test.tsx` và `LeftSidebar.test.tsx` **treo cả trên code gốc** (giống `SmartSearch.test.tsx` ở Phase 1).
+
+**Quan sát thêm:**
+- Engine nội dung cũ (`SearchEngine`) vẫn tự index nền **616.639 file** trong `~` khi mở app (hành vi upstream). Nó tốn CPU/IO song song với global index; nên cân nhắc tắt hoặc giới hạn ở Phase 3.
+- Global index được lưu lại (15 MB) **mỗi 30 s** khi app mở, tức là có thứ gì đó trong `~` (không ẩn, không bị exclude) thay đổi liên tục. Ghi 15 MB mỗi 30 s là tốn; cần tìm path gây ra, hoặc chuyển sang lưu theo kiểu append/delta.
+- Phần tô sáng kết quả chỉ tô token khớp nguyên văn ("Grand"), không tô phần khớp sau khi bỏ dấu ("Âu Lạc").
+
 ## Giới hạn đã biết
 
 - **Nội dung file thay đổi trong lúc app đóng chỉ được phát hiện bằng full scan.** `reconcile_all` chỉ so mtime của *thư mục*. Sửa nội dung một file (cùng tên, cùng thư mục) không làm đổi mtime thư mục, nên size/ngày của file đó vẫn cũ cho tới lần Scan tiếp theo. Tạo, xoá, đổi tên khi app đóng thì được bắt.
@@ -78,4 +105,3 @@ Chạy lại: `cd apps/src-tauri && cargo test --release --lib measure_watcher_b
 - **Volume gắn lại** (remount): root offline giữ dữ liệu, nhưng watcher chỉ được bật lại sau một lần scan hoặc khi đổi settings (`restart_live`). Chưa có cơ chế tự phát hiện volume gắn lại. Hành vi của FSEvents lúc tháo volume khi đang watch **chưa được kiểm**.
 - Batch lớn giữ write lock của root khoảng 60–80 ms cho 10k path (xem trên). Muốn giảm thì chia batch hoặc dựng phần cây con ngoài lock.
 - Phần nhận diện file theo identity (inode) chưa có. Move được xử lý là xoá + thêm, nên đúng về kết quả nhưng không giữ "id" của entry.
-- UI mới chưa được mở trong cửa sổ app thật ở phiên này. Mới kiểm bằng vitest; chưa chạy `tauri:dev` và chưa quét `~` thật, vì việc đó cần người dùng tự trả lời hộp thoại quyền macOS.
