@@ -652,6 +652,12 @@ fn main() {
                 let _ = pty::pty_kill_all();
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                // SmartFile: persist incremental index changes not saved yet.
+                xplorer::search::global::global().save_if_dirty();
+            }
+        });
 }

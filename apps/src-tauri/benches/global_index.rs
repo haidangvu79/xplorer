@@ -1,7 +1,6 @@
 // SmartFile: benchmark of the global metadata store (search/global: store + query)
 // on a synthetic tree (~1 folder per 9 files). No file system access.
 // Run: cd apps/src-tauri && cargo bench --bench global_index -- 100000 500000 1000000
-use std::sync::Arc;
 use std::time::Instant;
 use xplorer::search::global::query::{search, GlobalQuery};
 use xplorer::search::global::store::{EntryKind, Segment, NO_PARENT};
@@ -192,10 +191,10 @@ fn main() {
             }
         }
         let build_ms = t.elapsed().as_secs_f64() * 1000.0;
-        let segs = vec![Arc::new(seg)];
-        let total = segs[0].len();
+        let seg_refs = [&seg];
+        let total = seg.len();
         println!("\n== {n_files} files ({total} entries incl. {} dirs) | build {build_ms:.0} ms | store ≈ {:.0} MB",
-            total - n_files, segs[0].estimated_bytes() as f64 / 1048576.0);
+            total - n_files, seg.estimated_bytes() as f64 / 1048576.0);
 
         let mk = |text: &str| GlobalQuery {
             text: text.into(),
@@ -248,12 +247,12 @@ fn main() {
             "query", "p50 ms", "p95 ms", "khớp"
         );
         for (label, q) in &cases {
-            let _ = search(&segs, q); // warm-up
+            let _ = search(&seg_refs, q); // warm-up
             let mut lat = vec![];
             let mut m = 0;
             for _ in 0..30 {
                 let t = Instant::now();
-                let r = search(&segs, q);
+                let r = search(&seg_refs, q);
                 lat.push(t.elapsed().as_secs_f64() * 1000.0);
                 m = r.total_matches;
             }
@@ -276,7 +275,7 @@ fn main() {
         );
 
         let t = Instant::now();
-        let bytes = bincode::serialize(segs[0].as_ref()).unwrap();
+        let bytes = bincode::serialize(&seg).unwrap();
         let ser = t.elapsed().as_secs_f64() * 1000.0;
         let t = Instant::now();
         let mut back: Segment = bincode::deserialize(&bytes).unwrap();
