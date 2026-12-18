@@ -127,25 +127,21 @@ describe('CompareFilesDialog', () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
     expect(screen.getByTestId('dialog')).toBeInTheDocument();
-    expect(screen.getByTestId('dialog-title')).toHaveTextContent('Compare Files');
+    expect(screen.getByTestId('dialog-title')).toHaveTextContent('title');
     expect(screen.getAllByTestId('scale-icon')).toHaveLength(2); // One in title, one in button
   });
 
   it('displays file input fields', () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    expect(
-      screen.getByPlaceholderText('Select or enter path to first file...'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText('Select or enter path to second file...'),
-    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('firstFilePlaceholder')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('secondFilePlaceholder')).toBeInTheDocument();
   });
 
   it('handles file path input', async () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const firstFileInput = screen.getByPlaceholderText('Select or enter path to first file...');
+    const firstFileInput = screen.getByPlaceholderText('firstFilePlaceholder');
     fireEvent.change(firstFileInput, { target: { value: '/test/file1.txt' } });
 
     await waitFor(() => {
@@ -158,11 +154,11 @@ describe('CompareFilesDialog', () => {
   it('validates files and shows status badges', async () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const firstFileInput = screen.getByPlaceholderText('Select or enter path to first file...');
+    const firstFileInput = screen.getByPlaceholderText('firstFilePlaceholder');
     fireEvent.change(firstFileInput, { target: { value: '/test/file1.txt' } });
 
     await waitFor(() => {
-      expect(screen.getByText('1.0 KB')).toBeInTheDocument();
+      expect(screen.getByText('1024 B')).toBeInTheDocument();
       expect(screen.getByText('test.txt')).toBeInTheDocument();
     });
   });
@@ -172,11 +168,11 @@ describe('CompareFilesDialog', () => {
 
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const firstFileInput = screen.getByPlaceholderText('Select or enter path to first file...');
+    const firstFileInput = screen.getByPlaceholderText('firstFilePlaceholder');
     fireEvent.change(firstFileInput, { target: { value: '/test/nonexistent.txt' } });
 
     await waitFor(() => {
-      expect(screen.getByText('Invalid file or directory')).toBeInTheDocument();
+      expect(screen.getByText('invalidFile')).toBeInTheDocument();
     });
   });
 
@@ -185,25 +181,25 @@ describe('CompareFilesDialog', () => {
 
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const firstFileInput = screen.getByPlaceholderText('Select or enter path to first file...');
+    const firstFileInput = screen.getByPlaceholderText('firstFilePlaceholder');
     fireEvent.change(firstFileInput, { target: { value: '/test/folder' } });
 
     await waitFor(() => {
-      expect(screen.getByText('Invalid file or directory')).toBeInTheDocument();
+      expect(screen.getByText('invalidFile')).toBeInTheDocument();
     });
   });
 
   it('enables compare button when both files are valid', async () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const firstFileInput = screen.getByPlaceholderText('Select or enter path to first file...');
-    const secondFileInput = screen.getByPlaceholderText('Select or enter path to second file...');
+    const firstFileInput = screen.getByPlaceholderText('firstFilePlaceholder');
+    const secondFileInput = screen.getByPlaceholderText('secondFilePlaceholder');
 
     fireEvent.change(firstFileInput, { target: { value: '/test/file1.txt' } });
     fireEvent.change(secondFileInput, { target: { value: '/test/file2.txt' } });
 
     await waitFor(() => {
-      const buttons = screen.getAllByText('Compare Files');
+      const buttons = screen.getAllByText('compareButton');
       const compareButton = buttons.find((el) => el.tagName === 'BUTTON' || el.closest('button'));
       const buttonElement =
         compareButton?.tagName === 'BUTTON' ? compareButton : compareButton?.closest('button');
@@ -214,17 +210,15 @@ describe('CompareFilesDialog', () => {
   it('disables compare button when files are the same', async () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const firstFileInput = screen.getByPlaceholderText('Select or enter path to first file...');
-    const secondFileInput = screen.getByPlaceholderText('Select or enter path to second file...');
+    const firstFileInput = screen.getByPlaceholderText('firstFilePlaceholder');
+    const secondFileInput = screen.getByPlaceholderText('secondFilePlaceholder');
 
     fireEvent.change(firstFileInput, { target: { value: '/test/file1.txt' } });
     fireEvent.change(secondFileInput, { target: { value: '/test/file1.txt' } });
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/You have selected the same file for both comparisons/),
-      ).toBeInTheDocument();
-      const buttons = screen.getAllByText('Compare Files');
+      expect(screen.getByText(/sameFileWarning/)).toBeInTheDocument();
+      const buttons = screen.getAllByText('compareButton');
       const compareButton = buttons.find((el) => el.tagName === 'BUTTON' || el.closest('button'));
       const buttonElement =
         compareButton?.tagName === 'BUTTON' ? compareButton : compareButton?.closest('button');
@@ -235,14 +229,14 @@ describe('CompareFilesDialog', () => {
   it('calls onCompare when compare button is clicked', async () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const firstFileInput = screen.getByPlaceholderText('Select or enter path to first file...');
-    const secondFileInput = screen.getByPlaceholderText('Select or enter path to second file...');
+    const firstFileInput = screen.getByPlaceholderText('firstFilePlaceholder');
+    const secondFileInput = screen.getByPlaceholderText('secondFilePlaceholder');
 
     fireEvent.change(firstFileInput, { target: { value: '/test/file1.txt' } });
     fireEvent.change(secondFileInput, { target: { value: '/test/file2.txt' } });
 
     await waitFor(() => {
-      const buttons = screen.getAllByText('Compare Files');
+      const buttons = screen.getAllByText('compareButton');
       const compareButton = buttons.find((el) => el.tagName === 'BUTTON' || el.closest('button'));
       const buttonElement =
         compareButton?.tagName === 'BUTTON' ? compareButton : compareButton?.closest('button');
@@ -256,7 +250,7 @@ describe('CompareFilesDialog', () => {
   it('calls onClose when cancel button is clicked', () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const cancelButton = screen.getByText('Cancel');
+    const cancelButton = screen.getByText('cancel');
     fireEvent.click(cancelButton);
     expect(mockOnClose).toHaveBeenCalled();
   });
@@ -266,7 +260,7 @@ describe('CompareFilesDialog', () => {
 
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    const browseButtons = screen.getAllByText('Browse');
+    const browseButtons = screen.getAllByText('browse');
     fireEvent.click(browseButtons[0]);
 
     await waitFor(() => {
@@ -298,13 +292,9 @@ describe('CompareFilesDialog', () => {
   it('shows helpful usage information', () => {
     render(<CompareFilesDialog isOpen={true} onClose={mockOnClose} onCompare={mockOnCompare} />);
 
-    expect(
-      screen.getByText('• Both files must be regular files (not directories)'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('• Large files may take longer to compare')).toBeInTheDocument();
-    expect(screen.getByText('• Binary files will be compared byte-by-byte')).toBeInTheDocument();
-    expect(
-      screen.getByText('• Text files will be compared line-by-line with diff highlighting'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('• hintRegularFiles')).toBeInTheDocument();
+    expect(screen.getByText('• hintLargeFiles')).toBeInTheDocument();
+    expect(screen.getByText('• hintBinaryFiles')).toBeInTheDocument();
+    expect(screen.getByText('• hintTextFiles')).toBeInTheDocument();
   });
 });

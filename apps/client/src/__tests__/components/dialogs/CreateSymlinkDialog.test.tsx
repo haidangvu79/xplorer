@@ -43,7 +43,7 @@ describe('CreateSymlinkDialog', () => {
 
     it('renders when open', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      expect(screen.getByText('Create Symbolic Link')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
   });
 
@@ -61,25 +61,25 @@ describe('CreateSymlinkDialog', () => {
 
     it('shows Target label', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      expect(screen.getByText('Target')).toBeInTheDocument();
+      expect(screen.getByText('targetLabel')).toBeInTheDocument();
     });
   });
 
   describe('Link path input', () => {
     it('shows Link Location label', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      expect(screen.getByText('Link Location')).toBeInTheDocument();
+      expect(screen.getByText('linkLocationLabel')).toBeInTheDocument();
     });
 
     it('auto-generates default link path with - Link suffix', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      const input = screen.getByPlaceholderText('Enter the full path for the symbolic link...');
+      const input = screen.getByPlaceholderText('linkLocationPlaceholder');
       expect(input).toHaveValue('C:\\Users\\Test\\document - Link.pdf');
     });
 
     it('allows editing the link path', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      const input = screen.getByPlaceholderText('Enter the full path for the symbolic link...');
+      const input = screen.getByPlaceholderText('linkLocationPlaceholder');
       fireEvent.change(input, {
         target: { value: 'C:\\Links\\my-link.pdf' },
       });
@@ -90,16 +90,12 @@ describe('CreateSymlinkDialog', () => {
   describe('Windows warning', () => {
     it('shows Windows admin warning for Windows paths', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      expect(
-        screen.getByText(/creating symbolic links requires Developer Mode/),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/windowsAdminWarning/)).toBeInTheDocument();
     });
 
     it('does not show Windows warning for Unix paths', () => {
       render(<CreateSymlinkDialog {...defaultProps} targetPath="/home/user/document.pdf" />);
-      expect(
-        screen.queryByText(/creating symbolic links requires Developer Mode/),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/windowsAdminWarning/)).not.toBeInTheDocument();
     });
   });
 
@@ -107,7 +103,7 @@ describe('CreateSymlinkDialog', () => {
     it('calls createSymlink with correct arguments', async () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      fireEvent.click(screen.getByLabelText('Create symbolic link'));
+      fireEvent.click(screen.getByLabelText('createAriaLabel'));
 
       await waitFor(() => {
         expect(mockCreateSymlink).toHaveBeenCalledWith(
@@ -120,7 +116,7 @@ describe('CreateSymlinkDialog', () => {
     it('calls onComplete and onClose on success', async () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      fireEvent.click(screen.getByLabelText('Create symbolic link'));
+      fireEvent.click(screen.getByLabelText('createAriaLabel'));
 
       await waitFor(() => {
         expect(defaultProps.onComplete).toHaveBeenCalled();
@@ -131,10 +127,12 @@ describe('CreateSymlinkDialog', () => {
     it('shows success toast', async () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      fireEvent.click(screen.getByLabelText('Create symbolic link'));
+      fireEvent.click(screen.getByLabelText('createAriaLabel'));
 
       await waitFor(() => {
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Link Created' }));
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'toastCreatedTitle' }),
+        );
       });
     });
 
@@ -143,7 +141,7 @@ describe('CreateSymlinkDialog', () => {
 
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      fireEvent.click(screen.getByLabelText('Create symbolic link'));
+      fireEvent.click(screen.getByLabelText('createAriaLabel'));
 
       await waitFor(() => {
         expect(screen.getByText('Permission denied')).toBeInTheDocument();
@@ -155,12 +153,12 @@ describe('CreateSymlinkDialog', () => {
 
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      fireEvent.click(screen.getByLabelText('Create symbolic link'));
+      fireEvent.click(screen.getByLabelText('createAriaLabel'));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: 'Create Link Failed',
+            title: 'toastCreateFailedTitle',
             variant: 'destructive',
           }),
         );
@@ -172,11 +170,11 @@ describe('CreateSymlinkDialog', () => {
     it('shows error when link path is empty', async () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      const input = screen.getByPlaceholderText('Enter the full path for the symbolic link...');
+      const input = screen.getByPlaceholderText('linkLocationPlaceholder');
       fireEvent.change(input, { target: { value: '' } });
 
       // The create button should be disabled when path is empty
-      expect(screen.getByLabelText('Create symbolic link')).toHaveStyle({
+      expect(screen.getByLabelText('createAriaLabel')).toHaveStyle({
         opacity: '0.5',
       });
     });
@@ -185,13 +183,13 @@ describe('CreateSymlinkDialog', () => {
   describe('Cancel and Close', () => {
     it('calls onClose when Cancel is clicked', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      fireEvent.click(screen.getByLabelText('Cancel'));
+      fireEvent.click(screen.getByLabelText('cancel'));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
 
     it('calls onClose when close button is clicked', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
-      fireEvent.click(screen.getByLabelText('Close dialog'));
+      fireEvent.click(screen.getByLabelText('closeAriaLabel'));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
   });
@@ -200,7 +198,7 @@ describe('CreateSymlinkDialog', () => {
     it('submits on Enter key', async () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      const dialogContent = screen.getByText('Create Symbolic Link').closest('div')!.parentElement!;
+      const dialogContent = screen.getByText('title').closest('div')!.parentElement!;
       fireEvent.keyDown(dialogContent, { key: 'Enter' });
 
       await waitFor(() => {
@@ -211,7 +209,7 @@ describe('CreateSymlinkDialog', () => {
     it('closes on Escape key', () => {
       render(<CreateSymlinkDialog {...defaultProps} />);
 
-      const dialogContent = screen.getByText('Create Symbolic Link').closest('div')!.parentElement!;
+      const dialogContent = screen.getByText('title').closest('div')!.parentElement!;
       fireEvent.keyDown(dialogContent, { key: 'Escape' });
 
       expect(defaultProps.onClose).toHaveBeenCalled();

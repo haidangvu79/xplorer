@@ -56,6 +56,7 @@ beforeEach(() => {
       },
       style: {
         setProperty: vi.fn(),
+        removeProperty: vi.fn(),
       },
     },
   });
@@ -537,6 +538,9 @@ describe('applyTheme', () => {
   it('adds theme class for extension themes without setting CSS vars', () => {
     applyTheme('dracula');
     expect(document.documentElement.classList.add).toHaveBeenCalledWith('theme-dracula');
+    expect(document.documentElement.style.setProperty).not.toHaveBeenCalled();
+    // Inline overrides from a built-in theme are cleared so the class variables apply
+    expect(document.documentElement.style.removeProperty).toHaveBeenCalledWith('--xp-bg');
   });
 });
 

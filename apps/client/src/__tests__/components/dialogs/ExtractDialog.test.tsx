@@ -93,13 +93,13 @@ describe('ExtractDialog', () => {
 
     it('shows dialog title', async () => {
       render(<ExtractDialog {...defaultProps} />);
-      expect(screen.getByText('Extract Archive')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
 
     it('shows loading state initially', () => {
       mockGetArchiveInfo.mockReturnValue(new Promise(() => {})); // Never resolves
       render(<ExtractDialog {...defaultProps} />);
-      expect(screen.getByText('Analyzing archive...')).toBeInTheDocument();
+      expect(screen.getByText('analyzing')).toBeInTheDocument();
     });
 
     it('shows archive info after loading', async () => {
@@ -109,7 +109,7 @@ describe('ExtractDialog', () => {
         expect(screen.getByText('archive.zip')).toBeInTheDocument();
       });
 
-      expect(screen.getByText('ZIP Archive')).toBeInTheDocument();
+      expect(screen.getByText('archiveFormat')).toBeInTheDocument();
     });
 
     it('shows file count and directory count', async () => {
@@ -136,7 +136,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        const input = screen.getByPlaceholderText('Enter output directory...') as HTMLInputElement;
+        const input = screen.getByPlaceholderText('outputDirPlaceholder') as HTMLInputElement;
         // generateDefaultOutputDirectory strips the extension and uses / separator
         expect(input.value).toContain('archive');
       });
@@ -146,7 +146,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        const input = screen.getByPlaceholderText('Enter output directory...');
+        const input = screen.getByPlaceholderText('outputDirPlaceholder');
         fireEvent.change(input, { target: { value: 'C:\\NewPath' } });
         expect(input).toHaveValue('C:\\NewPath');
       });
@@ -158,7 +158,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Overwrite existing files')).toBeInTheDocument();
+        expect(screen.getByText('overwriteExisting')).toBeInTheDocument();
       });
     });
 
@@ -166,7 +166,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Preserve file permissions')).toBeInTheDocument();
+        expect(screen.getByText('preservePermissions')).toBeInTheDocument();
       });
     });
 
@@ -174,7 +174,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Include hidden files')).toBeInTheDocument();
+        expect(screen.getByText('includeHidden')).toBeInTheDocument();
       });
     });
   });
@@ -189,7 +189,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByPlaceholderText('Enter archive password...')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('passwordPlaceholder')).toBeInTheDocument();
       });
     });
 
@@ -200,7 +200,7 @@ describe('ExtractDialog', () => {
         expect(screen.getByText('archive.zip')).toBeInTheDocument();
       });
 
-      expect(screen.queryByPlaceholderText('Enter archive password...')).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('passwordPlaceholder')).not.toBeInTheDocument();
     });
   });
 
@@ -219,7 +219,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Select All')).toBeInTheDocument();
+        expect(screen.getByText('selectAll')).toBeInTheDocument();
       });
     });
 
@@ -247,7 +247,7 @@ describe('ExtractDialog', () => {
       }
 
       // Should show "1 selected"
-      expect(screen.getByText('1 selected')).toBeInTheDocument();
+      expect(screen.getByText('selectionCount')).toBeInTheDocument();
     });
   });
 
@@ -256,7 +256,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Extract All')).toBeInTheDocument();
+        expect(screen.getByText('extractAll')).toBeInTheDocument();
       });
     });
 
@@ -264,10 +264,10 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Extract All')).toBeInTheDocument();
+        expect(screen.getByText('extractAll')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('Extract All'));
+      fireEvent.click(screen.getByText('extractAll'));
 
       await waitFor(() => {
         expect(mockExtractArchive).toHaveBeenCalledWith(
@@ -299,17 +299,17 @@ describe('ExtractDialog', () => {
         fireEvent.click(fileCheckboxes[0]);
       }
 
-      expect(screen.getByText(/Extract Selected/)).toBeInTheDocument();
+      expect(screen.getByText(/extractSelected/)).toBeInTheDocument();
     });
 
     it('calls onComplete and onClose after successful extraction', async () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Extract All')).toBeInTheDocument();
+        expect(screen.getByText('extractAll')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('Extract All'));
+      fireEvent.click(screen.getByText('extractAll'));
 
       await waitFor(() => {
         expect(defaultProps.onComplete).toHaveBeenCalled();
@@ -321,15 +321,13 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Extract All')).toBeInTheDocument();
+        expect(screen.getByText('extractAll')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('Extract All'));
+      fireEvent.click(screen.getByText('extractAll'));
 
       await waitFor(() => {
-        expect(mockToast).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Extraction Complete' }),
-        );
+        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'successTitle' }));
       });
     });
   });
@@ -337,13 +335,13 @@ describe('ExtractDialog', () => {
   describe('Cancel', () => {
     it('renders Cancel button', async () => {
       render(<ExtractDialog {...defaultProps} />);
-      expect(screen.getByText('Cancel')).toBeInTheDocument();
+      expect(screen.getByText('cancel')).toBeInTheDocument();
     });
 
     it('calls onClose when Cancel is clicked', async () => {
       render(<ExtractDialog {...defaultProps} />);
 
-      fireEvent.click(screen.getByText('Cancel'));
+      fireEvent.click(screen.getByText('cancel'));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
   });
@@ -355,7 +353,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Error Analyzing Archive')).toBeInTheDocument();
+        expect(screen.getByText('errorAnalyzingTitle')).toBeInTheDocument();
         expect(screen.getByText('Corrupt archive')).toBeInTheDocument();
       });
     });
@@ -366,7 +364,7 @@ describe('ExtractDialog', () => {
       render(<ExtractDialog {...defaultProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Try Again')).toBeInTheDocument();
+        expect(screen.getByText('tryAgain')).toBeInTheDocument();
       });
     });
   });

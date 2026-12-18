@@ -140,17 +140,6 @@ describe('ContextMenu', () => {
   });
 
   describe('Click Outside', () => {
-    it('closes menu when backdrop is clicked', () => {
-      const { container } = render(<ContextMenu {...defaultProps} />);
-
-      // The backdrop is the first child with class "fixed inset-0 z-40"
-      const backdrop = container.querySelector('.fixed.inset-0.z-40');
-      expect(backdrop).toBeInTheDocument();
-      fireEvent.click(backdrop!);
-
-      expect(mockOnClose).toHaveBeenCalledTimes(1);
-    });
-
     it('closes menu when clicking outside via mousedown', () => {
       render(<ContextMenu {...defaultProps} />);
 

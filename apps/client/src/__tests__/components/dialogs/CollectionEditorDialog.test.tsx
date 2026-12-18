@@ -144,30 +144,28 @@ describe('CollectionEditorDialog', () => {
   describe('Create Mode (no collection prop)', () => {
     it('displays "New Collection" as the title', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      expect(screen.getByText('New Collection')).toBeInTheDocument();
+      expect(screen.getByText('newTitle')).toBeInTheDocument();
     });
 
     it('has the correct aria-label', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'New Collection');
+      expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'newTitle');
     });
 
     it('displays the "Create Collection" button text', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      expect(screen.getByText('Create Collection')).toBeInTheDocument();
+      expect(screen.getByText('createCollection')).toBeInTheDocument();
     });
 
     it('starts with an empty name field', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      const nameInput = screen.getByPlaceholderText('My Collection');
+      const nameInput = screen.getByPlaceholderText('namePlaceholder');
       expect(nameInput).toHaveValue('');
     });
 
     it('displays the base directory input with current path', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      const baseInput = screen.getByPlaceholderText(
-        'Leave empty to use as quick filter on current directory',
-      );
+      const baseInput = screen.getByPlaceholderText('baseDirPlaceholder');
       expect(baseInput).toHaveValue('/home/user/documents');
     });
   });
@@ -175,30 +173,28 @@ describe('CollectionEditorDialog', () => {
   describe('Edit Mode (with collection prop)', () => {
     it('displays "Edit Collection" as the title', () => {
       render(<CollectionEditorDialog {...defaultProps} collection={existingCollection} />);
-      expect(screen.getByText('Edit Collection')).toBeInTheDocument();
+      expect(screen.getByText('editTitle')).toBeInTheDocument();
     });
 
     it('has the correct aria-label for editing', () => {
       render(<CollectionEditorDialog {...defaultProps} collection={existingCollection} />);
-      expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'Edit Collection');
+      expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'editTitle');
     });
 
     it('displays "Save Changes" button text', () => {
       render(<CollectionEditorDialog {...defaultProps} collection={existingCollection} />);
-      expect(screen.getByText('Save Changes')).toBeInTheDocument();
+      expect(screen.getByText('saveChanges')).toBeInTheDocument();
     });
 
     it('populates the name field with the collection name', () => {
       render(<CollectionEditorDialog {...defaultProps} collection={existingCollection} />);
-      const nameInput = screen.getByPlaceholderText('My Collection');
+      const nameInput = screen.getByPlaceholderText('namePlaceholder');
       expect(nameInput).toHaveValue('My PDFs');
     });
 
     it('populates the base directory with the collection basePath', () => {
       render(<CollectionEditorDialog {...defaultProps} collection={existingCollection} />);
-      const baseInput = screen.getByPlaceholderText(
-        'Leave empty to use as quick filter on current directory',
-      );
+      const baseInput = screen.getByPlaceholderText('baseDirPlaceholder');
       expect(baseInput).toHaveValue('/home/user/docs');
     });
   });
@@ -206,50 +202,48 @@ describe('CollectionEditorDialog', () => {
   describe('Form Fields', () => {
     it('displays Name label', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      expect(screen.getByText('Name')).toBeInTheDocument();
+      expect(screen.getByText('nameLabel')).toBeInTheDocument();
     });
 
     it('displays Icon label', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      expect(screen.getByText('Icon')).toBeInTheDocument();
+      expect(screen.getByText('iconLabel')).toBeInTheDocument();
     });
 
     it('displays Base Directory label', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      expect(screen.getByText('Base Directory (optional)')).toBeInTheDocument();
+      expect(screen.getByText('baseDirLabel')).toBeInTheDocument();
     });
 
     it('displays Filters label', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      expect(screen.getByText('Filters')).toBeInTheDocument();
+      expect(screen.getByText('filtersLabel')).toBeInTheDocument();
     });
 
     it('allows typing in the name input', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      const nameInput = screen.getByPlaceholderText('My Collection');
+      const nameInput = screen.getByPlaceholderText('namePlaceholder');
       fireEvent.change(nameInput, { target: { value: 'My Documents' } });
       expect(nameInput).toHaveValue('My Documents');
     });
 
     it('allows typing in the base directory input', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      const baseInput = screen.getByPlaceholderText(
-        'Leave empty to use as quick filter on current directory',
-      );
+      const baseInput = screen.getByPlaceholderText('baseDirPlaceholder');
       fireEvent.change(baseInput, { target: { value: '/new/path' } });
       expect(baseInput).toHaveValue('/new/path');
     });
 
     it('renders icon buttons for selection', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      // Check that icon selection buttons exist (aria-labels like "Select icon ...")
-      const iconButtons = screen.getAllByRole('button', { name: /Select icon/ });
+      // Icon selection buttons are labelled with dialogs.collection.selectIcon
+      const iconButtons = screen.getAllByRole('button', { name: 'selectIcon' });
       expect(iconButtons.length).toBeGreaterThan(0);
     });
 
     it('allows changing the selected icon', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      const iconButtons = screen.getAllByRole('button', { name: /Select icon/ });
+      const iconButtons = screen.getAllByRole('button', { name: 'selectIcon' });
       // Click the second icon
       if (iconButtons.length >= 2) {
         fireEvent.click(iconButtons[1]);
@@ -262,26 +256,26 @@ describe('CollectionEditorDialog', () => {
   describe('Filters', () => {
     it('starts with one default filter row', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      const removeButtons = screen.getAllByRole('button', { name: 'Remove filter' });
+      const removeButtons = screen.getAllByRole('button', { name: 'removeFilter' });
       expect(removeButtons).toHaveLength(1);
     });
 
     it('adds a new filter row when "+ Add Filter" is clicked', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      fireEvent.click(screen.getByText('+ Add Filter'));
-      const removeButtons = screen.getAllByRole('button', { name: 'Remove filter' });
+      fireEvent.click(screen.getByText('addFilter'));
+      const removeButtons = screen.getAllByRole('button', { name: 'removeFilter' });
       expect(removeButtons).toHaveLength(2);
     });
 
     it('removes a filter row when the remove button is clicked', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
       // Add a second filter
-      fireEvent.click(screen.getByText('+ Add Filter'));
-      expect(screen.getAllByRole('button', { name: 'Remove filter' })).toHaveLength(2);
+      fireEvent.click(screen.getByText('addFilter'));
+      expect(screen.getAllByRole('button', { name: 'removeFilter' })).toHaveLength(2);
 
       // Remove the first filter
-      fireEvent.click(screen.getAllByRole('button', { name: 'Remove filter' })[0]);
-      expect(screen.getAllByRole('button', { name: 'Remove filter' })).toHaveLength(1);
+      fireEvent.click(screen.getAllByRole('button', { name: 'removeFilter' })[0]);
+      expect(screen.getAllByRole('button', { name: 'removeFilter' })).toHaveLength(1);
     });
 
     it('displays the filter type dropdown with correct options', () => {
@@ -299,38 +293,38 @@ describe('CollectionEditorDialog', () => {
     it('displays the match count for current files', () => {
       render(<CollectionEditorDialog {...defaultProps} currentFiles={mockFiles} />);
       // Default filter has empty value so it should match all files
-      expect(screen.getByText(/file.*match in current directory/)).toBeInTheDocument();
+      expect(screen.getByText('matchCount')).toBeInTheDocument();
     });
   });
 
   describe('Validation and Save', () => {
     it('disables Save/Create button when name is empty', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      const createBtn = screen.getByText('Create Collection');
+      const createBtn = screen.getByText('createCollection');
       expect(createBtn.closest('button')).toBeDisabled();
     });
 
     it('disables Save/Create button when no filter has a value', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
       // Type a name but leave filter value empty
-      fireEvent.change(screen.getByPlaceholderText('My Collection'), {
+      fireEvent.change(screen.getByPlaceholderText('namePlaceholder'), {
         target: { value: 'Test' },
       });
-      const createBtn = screen.getByText('Create Collection');
+      const createBtn = screen.getByText('createCollection');
       expect(createBtn.closest('button')).toBeDisabled();
     });
 
     it('enables Save/Create button when name and at least one filter value are provided', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
       // Type a name
-      fireEvent.change(screen.getByPlaceholderText('My Collection'), {
+      fireEvent.change(screen.getByPlaceholderText('namePlaceholder'), {
         target: { value: 'Test Collection' },
       });
       // Type a filter value
       fireEvent.change(screen.getByPlaceholderText('.pdf,.docx,.txt'), {
         target: { value: '.pdf' },
       });
-      const createBtn = screen.getByText('Create Collection');
+      const createBtn = screen.getByText('createCollection');
       expect(createBtn.closest('button')).not.toBeDisabled();
     });
 
@@ -338,7 +332,7 @@ describe('CollectionEditorDialog', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
 
       // Fill name
-      fireEvent.change(screen.getByPlaceholderText('My Collection'), {
+      fireEvent.change(screen.getByPlaceholderText('namePlaceholder'), {
         target: { value: 'My Documents' },
       });
       // Fill filter value
@@ -347,7 +341,7 @@ describe('CollectionEditorDialog', () => {
       });
 
       // Click create
-      fireEvent.click(screen.getByText('Create Collection'));
+      fireEvent.click(screen.getByText('createCollection'));
 
       expect(createCollection).toHaveBeenCalledWith(
         'My Documents',
@@ -363,11 +357,11 @@ describe('CollectionEditorDialog', () => {
       render(<CollectionEditorDialog {...defaultProps} collection={existingCollection} />);
 
       // Change the name
-      const nameInput = screen.getByPlaceholderText('My Collection');
+      const nameInput = screen.getByPlaceholderText('namePlaceholder');
       fireEvent.change(nameInput, { target: { value: 'Updated PDFs' } });
 
       // Click save
-      fireEvent.click(screen.getByText('Save Changes'));
+      fireEvent.click(screen.getByText('saveChanges'));
 
       expect(updateCollection).toHaveBeenCalledWith(
         'col-123',
@@ -382,13 +376,13 @@ describe('CollectionEditorDialog', () => {
   describe('Close Behavior', () => {
     it('calls onClose when Cancel is clicked', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      fireEvent.click(screen.getByText('Cancel'));
+      fireEvent.click(screen.getByText('cancel'));
       expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
     });
 
     it('calls onClose when the close (X) button is clicked', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+      fireEvent.click(screen.getByRole('button', { name: 'closeDialog' }));
       expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
     });
 
@@ -405,7 +399,7 @@ describe('CollectionEditorDialog', () => {
       render(<CollectionEditorDialog {...defaultProps} />);
 
       // Fill name
-      fireEvent.change(screen.getByPlaceholderText('My Collection'), {
+      fireEvent.change(screen.getByPlaceholderText('namePlaceholder'), {
         target: { value: 'Quick Save' },
       });
       // Fill filter value

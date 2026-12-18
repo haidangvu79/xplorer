@@ -173,7 +173,7 @@ describe('Settings Page', () => {
       render(<Settings />);
 
       await waitFor(() => {
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Settings');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('title');
       });
     });
 
@@ -181,7 +181,7 @@ describe('Settings Page', () => {
       render(<Settings />);
 
       await waitFor(() => {
-        expect(screen.getByText('Customize your Xplorer experience')).toBeInTheDocument();
+        expect(screen.getByText('subtitle')).toBeInTheDocument();
       });
     });
 
@@ -189,7 +189,7 @@ describe('Settings Page', () => {
       render(<Settings />);
 
       await waitFor(() => {
-        const backBtn = screen.getByTitle('Back to Home');
+        const backBtn = screen.getByTitle('backToApp');
         expect(backBtn).toBeInTheDocument();
       });
     });
@@ -198,7 +198,7 @@ describe('Settings Page', () => {
       render(<Settings />);
 
       await waitFor(() => {
-        const backBtn = screen.getByTitle('Back to Home');
+        const backBtn = screen.getByTitle('backToApp');
         fireEvent.click(backBtn);
         expect(mockSetLocation).toHaveBeenCalledWith('/');
       });
@@ -213,18 +213,18 @@ describe('Settings Page', () => {
       const navSection = within(nav);
 
       await waitFor(() => {
-        expect(navSection.getByText('General')).toBeInTheDocument();
-        expect(navSection.getByText('File Explorer')).toBeInTheDocument();
-        expect(navSection.getByText('Context Menu')).toBeInTheDocument();
-        expect(navSection.getByText('AI Agent')).toBeInTheDocument();
-        expect(navSection.getByText('Permissions')).toBeInTheDocument();
-        expect(navSection.getByText('Indexing')).toBeInTheDocument();
-        expect(navSection.getByText('Shortcuts')).toBeInTheDocument();
-        expect(navSection.getByText('Marketplace')).toBeInTheDocument();
-        expect(navSection.getByText('Accessibility')).toBeInTheDocument();
-        expect(navSection.getByText('Backup & Restore')).toBeInTheDocument();
-        expect(navSection.getByText('Audit Log')).toBeInTheDocument();
-        expect(navSection.getByText('Versioning')).toBeInTheDocument();
+        expect(navSection.getByText('general')).toBeInTheDocument();
+        expect(navSection.getByText('explorer')).toBeInTheDocument();
+        expect(navSection.getByText('contextMenu')).toBeInTheDocument();
+        expect(navSection.getByText('ai')).toBeInTheDocument();
+        expect(navSection.getByText('permissions')).toBeInTheDocument();
+        expect(navSection.getByText('indexing')).toBeInTheDocument();
+        expect(navSection.getByText('shortcuts')).toBeInTheDocument();
+        expect(navSection.getByText('marketplace')).toBeInTheDocument();
+        expect(navSection.getByText('accessibility')).toBeInTheDocument();
+        expect(navSection.getByText('backup')).toBeInTheDocument();
+        expect(navSection.getByText('audit')).toBeInTheDocument();
+        expect(navSection.getByText('versioning')).toBeInTheDocument();
       });
     });
 
@@ -235,9 +235,9 @@ describe('Settings Page', () => {
       const navSection = within(nav);
 
       await waitFor(() => {
-        expect(navSection.getByText('Appearance, layout & system')).toBeInTheDocument();
-        expect(navSection.getByText('Views & file display')).toBeInTheDocument();
-        expect(navSection.getByText('AI provider settings')).toBeInTheDocument();
+        expect(navSection.getByText('generalDesc')).toBeInTheDocument();
+        expect(navSection.getByText('explorerDesc')).toBeInTheDocument();
+        expect(navSection.getByText('aiDesc')).toBeInTheDocument();
       });
     });
 
@@ -249,7 +249,7 @@ describe('Settings Page', () => {
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByRole('heading', { level: 2 })).toHaveTextContent('General');
+        expect(mainSection.getByRole('heading', { level: 2 })).toHaveTextContent('general');
       });
     });
   });
@@ -262,14 +262,14 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('File Explorer');
+      clickSidebarTab('explorer');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Default View')).toBeInTheDocument();
-        expect(mainSection.getByText('Show Hidden Files')).toBeInTheDocument();
+        expect(mainSection.getByText('defaultView')).toBeInTheDocument();
+        expect(mainSection.getByText('showHidden')).toBeInTheDocument();
       });
     });
 
@@ -280,14 +280,14 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('AI Agent');
+      clickSidebarTab('ai');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Enable Agent')).toBeInTheDocument();
-        expect(mainSection.getByText('Auto-Approve Actions')).toBeInTheDocument();
+        expect(mainSection.getByText('enableAgent')).toBeInTheDocument();
+        expect(mainSection.getByText('autoApprove')).toBeInTheDocument();
       });
     });
 
@@ -298,7 +298,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Accessibility');
+      clickSidebarTab('accessibility');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
@@ -316,10 +316,10 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Shortcuts');
+      clickSidebarTab('shortcuts');
 
       await waitFor(() => {
-        expect(screen.getByText('Vim Mode')).toBeInTheDocument();
+        expect(screen.getByText('vimMode')).toBeInTheDocument();
         expect(screen.getByTestId('keyboard-shortcuts-settings')).toBeInTheDocument();
       });
     });
@@ -331,7 +331,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Indexing');
+      clickSidebarTab('indexing');
 
       await waitFor(() => {
         expect(screen.getByTestId('tokenizer-settings')).toBeInTheDocument();
@@ -345,10 +345,10 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Marketplace');
+      clickSidebarTab('marketplace');
 
       await waitFor(() => {
-        expect(screen.getByText('Marketplace API URL')).toBeInTheDocument();
+        expect(screen.getByText('updatesSection')).toBeInTheDocument();
       });
     });
 
@@ -359,7 +359,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Context Menu');
+      clickSidebarTab('contextMenu');
 
       await waitFor(() => {
         expect(screen.getByTestId('context-menu-rules')).toBeInTheDocument();
@@ -373,7 +373,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Backup & Restore');
+      clickSidebarTab('backup');
 
       await waitFor(() => {
         expect(screen.getByTestId('backup-restore-settings')).toBeInTheDocument();
@@ -387,7 +387,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Audit Log');
+      clickSidebarTab('audit');
 
       await waitFor(() => {
         expect(screen.getByTestId('audit-log-settings')).toBeInTheDocument();
@@ -401,7 +401,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Versioning');
+      clickSidebarTab('versioning');
 
       await waitFor(() => {
         expect(screen.getByTestId('versioning-settings')).toBeInTheDocument();
@@ -417,8 +417,8 @@ describe('Settings Page', () => {
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Theme')).toBeInTheDocument();
-        expect(mainSection.getByText('Color scheme for the application')).toBeInTheDocument();
+        expect(mainSection.getByText('theme')).toBeInTheDocument();
+        expect(mainSection.getByText('themeDesc')).toBeInTheDocument();
       });
     });
 
@@ -429,8 +429,8 @@ describe('Settings Page', () => {
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Font Size')).toBeInTheDocument();
-        expect(mainSection.getByText('Base font size across the UI')).toBeInTheDocument();
+        expect(mainSection.getByText('fontSize')).toBeInTheDocument();
+        expect(mainSection.getByText('fontSizeDesc')).toBeInTheDocument();
       });
     });
 
@@ -451,7 +451,7 @@ describe('Settings Page', () => {
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Sidebar Width')).toBeInTheDocument();
+        expect(mainSection.getByText('sidebarWidth')).toBeInTheDocument();
       });
     });
 
@@ -462,7 +462,7 @@ describe('Settings Page', () => {
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Notifications')).toBeInTheDocument();
+        expect(mainSection.getByText('notifications')).toBeInTheDocument();
       });
     });
 
@@ -473,7 +473,7 @@ describe('Settings Page', () => {
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Auto Save')).toBeInTheDocument();
+        expect(mainSection.getByText('autoSave')).toBeInTheDocument();
       });
     });
 
@@ -481,7 +481,7 @@ describe('Settings Page', () => {
       render(<Settings />);
 
       await waitFor(() => {
-        expect(screen.getByText('Replay Tour')).toBeInTheDocument();
+        expect(screen.getByText('replayTour')).toBeInTheDocument();
       });
     });
 
@@ -489,7 +489,7 @@ describe('Settings Page', () => {
       render(<Settings />);
 
       await waitFor(() => {
-        expect(screen.getByText('Show Warning')).toBeInTheDocument();
+        expect(screen.getByText('showWarning')).toBeInTheDocument();
       });
     });
 
@@ -497,7 +497,7 @@ describe('Settings Page', () => {
       render(<Settings />);
 
       await waitFor(() => {
-        expect(screen.getByText('Reset all settings to defaults')).toBeInTheDocument();
+        expect(screen.getByText('resetAll')).toBeInTheDocument();
       });
     });
   });
@@ -553,17 +553,17 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('File Explorer');
+      clickSidebarTab('explorer');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Default View')).toBeInTheDocument();
-        expect(mainSection.getByText('Show Hidden Files')).toBeInTheDocument();
-        expect(mainSection.getByText('File Extensions')).toBeInTheDocument();
-        expect(mainSection.getByText('Auto-Calculate Folder Sizes')).toBeInTheDocument();
-        expect(mainSection.getByText('Markdown Preview')).toBeInTheDocument();
+        expect(mainSection.getByText('defaultView')).toBeInTheDocument();
+        expect(mainSection.getByText('showHidden')).toBeInTheDocument();
+        expect(mainSection.getByText('fileExtensions')).toBeInTheDocument();
+        expect(mainSection.getByText('autoFolderSizes')).toBeInTheDocument();
+        expect(mainSection.getByText('markdownPreview')).toBeInTheDocument();
       });
     });
 
@@ -574,7 +574,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('File Explorer');
+      clickSidebarTab('explorer');
 
       await waitFor(() => {
         const toggle = document.getElementById('hiddenFiles') as HTMLButtonElement;
@@ -601,7 +601,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Accessibility');
+      clickSidebarTab('accessibility');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
@@ -619,7 +619,7 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Accessibility');
+      clickSidebarTab('accessibility');
 
       await waitFor(() => {
         const toggle = document.getElementById('reducedMotion') as HTMLButtonElement;
@@ -646,15 +646,15 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Permissions');
+      clickSidebarTab('permissions');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Block Internet Access')).toBeInTheDocument();
-        expect(mainSection.getByText('Read Tools')).toBeInTheDocument();
-        expect(mainSection.getByText('Write Tools')).toBeInTheDocument();
+        expect(mainSection.getByText('blockInternet')).toBeInTheDocument();
+        expect(mainSection.getByText('readTools')).toBeInTheDocument();
+        expect(mainSection.getByText('writeTools')).toBeInTheDocument();
       });
     });
 
@@ -665,15 +665,15 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Permissions');
+      clickSidebarTab('permissions');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Read File')).toBeInTheDocument();
-        expect(mainSection.getByText('List Directory')).toBeInTheDocument();
-        expect(mainSection.getByText('Search Files')).toBeInTheDocument();
+        expect(mainSection.getByText('readFile')).toBeInTheDocument();
+        expect(mainSection.getByText('listDir')).toBeInTheDocument();
+        expect(mainSection.getByText('searchFiles')).toBeInTheDocument();
       });
     });
 
@@ -684,21 +684,21 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('Permissions');
+      clickSidebarTab('permissions');
 
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
 
       await waitFor(() => {
         // Use getAllByText since some labels appear in both tool list and auto-approve list
-        const writeFileElements = mainSection.getAllByText('Write File');
+        const writeFileElements = mainSection.getAllByText('writeFile');
         expect(writeFileElements.length).toBeGreaterThanOrEqual(1);
 
-        const createDirElements = mainSection.getAllByText('Create Directory');
+        const createDirElements = mainSection.getAllByText('createDir');
         expect(createDirElements.length).toBeGreaterThanOrEqual(1);
 
-        expect(mainSection.getAllByText('Rename').length).toBeGreaterThanOrEqual(1);
-        expect(mainSection.getAllByText('Execute Command').length).toBeGreaterThanOrEqual(1);
+        expect(mainSection.getAllByText('rename').length).toBeGreaterThanOrEqual(1);
+        expect(mainSection.getAllByText('executeCommand').length).toBeGreaterThanOrEqual(1);
       });
     });
   });

@@ -88,15 +88,15 @@ describe('DetailsView', () => {
 
     it('renders column headers', () => {
       render(<DetailsView {...defaultProps} />);
-      expect(screen.getByText('Name')).toBeInTheDocument();
-      expect(screen.getByText('Size')).toBeInTheDocument();
-      expect(screen.getByText('Type')).toBeInTheDocument();
-      expect(screen.getByText('Modified')).toBeInTheDocument();
+      expect(screen.getByText('nameCol')).toBeInTheDocument();
+      expect(screen.getByText('sizeCol')).toBeInTheDocument();
+      expect(screen.getByText('typeCol')).toBeInTheDocument();
+      expect(screen.getByText('modifiedCol')).toBeInTheDocument();
     });
 
     it('has correct aria-label on table', () => {
       render(<DetailsView {...defaultProps} />);
-      expect(screen.getByRole('table')).toHaveAttribute('aria-label', 'File list');
+      expect(screen.getByRole('table')).toHaveAttribute('aria-label', 'fileListAria');
     });
   });
 
@@ -112,7 +112,7 @@ describe('DetailsView', () => {
     it('renders file type badges', () => {
       render(<DetailsView {...defaultProps} />);
       expect(screen.getByText('text')).toBeInTheDocument();
-      expect(screen.getByText('Folder')).toBeInTheDocument();
+      expect(screen.getByText('folder')).toBeInTheDocument();
       expect(screen.getByText('javascript')).toBeInTheDocument();
     });
 
@@ -207,7 +207,7 @@ describe('DetailsView', () => {
       mockIsCalculatingSize.mockReturnValue(false);
       render(<DetailsView {...defaultProps} />);
 
-      expect(screen.getByText('Calculate')).toBeInTheDocument();
+      expect(screen.getByText('calculate')).toBeInTheDocument();
     });
 
     it('calls calculateFolderSize when Calculate button is clicked', () => {
@@ -215,7 +215,7 @@ describe('DetailsView', () => {
       mockIsCalculatingSize.mockReturnValue(false);
       render(<DetailsView {...defaultProps} />);
 
-      fireEvent.click(screen.getByText('Calculate'));
+      fireEvent.click(screen.getByText('calculate'));
       expect(mockCalculateFolderSize).toHaveBeenCalledWith('C:\\Users\\Test\\images');
     });
   });
@@ -246,7 +246,7 @@ describe('DetailsView', () => {
     it('renders header even with no files', () => {
       render(<DetailsView {...defaultProps} files={[]} />);
       expect(screen.getByRole('table')).toBeInTheDocument();
-      expect(screen.getByText('Name')).toBeInTheDocument();
+      expect(screen.getByText('nameCol')).toBeInTheDocument();
     });
   });
 });

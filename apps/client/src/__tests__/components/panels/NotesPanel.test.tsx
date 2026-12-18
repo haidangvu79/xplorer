@@ -26,31 +26,31 @@ describe('NotesPanel', () => {
     it('renders the panel title', async () => {
       render(<NotesPanel {...mockProps} />);
 
-      expect(screen.getByText('Notes')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
 
     it('renders search input', () => {
       render(<NotesPanel {...mockProps} />);
 
-      expect(screen.getByPlaceholderText('Search notes...')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('searchPlaceholder')).toBeInTheDocument();
     });
 
     it('renders refresh button', () => {
       render(<NotesPanel {...mockProps} />);
 
-      expect(screen.getByTitle('Refresh')).toBeInTheDocument();
+      expect(screen.getByTitle('refreshTitle')).toBeInTheDocument();
     });
 
     it('renders close button when onClose provided', () => {
       render(<NotesPanel {...mockProps} />);
 
-      expect(screen.getByTitle('Close panel')).toBeInTheDocument();
+      expect(screen.getByTitle('closePanelTitle')).toBeInTheDocument();
     });
 
     it('does not render close button when onClose not provided', () => {
       render(<NotesPanel navigateToPath={vi.fn()} />);
 
-      expect(screen.queryByTitle('Close panel')).not.toBeInTheDocument();
+      expect(screen.queryByTitle('closePanelTitle')).not.toBeInTheDocument();
     });
   });
 
@@ -61,8 +61,8 @@ describe('NotesPanel', () => {
       render(<NotesPanel {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('No notes yet.')).toBeInTheDocument();
-        expect(screen.getByText('Right-click a file and choose Notes...')).toBeInTheDocument();
+        expect(screen.getByText('noNotesTitle')).toBeInTheDocument();
+        expect(screen.getByText('noNotesHint')).toBeInTheDocument();
       });
     });
   });
@@ -74,7 +74,7 @@ describe('NotesPanel', () => {
 
       render(<NotesPanel {...mockProps} />);
 
-      expect(screen.getByText('Loading...')).toBeInTheDocument();
+      expect(screen.getByText('loading')).toBeInTheDocument();
     });
   });
 
@@ -124,8 +124,8 @@ describe('NotesPanel', () => {
       render(<NotesPanel {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('2 notes')).toBeInTheDocument();
-        expect(screen.getByText('1 note')).toBeInTheDocument();
+        // One noteCount label per file group (the t() mock drops {{count}})
+        expect(screen.getAllByText('noteCount')).toHaveLength(2);
       });
     });
 
@@ -146,7 +146,7 @@ describe('NotesPanel', () => {
       render(<NotesPanel {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText(/3 notes across 2 files/)).toBeInTheDocument();
+        expect(screen.getByText('footerSummary')).toBeInTheDocument();
       });
     });
 
@@ -171,7 +171,7 @@ describe('NotesPanel', () => {
 
       render(<NotesPanel {...mockProps} />);
 
-      const searchInput = screen.getByPlaceholderText('Search notes...');
+      const searchInput = screen.getByPlaceholderText('searchPlaceholder');
       fireEvent.change(searchInput, { target: { value: 'test query' } });
 
       await waitFor(
@@ -199,7 +199,7 @@ describe('NotesPanel', () => {
 
       render(<NotesPanel {...mockProps} />);
 
-      const searchInput = screen.getByPlaceholderText('Search notes...');
+      const searchInput = screen.getByPlaceholderText('searchPlaceholder');
       fireEvent.change(searchInput, { target: { value: 'search' } });
 
       await waitFor(
@@ -217,12 +217,12 @@ describe('NotesPanel', () => {
 
       render(<NotesPanel {...mockProps} />);
 
-      const searchInput = screen.getByPlaceholderText('Search notes...');
+      const searchInput = screen.getByPlaceholderText('searchPlaceholder');
       fireEvent.change(searchInput, { target: { value: 'nonexistent' } });
 
       await waitFor(
         () => {
-          expect(screen.getByText('No matching notes found.')).toBeInTheDocument();
+          expect(screen.getByText('noMatchingNotes')).toBeInTheDocument();
         },
         { timeout: 500 },
       );
@@ -247,7 +247,7 @@ describe('NotesPanel', () => {
         expect(screen.getByText('file1.txt')).toBeInTheDocument();
       });
 
-      const searchInput = screen.getByPlaceholderText('Search notes...');
+      const searchInput = screen.getByPlaceholderText('searchPlaceholder');
 
       // Type a query
       fireEvent.change(searchInput, { target: { value: 'something' } });
@@ -275,7 +275,7 @@ describe('NotesPanel', () => {
         expect(TauriAPI.getAllNotes).toHaveBeenCalledTimes(1);
       });
 
-      fireEvent.click(screen.getByTitle('Refresh'));
+      fireEvent.click(screen.getByTitle('refreshTitle'));
 
       await waitFor(() => {
         expect(TauriAPI.getAllNotes).toHaveBeenCalledTimes(2);
@@ -287,7 +287,7 @@ describe('NotesPanel', () => {
     it('calls onClose when close button is clicked', () => {
       render(<NotesPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByTitle('Close panel'));
+      fireEvent.click(screen.getByTitle('closePanelTitle'));
 
       expect(mockProps.onClose).toHaveBeenCalledTimes(1);
     });
@@ -306,13 +306,13 @@ describe('NotesPanel', () => {
 
       render(<NotesPanel {...mockProps} />);
 
-      const searchInput = screen.getByPlaceholderText('Search notes...');
+      const searchInput = screen.getByPlaceholderText('searchPlaceholder');
       fireEvent.change(searchInput, { target: { value: 'test' } });
 
       // Should not crash
       await waitFor(
         () => {
-          expect(screen.getByPlaceholderText('Search notes...')).toBeInTheDocument();
+          expect(screen.getByPlaceholderText('searchPlaceholder')).toBeInTheDocument();
         },
         { timeout: 500 },
       );

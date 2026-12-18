@@ -6,12 +6,12 @@ import NotFound from '@/pages/not-found';
 describe('NotFound Page', () => {
   it('renders the 404 heading', () => {
     render(<NotFound />);
-    expect(screen.getByText('404 Page Not Found')).toBeInTheDocument();
+    expect(screen.getByText('title')).toBeInTheDocument();
   });
 
   it('displays the descriptive message about missing router entry', () => {
     render(<NotFound />);
-    expect(screen.getByText('Did you forget to add the page to the router?')).toBeInTheDocument();
+    expect(screen.getByText('hint')).toBeInTheDocument();
   });
 
   it('renders the error indicator symbol', () => {

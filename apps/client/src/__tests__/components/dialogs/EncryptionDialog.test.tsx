@@ -42,14 +42,14 @@ describe('EncryptionDialog', () => {
 
     it('renders when open', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      expect(screen.getByText('Encrypt File')).toBeInTheDocument();
+      expect(screen.getByText('titleEncrypt')).toBeInTheDocument();
     });
   });
 
   describe('Encrypt mode', () => {
     it('shows Encrypt File title', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      expect(screen.getByText('Encrypt File')).toBeInTheDocument();
+      expect(screen.getByText('titleEncrypt')).toBeInTheDocument();
     });
 
     it('shows file name', () => {
@@ -59,18 +59,18 @@ describe('EncryptionDialog', () => {
 
     it('shows AES-256-GCM description', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      expect(screen.getByText(/AES-256-GCM/)).toBeInTheDocument();
+      expect(screen.getByText(/descEncrypt/)).toBeInTheDocument();
     });
 
     it('shows password and confirm password fields', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      expect(screen.getByText('Password')).toBeInTheDocument();
-      expect(screen.getByText('Confirm Password')).toBeInTheDocument();
+      expect(screen.getByText('passwordLabel')).toBeInTheDocument();
+      expect(screen.getByText('confirmPasswordLabel')).toBeInTheDocument();
     });
 
     it('shows Encrypt button', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      expect(screen.getByLabelText('Encrypt file')).toBeInTheDocument();
+      expect(screen.getByLabelText('encryptFileAriaLabel')).toBeInTheDocument();
     });
   });
 
@@ -79,17 +79,17 @@ describe('EncryptionDialog', () => {
 
     it('shows Decrypt File title', () => {
       render(<EncryptionDialog {...decryptProps} />);
-      expect(screen.getByText('Decrypt File')).toBeInTheDocument();
+      expect(screen.getByText('titleDecrypt')).toBeInTheDocument();
     });
 
     it('does not show confirm password field', () => {
       render(<EncryptionDialog {...decryptProps} />);
-      expect(screen.queryByText('Confirm Password')).not.toBeInTheDocument();
+      expect(screen.queryByText('confirmPasswordLabel')).not.toBeInTheDocument();
     });
 
     it('shows Decrypt button', () => {
       render(<EncryptionDialog {...decryptProps} />);
-      expect(screen.getByLabelText('Decrypt file')).toBeInTheDocument();
+      expect(screen.getByLabelText('decryptFileAriaLabel')).toBeInTheDocument();
     });
   });
 
@@ -97,38 +97,38 @@ describe('EncryptionDialog', () => {
     it('shows error when password is empty', () => {
       render(<EncryptionDialog {...defaultProps} />);
       // The submit button should be disabled when password is empty
-      expect(screen.getByLabelText('Encrypt file')).toBeDisabled();
+      expect(screen.getByLabelText('encryptFileAriaLabel')).toBeDisabled();
     });
 
     it('shows error when password is too short', async () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      const passwordInput = screen.getByPlaceholderText('Enter password...');
+      const passwordInput = screen.getByPlaceholderText('passwordPlaceholder');
       fireEvent.change(passwordInput, { target: { value: 'ab' } });
 
-      const confirmInput = screen.getByPlaceholderText('Confirm password...');
+      const confirmInput = screen.getByPlaceholderText('confirmPasswordPlaceholder');
       fireEvent.change(confirmInput, { target: { value: 'ab' } });
 
-      fireEvent.click(screen.getByLabelText('Encrypt file'));
+      fireEvent.click(screen.getByLabelText('encryptFileAriaLabel'));
 
       await waitFor(() => {
-        expect(screen.getByText('Password must be at least 4 characters')).toBeInTheDocument();
+        expect(screen.getByText('errorPasswordTooShort')).toBeInTheDocument();
       });
     });
 
     it('shows error when passwords do not match', async () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      const passwordInput = screen.getByPlaceholderText('Enter password...');
+      const passwordInput = screen.getByPlaceholderText('passwordPlaceholder');
       fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-      const confirmInput = screen.getByPlaceholderText('Confirm password...');
+      const confirmInput = screen.getByPlaceholderText('confirmPasswordPlaceholder');
       fireEvent.change(confirmInput, { target: { value: 'different' } });
 
-      fireEvent.click(screen.getByLabelText('Encrypt file'));
+      fireEvent.click(screen.getByLabelText('encryptFileAriaLabel'));
 
       await waitFor(() => {
-        expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
+        expect(screen.getByText('errorPasswordMismatch')).toBeInTheDocument();
       });
     });
   });
@@ -137,10 +137,10 @@ describe('EncryptionDialog', () => {
     it('toggles password visibility', () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      const passwordInput = screen.getByPlaceholderText('Enter password...');
+      const passwordInput = screen.getByPlaceholderText('passwordPlaceholder');
       expect(passwordInput).toHaveAttribute('type', 'password');
 
-      const toggleBtn = screen.getByLabelText('Show password');
+      const toggleBtn = screen.getByLabelText('showPassword');
       fireEvent.click(toggleBtn);
 
       expect(passwordInput).toHaveAttribute('type', 'text');
@@ -149,10 +149,10 @@ describe('EncryptionDialog', () => {
     it('toggles confirm password visibility', () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      const confirmInput = screen.getByPlaceholderText('Confirm password...');
+      const confirmInput = screen.getByPlaceholderText('confirmPasswordPlaceholder');
       expect(confirmInput).toHaveAttribute('type', 'password');
 
-      const toggleBtn = screen.getByLabelText('Show confirm password');
+      const toggleBtn = screen.getByLabelText('showConfirmPassword');
       fireEvent.click(toggleBtn);
 
       expect(confirmInput).toHaveAttribute('type', 'text');
@@ -163,13 +163,13 @@ describe('EncryptionDialog', () => {
     it('calls encryptFile with correct arguments on submit', async () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      const passwordInput = screen.getByPlaceholderText('Enter password...');
+      const passwordInput = screen.getByPlaceholderText('passwordPlaceholder');
       fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-      const confirmInput = screen.getByPlaceholderText('Confirm password...');
+      const confirmInput = screen.getByPlaceholderText('confirmPasswordPlaceholder');
       fireEvent.change(confirmInput, { target: { value: 'password123' } });
 
-      fireEvent.click(screen.getByLabelText('Encrypt file'));
+      fireEvent.click(screen.getByLabelText('encryptFileAriaLabel'));
 
       await waitFor(() => {
         expect(mockEncryptFile).toHaveBeenCalledWith(
@@ -182,14 +182,14 @@ describe('EncryptionDialog', () => {
     it('calls onComplete and onClose on success', async () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Enter password...'), {
+      fireEvent.change(screen.getByPlaceholderText('passwordPlaceholder'), {
         target: { value: 'password123' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Confirm password...'), {
+      fireEvent.change(screen.getByPlaceholderText('confirmPasswordPlaceholder'), {
         target: { value: 'password123' },
       });
 
-      fireEvent.click(screen.getByLabelText('Encrypt file'));
+      fireEvent.click(screen.getByLabelText('encryptFileAriaLabel'));
 
       await waitFor(() => {
         expect(defaultProps.onComplete).toHaveBeenCalled();
@@ -200,18 +200,18 @@ describe('EncryptionDialog', () => {
     it('shows success toast on encrypt', async () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Enter password...'), {
+      fireEvent.change(screen.getByPlaceholderText('passwordPlaceholder'), {
         target: { value: 'password123' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Confirm password...'), {
+      fireEvent.change(screen.getByPlaceholderText('confirmPasswordPlaceholder'), {
         target: { value: 'password123' },
       });
 
-      fireEvent.click(screen.getByLabelText('Encrypt file'));
+      fireEvent.click(screen.getByLabelText('encryptFileAriaLabel'));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'File Encrypted' }),
+          expect.objectContaining({ title: 'toastEncryptedTitle' }),
         );
       });
     });
@@ -221,19 +221,19 @@ describe('EncryptionDialog', () => {
 
       render(<EncryptionDialog {...defaultProps} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Enter password...'), {
+      fireEvent.change(screen.getByPlaceholderText('passwordPlaceholder'), {
         target: { value: 'password123' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Confirm password...'), {
+      fireEvent.change(screen.getByPlaceholderText('confirmPasswordPlaceholder'), {
         target: { value: 'password123' },
       });
 
-      fireEvent.click(screen.getByLabelText('Encrypt file'));
+      fireEvent.click(screen.getByLabelText('encryptFileAriaLabel'));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: 'Encryption Failed',
+            title: 'toastEncryptFailedTitle',
             variant: 'destructive',
           }),
         );
@@ -247,11 +247,11 @@ describe('EncryptionDialog', () => {
     it('calls decryptFile on submit', async () => {
       render(<EncryptionDialog {...decryptProps} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Enter password...'), {
+      fireEvent.change(screen.getByPlaceholderText('passwordPlaceholder'), {
         target: { value: 'password123' },
       });
 
-      fireEvent.click(screen.getByLabelText('Decrypt file'));
+      fireEvent.click(screen.getByLabelText('decryptFileAriaLabel'));
 
       await waitFor(() => {
         expect(mockDecryptFile).toHaveBeenCalledWith(
@@ -265,19 +265,19 @@ describe('EncryptionDialog', () => {
   describe('Cancel and Close', () => {
     it('calls onClose when Cancel is clicked', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      fireEvent.click(screen.getByLabelText('Cancel'));
+      fireEvent.click(screen.getByLabelText('cancel'));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
 
     it('calls onClose when close button is clicked', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      fireEvent.click(screen.getByLabelText('Close encryption dialog'));
+      fireEvent.click(screen.getByLabelText('closeAriaLabel'));
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
 
     it('calls onClose on Escape key', () => {
       render(<EncryptionDialog {...defaultProps} />);
-      const dialog = screen.getByText('Encrypt File').closest('div[class*="bg-xp-surface"]')!;
+      const dialog = screen.getByText('titleEncrypt').closest('div[class*="bg-xp-surface"]')!;
       fireEvent.keyDown(dialog, { key: 'Escape' });
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
@@ -287,14 +287,14 @@ describe('EncryptionDialog', () => {
     it('submits on Enter key with valid password', async () => {
       render(<EncryptionDialog {...defaultProps} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Enter password...'), {
+      fireEvent.change(screen.getByPlaceholderText('passwordPlaceholder'), {
         target: { value: 'password123' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Confirm password...'), {
+      fireEvent.change(screen.getByPlaceholderText('confirmPasswordPlaceholder'), {
         target: { value: 'password123' },
       });
 
-      const dialog = screen.getByText('Encrypt File').closest('div[class*="bg-xp-surface"]')!;
+      const dialog = screen.getByText('titleEncrypt').closest('div[class*="bg-xp-surface"]')!;
       fireEvent.keyDown(dialog, { key: 'Enter' });
 
       await waitFor(() => {

@@ -464,6 +464,14 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
       };
     }, [query, debouncedSearch]);
 
+    // Abort an in-flight search on unmount so it cannot query or set state afterwards
+    useEffect(
+      () => () => {
+        abortRef.current?.abort();
+      },
+      [],
+    );
+
     // Reset grep state when query changes
     useEffect(() => {
       setGrepResults([]);

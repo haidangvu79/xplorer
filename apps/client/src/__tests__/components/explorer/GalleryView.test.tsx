@@ -11,6 +11,22 @@ vi.mock('@/lib/tauri-api', () => ({
   },
 }));
 
+// jsdom has no layout, so the real virtualizer renders no filmstrip items.
+// Render every item, 68px apart, like the filmstrip's estimateSize.
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: ({ count, estimateSize }: { count: number; estimateSize: () => number }) => ({
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        key: index,
+        index,
+        start: index * estimateSize(),
+        size: estimateSize(),
+      })),
+    getTotalSize: () => count * estimateSize(),
+    scrollToIndex: vi.fn(),
+  }),
+}));
+
 vi.mock('@/hooks/use-draggable', () => ({
   useDraggable: vi.fn(() => ({})),
 }));

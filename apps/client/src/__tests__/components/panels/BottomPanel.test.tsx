@@ -10,10 +10,8 @@ const renderWithSuspense = (ui: React.ReactElement) => {
 };
 
 // Mock sub-panels (lazy-loaded)
-vi.mock('@/components/panels/TerminalPanelEnhanced', () => ({
-  default: (props: Record<string, unknown> & { terminalCwd?: string }) => (
-    <div data-testid="terminal-panel">Terminal: {props.terminalCwd}</div>
-  ),
+vi.mock('@/components/panels/XTermPanel', () => ({
+  default: ({ cwd }: { cwd: string }) => <div data-testid="terminal-panel">Terminal: {cwd}</div>,
 }));
 vi.mock('@/components/panels/UndoHistoryPanel', () => ({
   default: () => <div data-testid="undo-history-panel">Undo History</div>,
@@ -44,6 +42,8 @@ vi.mock('@/lib/extension-host', () => ({
   extensionHost: {
     getBottomTabs: vi.fn(() => []),
     getBottomTabRenderer: vi.fn(() => null),
+    subscribe: vi.fn(() => () => {}),
+    getSnapshotVersion: vi.fn(() => 0),
   },
 }));
 
@@ -99,13 +99,14 @@ describe('BottomPanel', () => {
     it('renders all tab buttons', () => {
       render(<BottomPanel {...defaultProps} />);
 
+      // Labels come from i18n keys (bottomPanel.*); the t() mock returns the last segment
       const tabs = [
-        'TERMINAL',
-        'ACTIVITY LOG',
-        'CHANGES',
-        'CLIPBOARD',
-        'NOTIFICATIONS',
-        'PROPERTIES',
+        'terminal',
+        'activityLog',
+        'changes',
+        'clipboard',
+        'notifications',
+        'properties',
       ];
       tabs.forEach((tab) => {
         expect(screen.getByText(tab)).toBeInTheDocument();
@@ -115,7 +116,7 @@ describe('BottomPanel', () => {
     it('highlights the active tab', () => {
       render(<BottomPanel {...defaultProps} bottomPanelTab="terminal" />);
 
-      const terminalTab = screen.getByText('TERMINAL');
+      const terminalTab = screen.getByText('terminal');
       expect(terminalTab.closest('button')?.className).toContain('border-xp-blue');
     });
 
@@ -131,14 +132,14 @@ describe('BottomPanel', () => {
     it('calls setBottomPanelTab when clicking a tab', () => {
       render(<BottomPanel {...defaultProps} />);
 
-      fireEvent.click(screen.getByText('ACTIVITY LOG'));
+      fireEvent.click(screen.getByText('activityLog'));
       expect(mockSetBottomPanelTab).toHaveBeenCalledWith('activity-log');
     });
 
     it('calls setBottomPanelTab with clipboard', () => {
       render(<BottomPanel {...defaultProps} />);
 
-      fireEvent.click(screen.getByText('CLIPBOARD'));
+      fireEvent.click(screen.getByText('clipboard'));
       expect(mockSetBottomPanelTab).toHaveBeenCalledWith('clipboard');
     });
   });
@@ -251,8 +252,8 @@ describe('BottomPanel', () => {
           fileChanges={{ totalCount: 3, added: [], removed: [], modified: [] } as unknown}
         />,
       );
-      // The CHANGES tab should have a badge with the count
-      expect(screen.getByText('3')).toBeInTheDocument();
+      // The changes tab should have a badge with the count
+      expect(screen.getByRole('tab', { name: /changes/ })).toHaveTextContent('changes3');
     });
   });
 

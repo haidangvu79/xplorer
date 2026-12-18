@@ -47,13 +47,13 @@ describe('DuplicateFinderPanel', () => {
     it('renders the panel title', () => {
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      expect(screen.getByText('Duplicate Finder')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
 
     it('renders the scan path input with currentPath', () => {
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      const input = screen.getByPlaceholderText('Path to scan...');
+      const input = screen.getByPlaceholderText('pathPlaceholder');
       expect(input).toBeInTheDocument();
       expect(input).toHaveValue('C:\\Users\\Test\\Documents');
     });
@@ -61,14 +61,14 @@ describe('DuplicateFinderPanel', () => {
     it('renders Scan button', () => {
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      expect(screen.getByText('Scan')).toBeInTheDocument();
+      expect(screen.getByText('scan')).toBeInTheDocument();
     });
 
     it('shows initial empty state message', () => {
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      expect(screen.getByText('Configure path and click Scan')).toBeInTheDocument();
-      expect(screen.getByText('to find duplicate files')).toBeInTheDocument();
+      expect(screen.getByText('emptyStateHint')).toBeInTheDocument();
+      expect(screen.getByText('emptyStateHint2')).toBeInTheDocument();
     });
 
     it('renders min file size input', () => {
@@ -89,7 +89,7 @@ describe('DuplicateFinderPanel', () => {
     it('allows user to type a new path', () => {
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      const input = screen.getByPlaceholderText('Path to scan...');
+      const input = screen.getByPlaceholderText('pathPlaceholder');
       fireEvent.change(input, { target: { value: 'D:\\NewPath' } });
 
       expect(input).toHaveValue('D:\\NewPath');
@@ -109,7 +109,7 @@ describe('DuplicateFinderPanel', () => {
     it('calls findDuplicates when Scan is clicked', async () => {
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      const scanButton = screen.getByText('Scan');
+      const scanButton = screen.getByText('scan');
       fireEvent.click(scanButton);
 
       await waitFor(() => {
@@ -123,11 +123,11 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      const scanButton = screen.getByText('Scan');
+      const scanButton = screen.getByText('scan');
       fireEvent.click(scanButton);
 
       await waitFor(() => {
-        expect(screen.getByText('Cancel')).toBeInTheDocument();
+        expect(screen.getByText('cancel')).toBeInTheDocument();
       });
     });
 
@@ -136,11 +136,11 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      const scanButton = screen.getByText('Scan');
+      const scanButton = screen.getByText('scan');
       fireEvent.click(scanButton);
 
       await waitFor(() => {
-        const input = screen.getByPlaceholderText('Path to scan...');
+        const input = screen.getByPlaceholderText('pathPlaceholder');
         expect(input).toBeDisabled();
       });
     });
@@ -158,11 +158,11 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Scan'));
+      fireEvent.click(screen.getByText('scan'));
 
       await waitFor(() => {
-        expect(screen.getByText('No duplicates found')).toBeInTheDocument();
-        expect(screen.getByText('All files in this directory are unique')).toBeInTheDocument();
+        expect(screen.getByText('noDuplicatesTitle')).toBeInTheDocument();
+        expect(screen.getByText('noDuplicatesHint')).toBeInTheDocument();
       });
     });
   });
@@ -201,7 +201,7 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Scan'));
+      fireEvent.click(screen.getByText('scan'));
 
       await waitFor(() => {
         expect(screen.getByText('2 files')).toBeInTheDocument();
@@ -213,13 +213,13 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Scan'));
+      fireEvent.click(screen.getByText('scan'));
 
       await waitFor(() => {
         // Look for the summary text showing duplicate groups and files count
         expect(screen.getByText('2 files')).toBeInTheDocument();
-        expect(screen.getByText(/duplicate group/)).toBeInTheDocument();
-        expect(screen.getByText(/duplicate files/)).toBeInTheDocument();
+        expect(screen.getByText(/duplicateGroupsLabel/)).toBeInTheDocument();
+        expect(screen.getByText(/duplicateFilesLabel/)).toBeInTheDocument();
       });
     });
 
@@ -228,7 +228,7 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Scan'));
+      fireEvent.click(screen.getByText('scan'));
 
       await waitFor(() => {
         expect(screen.getByText('abc123de...')).toBeInTheDocument();
@@ -240,10 +240,10 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Scan'));
+      fireEvent.click(screen.getByText('scan'));
 
       await waitFor(() => {
-        expect(screen.getByText('Export Report')).toBeInTheDocument();
+        expect(screen.getByText('exportReport')).toBeInTheDocument();
       });
     });
 
@@ -252,7 +252,7 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Scan'));
+      fireEvent.click(screen.getByText('scan'));
 
       await waitFor(() => {
         expect(screen.getByText('2 files')).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe('DuplicateFinderPanel', () => {
 
       render(<DuplicateFinderPanel {...mockProps} />);
 
-      fireEvent.click(screen.getByText('Scan'));
+      fireEvent.click(screen.getByText('scan'));
 
       await waitFor(() => {
         expect(screen.getByText('2 files')).toBeInTheDocument();
@@ -282,7 +282,7 @@ describe('DuplicateFinderPanel', () => {
       fireEvent.click(screen.getByText('2 files'));
 
       await waitFor(() => {
-        expect(screen.getByText('(keep)')).toBeInTheDocument();
+        expect(screen.getByText('keepBadge')).toBeInTheDocument();
       });
     });
   });
@@ -297,7 +297,7 @@ describe('DuplicateFinderPanel', () => {
       const path2 = 'D:/Other';
       const { rerender } = render(<DuplicateFinderPanel currentPath={path1} />);
 
-      const input = screen.getByPlaceholderText('Path to scan...');
+      const input = screen.getByPlaceholderText('pathPlaceholder');
       expect(input).toHaveValue(path1);
 
       rerender(<DuplicateFinderPanel currentPath={path2} />);
