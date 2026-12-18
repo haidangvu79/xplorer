@@ -59,28 +59,6 @@ vi.mock('@/lib/extension-sandbox', () => ({
   logPermissionViolation: vi.fn(),
 }));
 
-// The sandbox makes `<proto>.constructor` read-only on Object/Array/... prototypes.
-// In the test worker that breaks vite-node's stack-trace mapping (it assigns
-// `obj.constructor`), which kills the worker. Skip just that hardening here.
-vi.mock('@/lib/extension-sandbox-env', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/extension-sandbox-env')>();
-  return {
-    ...actual,
-    createSandboxedEnvironment: (
-      ...args: Parameters<typeof actual.createSandboxedEnvironment>
-    ): ReturnType<typeof actual.createSandboxedEnvironment> => {
-      const realDefineProperty = Object.defineProperty;
-      Object.defineProperty = (<T,>(o: T, p: PropertyKey, d: PropertyDescriptor): T =>
-        p === 'constructor' ? o : realDefineProperty(o, p, d)) as typeof Object.defineProperty;
-      try {
-        return actual.createSandboxedEnvironment(...args);
-      } finally {
-        Object.defineProperty = realDefineProperty;
-      }
-    },
-  };
-});
-
 import { extensionHost, type ExtensionPackage } from '@/lib/extension-host';
 
 const createTestPackage = (
