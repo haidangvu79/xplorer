@@ -76,7 +76,10 @@ impl GlobalIndex {
 
         if !batch.rescan_roots.is_empty() {
             report.rescans = batch.rescan_roots.len();
-            info!("[GlobalIndex] events were dropped; rescanning {:?}", batch.rescan_roots);
+            info!(
+                "[GlobalIndex] events were dropped; rescanning {:?}",
+                batch.rescan_roots
+            );
             let roots: Vec<String> = batch.rescan_roots.into_iter().collect();
             if self.start_scan(Some(roots.clone())).is_err() {
                 lock(&self.pending_rescan).extend(roots);
@@ -86,7 +89,11 @@ impl GlobalIndex {
         let settings = self.settings();
         let opts = scanner::options_from(&settings);
         let data_dir = super::settings::data_dir();
-        let roots: Vec<String> = self.snapshot().iter().map(|s| read(s).root.clone()).collect();
+        let roots: Vec<String> = self
+            .snapshot()
+            .iter()
+            .map(|s| read(s).root.clone())
+            .collect();
         let scanning_root = lock(&self.scanning_root).clone();
 
         let mut by_root: HashMap<String, Vec<PathBuf>> = HashMap::new();
@@ -112,7 +119,9 @@ impl GlobalIndex {
         }
 
         for (root, mut paths) in by_root {
-            let Some(seg_arc) = self.segment_for(&root) else { continue };
+            let Some(seg_arc) = self.segment_for(&root) else {
+                continue;
+            };
             // Parents first, so a new folder is scanned once and its
             // descendants' events become no-ops.
             paths.sort_by_key(|p| depth(p));
@@ -157,7 +166,9 @@ impl GlobalIndex {
         if paths.is_empty() {
             return;
         }
-        let Some(seg_arc) = self.segment_for(root) else { return };
+        let Some(seg_arc) = self.segment_for(root) else {
+            return;
+        };
         let opts = scanner::options_from(&self.settings());
         let mut seg = seg_arc.write().unwrap_or_else(|e| e.into_inner());
         let mut paths = paths;
@@ -231,7 +242,9 @@ impl GlobalIndex {
                 if seg.is_deleted(id) {
                     continue; // removed while handling an ancestor
                 }
-                let Ok(read_dir) = std::fs::read_dir(&path) else { continue };
+                let Ok(read_dir) = std::fs::read_dir(&path) else {
+                    continue;
+                };
                 let on_disk: HashSet<String> = read_dir
                     .filter_map(|e| e.ok())
                     .map(|e| e.file_name().to_string_lossy().to_string())
@@ -267,7 +280,8 @@ impl GlobalIndex {
         if total > 0 {
             info!("[GlobalIndex] reconciled {total} changes made while closed");
             self.dirty.store(true, Ordering::SeqCst);
-            self.changes_applied.fetch_add(total as u64, Ordering::Relaxed);
+            self.changes_applied
+                .fetch_add(total as u64, Ordering::Relaxed);
         }
         total
     }
@@ -305,7 +319,11 @@ mod tests {
             };
             let idx = Arc::new(GlobalIndex::new(s, data.path().join("idx.bin"), false));
             idx.run_scan(None);
-            Fixture { _data: data, root_dir, idx }
+            Fixture {
+                _data: data,
+                root_dir,
+                idx,
+            }
         }
         fn root(&self) -> PathBuf {
             // Canonical, as stored in the index.
@@ -313,7 +331,10 @@ mod tests {
         }
         fn hits(&self, text: &str) -> usize {
             self.idx
-                .search(&GlobalQuery { text: text.into(), ..Default::default() })
+                .search(&GlobalQuery {
+                    text: text.into(),
+                    ..Default::default()
+                })
                 .total_matches
         }
         fn batch(&self, paths: &[PathBuf]) -> BatchReport {
@@ -355,9 +376,10 @@ mod tests {
         fs::rename(&from, &to).unwrap();
         // FSEvents on macOS typically reports only the two folder paths.
         f.batch(&[from, to.clone()]);
-        let r = f
-            .idx
-            .search(&GlobalQuery { text: "deep".into(), ..Default::default() });
+        let r = f.idx.search(&GlobalQuery {
+            text: "deep".into(),
+            ..Default::default()
+        });
         assert_eq!(r.total_matches, 1);
         assert!(r.results[0].path.contains("Renamed"));
     }
@@ -441,9 +463,10 @@ mod tests {
         assert!(n >= 3, "changes: {n}");
         assert_eq!(f.hits("added while closed"), 1);
         assert_eq!(f.hits("a.txt"), 0);
-        let r = f
-            .idx
-            .search(&GlobalQuery { text: "deep".into(), ..Default::default() });
+        let r = f.idx.search(&GlobalQuery {
+            text: "deep".into(),
+            ..Default::default()
+        });
         assert_eq!(r.total_matches, 1);
         assert!(r.results[0].path.contains("Sub2"));
         // Nothing changed since: a second pass is a no-op.
@@ -461,7 +484,10 @@ mod tests {
         again.load_from_disk();
         assert_eq!(
             again
-                .search(&GlobalQuery { text: "kept".into(), ..Default::default() })
+                .search(&GlobalQuery {
+                    text: "kept".into(),
+                    ..Default::default()
+                })
                 .total_matches,
             1
         );
@@ -527,7 +553,11 @@ mod tests {
                 text: text.into(),
                 ..Default::default()
             });
-            let first = r.results.first().map(|x| x.path.clone()).unwrap_or_default();
+            let first = r
+                .results
+                .first()
+                .map(|x| x.path.clone())
+                .unwrap_or_default();
             (r.total_matches, first, r.elapsed_ms)
         };
 

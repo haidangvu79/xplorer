@@ -304,9 +304,7 @@ impl Segment {
                 .enumerate()
                 .skip(cur as usize + 1)
                 .find(|(i, e)| {
-                    e.parent == cur
-                        && e.flags & flags::DELETED == 0
-                        && self.name(*i as u32) == comp
+                    e.parent == cur && e.flags & flags::DELETED == 0 && self.name(*i as u32) == comp
                 })
                 .map(|(i, _)| i as u32)?;
             cur = next;

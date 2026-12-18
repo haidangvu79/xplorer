@@ -252,7 +252,14 @@ impl Segment {
             if e.parent != NO_PARENT && parent == NO_PARENT {
                 continue; // orphan (should not happen)
             }
-            remap[i] = out.push(parent, self.name(i as u32), e.kind, e.size, e.mtime, e.flags);
+            remap[i] = out.push(
+                parent,
+                self.name(i as u32),
+                e.kind,
+                e.size,
+                e.mtime,
+                e.flags,
+            );
         }
         out
     }
@@ -277,10 +284,20 @@ mod tests {
     use crate::search::global::query::{search, GlobalQuery};
 
     fn file(size: u64) -> Option<Observed> {
-        Some(Observed { kind: EntryKind::File, size, mtime: 1, flags: 0 })
+        Some(Observed {
+            kind: EntryKind::File,
+            size,
+            mtime: 1,
+            flags: 0,
+        })
     }
     fn dir() -> Option<Observed> {
-        Some(Observed { kind: EntryKind::Dir, size: 0, mtime: 1, flags: 0 })
+        Some(Observed {
+            kind: EntryKind::Dir,
+            size: 0,
+            mtime: 1,
+            flags: 0,
+        })
     }
 
     fn sample() -> Segment {
@@ -295,7 +312,14 @@ mod tests {
     }
 
     fn count(s: &Segment, text: &str) -> usize {
-        search(&[s], &GlobalQuery { text: text.into(), ..Default::default() }).total_matches
+        search(
+            &[s],
+            &GlobalQuery {
+                text: text.into(),
+                ..Default::default()
+            },
+        )
+        .total_matches
     }
 
     #[test]
@@ -310,7 +334,10 @@ mod tests {
     #[test]
     fn new_file_is_added_and_searchable() {
         let mut s = sample();
-        assert_eq!(s.apply_path("/r/a/new report.docx", file(9)), Applied::Added);
+        assert_eq!(
+            s.apply_path("/r/a/new report.docx", file(9)),
+            Applied::Added
+        );
         assert_eq!(count(&s, "new report"), 1);
         assert_eq!(s.resolve("/r/a/new report.docx"), Some(6));
     }
@@ -354,14 +381,23 @@ mod tests {
     #[test]
     fn file_inside_unknown_folder_is_reported() {
         let mut s = sample();
-        assert_eq!(s.apply_path("/r/ghost/f.txt", file(1)), Applied::ParentUnknown);
-        assert_eq!(s.apply_path("/elsewhere/f.txt", file(1)), Applied::ParentUnknown);
+        assert_eq!(
+            s.apply_path("/r/ghost/f.txt", file(1)),
+            Applied::ParentUnknown
+        );
+        assert_eq!(
+            s.apply_path("/elsewhere/f.txt", file(1)),
+            Applied::ParentUnknown
+        );
     }
 
     #[test]
     fn file_replaced_by_folder() {
         let mut s = sample();
-        assert!(matches!(s.apply_path("/r/top.md", dir()), Applied::NeedsSubtreeScan(_)));
+        assert!(matches!(
+            s.apply_path("/r/top.md", dir()),
+            Applied::NeedsSubtreeScan(_)
+        ));
         assert_eq!(s.entries[5].flags & flags::DELETED, flags::DELETED);
     }
 
@@ -407,7 +443,11 @@ mod tests {
         s.apply_path("/r/a/b/more.txt", file(1));
         let r = search(
             &[&s],
-            &GlobalQuery { text: "txt".into(), scope: Some("/r/a/b".into()), ..Default::default() },
+            &GlobalQuery {
+                text: "txt".into(),
+                scope: Some("/r/a/b".into()),
+                ..Default::default()
+            },
         );
         assert_eq!(r.total_matches, 2);
     }

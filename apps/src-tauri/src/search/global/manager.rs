@@ -236,7 +236,11 @@ impl GlobalIndex {
         if !lock(&self.settings).enabled {
             return;
         }
-        let indexed: Vec<String> = self.snapshot().iter().map(|s| read(s).root.clone()).collect();
+        let indexed: Vec<String> = self
+            .snapshot()
+            .iter()
+            .map(|s| read(s).root.clone())
+            .collect();
         let roots: Vec<String> = self
             .normalized_roots()
             .into_iter()
@@ -248,7 +252,8 @@ impl GlobalIndex {
         match live::start(roots, Arc::clone(self)) {
             Ok((w, failed)) => {
                 if !failed.is_empty() {
-                    let list: Vec<String> = failed.iter().map(|(r, e)| format!("{r}: {e}")).collect();
+                    let list: Vec<String> =
+                        failed.iter().map(|(r, e)| format!("{r}: {e}")).collect();
                     self.set_error(Some(format!("Not watching: {}", list.join("; "))));
                 }
                 *lock(&self.live) = Some(w);
@@ -460,7 +465,12 @@ impl GlobalIndex {
                     updated_at: s.updated_at,
                     watching: watched.contains(r),
                     issue_count: s.issue_count,
-                    issues: s.issues.iter().take(STATUS_ISSUES_PER_ROOT).cloned().collect(),
+                    issues: s
+                        .issues
+                        .iter()
+                        .take(STATUS_ISSUES_PER_ROOT)
+                        .cloned()
+                        .collect(),
                     excluded_count: s.excluded_count,
                 },
                 None => RootStatus {

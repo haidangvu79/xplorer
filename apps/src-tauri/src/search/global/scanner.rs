@@ -166,7 +166,12 @@ pub enum WalkEnd {
 }
 
 /// What the index stores about one path, from its `lstat` metadata.
-pub fn observe(name: &str, meta: Option<&Metadata>, opts: &ScanOptions, root_dev: Option<u64>) -> Observed {
+pub fn observe(
+    name: &str,
+    meta: Option<&Metadata>,
+    opts: &ScanOptions,
+    root_dev: Option<u64>,
+) -> Observed {
     let kind = match meta.map(|m| m.file_type()) {
         Some(t) if t.is_symlink() => EntryKind::Symlink,
         Some(t) if t.is_dir() => EntryKind::Dir,
@@ -190,7 +195,12 @@ pub fn observe(name: &str, meta: Option<&Metadata>, opts: &ScanOptions, root_dev
             fl |= flags::NOT_DESCENDED;
         }
     }
-    Observed { kind, size, mtime, flags: fl }
+    Observed {
+        kind,
+        size,
+        mtime,
+        flags: fl,
+    }
 }
 
 /// `lstat` a path for an incremental update. `None` = it no longer exists.
@@ -216,13 +226,16 @@ pub fn observe_path(
 /// True when `path` (inside `root`) must not be indexed: a hidden component
 /// (unless allowed) or an exclusion rule matching the path or a component.
 pub fn is_ignored(root: &str, path: &Path, opts: &ScanOptions) -> bool {
-    let Some(rest) = super::store::strip_path_prefix(&path.to_string_lossy(), root)
-        .map(|r| r.to_string())
+    let Some(rest) =
+        super::store::strip_path_prefix(&path.to_string_lossy(), root).map(|r| r.to_string())
     else {
         return true; // outside the root
     };
     let mut cur = PathBuf::from(root);
-    for comp in rest.split(['/', std::path::MAIN_SEPARATOR]).filter(|c| !c.is_empty()) {
+    for comp in rest
+        .split(['/', std::path::MAIN_SEPARATOR])
+        .filter(|c| !c.is_empty())
+    {
         cur.push(comp);
         if !opts.include_hidden && comp.starts_with('.') {
             return true;
