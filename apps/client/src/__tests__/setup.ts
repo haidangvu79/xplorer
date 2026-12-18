@@ -183,6 +183,10 @@ vi.mock('@/lib/utils', () => ({
   cn: vi.fn((...classes: unknown[]) => classes.filter(Boolean).join(' ')),
   applyFontSize: vi.fn(),
   loadFontSize: vi.fn(),
+  // theme-registry (imported by extension-host) reads these at module scope
+  themes: {},
+  loadCustomThemes: vi.fn(() => ({})),
+  applyTheme: vi.fn(),
 }));
 
 // jsdom doesn't implement scrollIntoView

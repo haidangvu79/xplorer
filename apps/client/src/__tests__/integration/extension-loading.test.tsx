@@ -57,33 +57,25 @@ vi.mock('@/lib/extension-sandbox', () => ({
   logPermissionViolation: vi.fn(),
 }));
 
-vi.mock('lucide-react', () => {
-  const icon = () => null;
+// The sandbox makes `<proto>.constructor` read-only on Object/Array/... prototypes.
+// In the test worker that breaks vite-node's stack-trace mapping (it assigns
+// `obj.constructor`), which kills the worker. Skip just that hardening here.
+vi.mock('@/lib/extension-sandbox-env', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/extension-sandbox-env')>();
   return {
-    Puzzle: icon,
-    Palette: icon,
-    Code: icon,
-    Eye: icon,
-    Search: icon,
-    Terminal: icon,
-    Database: icon,
-    FileText: icon,
-    Image: icon,
-    Music: icon,
-    Video: icon,
-    Settings: icon,
-    Shield: icon,
-    Globe: icon,
-    Zap: icon,
-    Package: icon,
-    Layout: icon,
-    Cpu: icon,
-    Cloud: icon,
-    Bookmark: icon,
-    Tag: icon,
-    Folder: icon,
-    GitBranch: icon,
-    GitCommit: icon,
+    ...actual,
+    createSandboxedEnvironment: (
+      ...args: Parameters<typeof actual.createSandboxedEnvironment>
+    ): ReturnType<typeof actual.createSandboxedEnvironment> => {
+      const realDefineProperty = Object.defineProperty;
+      Object.defineProperty = (<T,>(o: T, p: PropertyKey, d: PropertyDescriptor): T =>
+        p === 'constructor' ? o : realDefineProperty(o, p, d)) as typeof Object.defineProperty;
+      try {
+        return actual.createSandboxedEnvironment(...args);
+      } finally {
+        Object.defineProperty = realDefineProperty;
+      }
+    },
   };
 });
 
@@ -108,6 +100,26 @@ const createTestPackage = (
     is_active: is_active ?? false,
     is_installed: true,
   };
+};
+
+// loadExtension probes `<path>/icon.svg` before reading the bundle, so serve the
+// bundle by path instead of with one-shot resolved values.
+const mockBundle = (code: string) => {
+  mockReadTextFile.mockImplementation((path: string) =>
+    path.endsWith('/icon.svg') ? Promise.reject(new Error('no icon')) : Promise.resolve(code),
+  );
+};
+
+/** Load and activate a minimal extension, optionally with manifest contributions. */
+const loadActiveExtension = async (
+  id: string,
+  contributes?: ExtensionPackage['manifest']['contributes'],
+) => {
+  mockBundle('window.__xplorer_register__({ activate() {}, deactivate() {} });');
+  await extensionHost.loadExtension(
+    createTestPackage({ id, path: `/extensions/${id}`, contributes }),
+  );
+  await extensionHost.activateExtension(id);
 };
 
 describe('Extension Loading Integration', () => {
@@ -135,7 +147,7 @@ describe('Extension Loading Integration', () => {
           deactivate() {},
         });
       `;
-      mockReadTextFile.mockResolvedValueOnce(bundleCode);
+      mockBundle(bundleCode);
 
       const pkg = createTestPackage({
         id: 'lifecycle-load',
@@ -158,7 +170,7 @@ describe('Extension Loading Integration', () => {
           deactivate() {},
         });
       `;
-      mockReadTextFile.mockResolvedValue(bundleCode);
+      mockBundle(bundleCode);
 
       const pkg = createTestPackage({ id: 'skip-reload', path: '/extensions/skip-reload' });
       await extensionHost.loadExtension(pkg);
@@ -176,7 +188,7 @@ describe('Extension Loading Integration', () => {
           deactivate() {},
         });
       `;
-      mockReadTextFile.mockResolvedValueOnce(bundleCode);
+      mockBundle(bundleCode);
 
       const pkg = createTestPackage({
         id: 'act-test',
@@ -198,7 +210,7 @@ describe('Extension Loading Integration', () => {
           deactivate() {},
         });
       `;
-      mockReadTextFile.mockResolvedValueOnce(bundleCode);
+      mockBundle(bundleCode);
 
       const pkg = createTestPackage({ id: 'deact-test', path: '/extensions/deact-test' });
       await extensionHost.loadExtension(pkg);
@@ -210,7 +222,7 @@ describe('Extension Loading Integration', () => {
     });
 
     it('handles extension bundle that fails to read gracefully', async () => {
-      mockReadTextFile.mockRejectedValueOnce(new Error('ENOENT'));
+      mockReadTextFile.mockImplementation(() => Promise.reject(new Error('ENOENT')));
 
       const pkg = createTestPackage({ id: 'missing-bundle', path: '/extensions/missing' });
       await extensionHost.loadExtension(pkg);
@@ -223,45 +235,33 @@ describe('Extension Loading Integration', () => {
   });
 
   describe('Sidebar Panel Registration', () => {
-    it('registers a builtin panel that appears in the panel list', () => {
-      const panelId = `test-sidebar-panel-${Date.now()}`;
-      extensionHost.registerBuiltinPanel({
-        id: panelId,
-        name: 'Test Sidebar Panel',
-        description: 'A test panel',
-        icon: React.createElement('span', null, 'T'),
-        location: 'sidebar',
-        render: () => React.createElement('div', null, 'Panel Content'),
+    it('registers a manifest-declared sidebar panel in the panel list', async () => {
+      const extId = `sidebar-panel-${Date.now()}`;
+      const panelId = `${extId}-panel`;
+      await loadActiveExtension(extId, {
+        panels: [{ id: panelId, title: 'Test Sidebar Panel', location: 'sidebar' }],
       });
 
-      const panels = extensionHost.getRegisteredPanels();
-      const found = panels.find((p) => p.id === panelId);
+      const found = extensionHost.getRegisteredPanels().find((p) => p.id === panelId);
       expect(found).toBeDefined();
       expect(found!.title).toBe('Test Sidebar Panel');
       expect(found!.location).toBe('sidebar');
-      expect(found!.isBuiltin).toBe(true);
+      expect(found!.extensionId).toBe(extId);
+      expect(found!.isBuiltin).toBe(false);
     });
 
-    it('renders a registered builtin panel', () => {
-      const panelId = `render-panel-${Date.now()}`;
-      extensionHost.registerBuiltinPanel({
-        id: panelId,
-        name: 'Renderable Panel',
-        icon: React.createElement('span', null, 'R'),
-        render: (props) =>
-          React.createElement(
-            'div',
-            { 'data-testid': 'rendered-panel' },
-            `Path: ${props.currentPath}`,
-          ),
+    it('renders a placeholder for a panel whose extension has no render()', async () => {
+      const extId = `render-panel-${Date.now()}`;
+      const panelId = `${extId}-panel`;
+      await loadActiveExtension(extId, {
+        panels: [{ id: panelId, title: 'Renderable Panel' }],
       });
 
       const panel = extensionHost.getPanel(panelId);
       expect(panel).toBeDefined();
 
       const element = panel!.render({ currentPath: '/test/path' });
-      expect(element.props['data-testid']).toBe('rendered-panel');
-      expect(element.props.children).toBe('Path: /test/path');
+      expect(element.props.children).toBe('Panel: Renderable Panel');
     });
 
     it('registers a panel with a manifest contributes section', async () => {
@@ -282,7 +282,7 @@ describe('Extension Loading Integration', () => {
           deactivate() {},
         });
       `;
-      mockReadTextFile.mockResolvedValueOnce(bundleCode);
+      mockBundle(bundleCode);
 
       const pkg = createTestPackage({
         id: extId,
@@ -348,42 +348,33 @@ describe('Extension Loading Integration', () => {
   describe('Preview / Editor Registration', () => {
     it('registers an editor and matches it to file extensions', async () => {
       const extId = `editor-ext-${Date.now()}`;
-      const bundleCode = `
-        window.__xplorer_register__({
-          manifest: {
-            id: '${extId}',
-            name: 'Editor Extension',
-            version: '1.0.0',
-            author: 'Test',
-            category: 'editor',
-            contributes: {
-              editors: [{ id: '${extId}-editor', extensions: ['xyz', 'abc'] }]
-            }
+      // jsdom never executes blob: scripts, so register the instance the way a
+      // bundle would: through window.__xplorer_register__.
+      (window as unknown as { __xplorer_register__: (ext: unknown) => void }).__xplorer_register__({
+        manifest: {
+          id: extId,
+          name: 'Editor Extension',
+          version: '1.0.0',
+          author: 'Test',
+          category: 'editor',
+          contributes: {
+            editors: [{ id: `${extId}-editor`, extensions: ['xyz', 'abc'] }],
           },
-          activate() {},
-          deactivate() {},
-          renderEditor(props) {
-            return { type: 'div', props: { children: 'Editor for ' + props.filePath } };
-          }
-        });
-      `;
-      mockReadTextFile.mockResolvedValueOnce(bundleCode);
-
-      const pkg = createTestPackage({
-        id: extId,
-        name: 'Editor Extension',
-        category: 'editor',
-        path: '/extensions/editor-ext',
-        contributes: {
-          editors: [{ id: `${extId}-editor`, extensions: ['xyz', 'abc'] }],
         },
+        activate: () => {},
+        deactivate: () => {},
+        renderEditor: (props: { filePath: string }) =>
+          React.createElement('div', null, `Editor for ${props.filePath}`),
       });
-      await extensionHost.loadExtension(pkg);
+      await vi.waitFor(() => expect(extensionHost.getExtension(extId)).toBeDefined());
       await extensionHost.activateExtension(extId);
 
       const editor = extensionHost.getEditorForFile('/some/file.xyz');
       expect(editor).toBeDefined();
       expect(editor!.extensions).toContain('xyz');
+      expect(editor!.render({ filePath: '/some/file.xyz' }).props.children).toBe(
+        'Editor for /some/file.xyz',
+      );
     });
 
     it('returns undefined for files with no matching editor', () => {
@@ -411,39 +402,29 @@ describe('Extension Loading Integration', () => {
       const changeListener = vi.fn();
       const unsubscribe = extensionHost.onChange(changeListener);
 
-      const panelId = `change-notify-${Date.now()}`;
-      extensionHost.registerBuiltinPanel({
-        id: panelId,
-        name: 'Change Notify Panel',
-        icon: React.createElement('span', null, 'C'),
-        render: () => React.createElement('div', null, 'Content'),
-      });
+      const extId = `change-notify-${Date.now()}`;
+      const first = extensionHost.registerDecorator({ extensionId: extId, decorate: () => null });
 
       expect(changeListener).toHaveBeenCalled();
 
       unsubscribe();
       changeListener.mockClear();
 
-      extensionHost.registerBuiltinPanel({
-        id: `${panelId}-2`,
-        name: 'Another Panel',
-        icon: React.createElement('span', null, 'A'),
-        render: () => React.createElement('div', null, 'Content'),
+      const second = extensionHost.registerDecorator({
+        extensionId: `${extId}-2`,
+        decorate: () => null,
       });
 
       expect(changeListener).not.toHaveBeenCalled();
+      first.dispose();
+      second.dispose();
     });
   });
 
   describe('Context Menu Registration', () => {
-    it('registers context menu items from an extension', () => {
+    it('registers context menu items from an active extension', async () => {
       const extId = `ctx-menu-ext-${Date.now()}`;
-      extensionHost.registerBuiltinPanel({
-        id: extId,
-        name: 'CTX Menu Extension',
-        icon: React.createElement('span', null, 'M'),
-        render: () => React.createElement('div', null, 'Content'),
-      });
+      await loadActiveExtension(extId);
 
       const actionFn = vi.fn();
       const { dispose } = extensionHost.registerContextMenuItems(extId, [
@@ -463,14 +444,9 @@ describe('Extension Loading Integration', () => {
   });
 
   describe('File Decorators', () => {
-    it('registers a decorator and retrieves file decorations', () => {
+    it('registers a decorator and retrieves file decorations', async () => {
       const extId = `decorator-ext-${Date.now()}`;
-      extensionHost.registerBuiltinPanel({
-        id: extId,
-        name: 'Decorator Extension',
-        icon: React.createElement('span', null, 'D'),
-        render: () => React.createElement('div', null, 'Content'),
-      });
+      await loadActiveExtension(extId);
 
       extensionHost.registerDecorator({
         extensionId: extId,

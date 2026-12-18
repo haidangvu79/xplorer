@@ -1,36 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock lucide-react to avoid import issues in non-React test
-vi.mock('lucide-react', () => {
-  const icon = () => null;
-  return {
-    Puzzle: icon,
-    Palette: icon,
-    Code: icon,
-    Eye: icon,
-    Search: icon,
-    Terminal: icon,
-    Database: icon,
-    FileText: icon,
-    Image: icon,
-    Music: icon,
-    Video: icon,
-    Settings: icon,
-    Shield: icon,
-    Globe: icon,
-    Zap: icon,
-    Package: icon,
-    Layout: icon,
-    Cpu: icon,
-    Cloud: icon,
-    Bookmark: icon,
-    Tag: icon,
-    Folder: icon,
-    GitBranch: icon,
-    GitCommit: icon,
-  };
-});
-
 // Use vi.hoisted() so the mock variable is available inside vi.mock factory
 // (vi.mock is hoisted above normal variable declarations, but vi.hoisted runs first)
 const { mockReadTextFile } = vi.hoisted(() => ({
@@ -79,6 +48,12 @@ describe('ExtensionHost Security', () => {
     // We test by calling loadExtension and checking that readTextFile was NOT called
     // for invalid paths, meaning it was rejected before attempting file read.
 
+    // loadExtension always probes `<path>/icon.svg` first; only the main bundle read matters here.
+    const mainFileReads = () =>
+      mockReadTextFile.mock.calls.filter(
+        (call: unknown[]) => !String(call[0]).endsWith('/icon.svg'),
+      );
+
     const createPackage = (mainFile: string): ExtensionPackage => ({
       manifest: {
         id: `test-ext-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -98,7 +73,7 @@ describe('ExtensionHost Security', () => {
 
       await extensionHost.loadExtension(pkg);
 
-      expect(mockReadTextFile).not.toHaveBeenCalled();
+      expect(mainFileReads()).toHaveLength(0);
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid main file path'));
     });
 
@@ -107,7 +82,7 @@ describe('ExtensionHost Security', () => {
 
       await extensionHost.loadExtension(pkg);
 
-      expect(mockReadTextFile).not.toHaveBeenCalled();
+      expect(mainFileReads()).toHaveLength(0);
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid main file path'));
     });
 
@@ -116,7 +91,7 @@ describe('ExtensionHost Security', () => {
 
       await extensionHost.loadExtension(pkg);
 
-      expect(mockReadTextFile).not.toHaveBeenCalled();
+      expect(mainFileReads()).toHaveLength(0);
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid main file path'));
     });
 
@@ -125,7 +100,7 @@ describe('ExtensionHost Security', () => {
 
       await extensionHost.loadExtension(pkg);
 
-      expect(mockReadTextFile).not.toHaveBeenCalled();
+      expect(mainFileReads()).toHaveLength(0);
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid main file path'));
     });
 
@@ -134,7 +109,7 @@ describe('ExtensionHost Security', () => {
 
       await extensionHost.loadExtension(pkg);
 
-      expect(mockReadTextFile).not.toHaveBeenCalled();
+      expect(mainFileReads()).toHaveLength(0);
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid main file path'));
     });
 
@@ -143,12 +118,16 @@ describe('ExtensionHost Security', () => {
 
       await extensionHost.loadExtension(pkg);
 
-      expect(mockReadTextFile).not.toHaveBeenCalled();
+      expect(mainFileReads()).toHaveLength(0);
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid main file path'));
     });
 
     it('allows valid mainFile path', async () => {
-      mockReadTextFile.mockResolvedValueOnce('// empty extension');
+      mockReadTextFile.mockImplementation((path: string) =>
+        path.endsWith('/dist/index.js')
+          ? Promise.resolve('// empty extension')
+          : Promise.reject(new Error('file not found')),
+      );
 
       const pkg = createPackage('dist/index.js');
 
@@ -162,7 +141,11 @@ describe('ExtensionHost Security', () => {
     it('rejects bundles larger than 5MB', async () => {
       // Create a string > 5MB
       const largeContent = 'x'.repeat(5 * 1024 * 1024 + 1);
-      mockReadTextFile.mockResolvedValueOnce(largeContent);
+      mockReadTextFile.mockImplementation((path: string) =>
+        path.endsWith('/dist/index.js')
+          ? Promise.resolve(largeContent)
+          : Promise.reject(new Error('file not found')),
+      );
 
       const pkg: ExtensionPackage = {
         manifest: {
@@ -188,7 +171,11 @@ describe('ExtensionHost Security', () => {
 
     it('allows bundles under 5MB', async () => {
       const smallContent = '// small extension\nconsole.log("ok");';
-      mockReadTextFile.mockResolvedValueOnce(smallContent);
+      mockReadTextFile.mockImplementation((path: string) =>
+        path.endsWith('/dist/index.js')
+          ? Promise.resolve(smallContent)
+          : Promise.reject(new Error('file not found')),
+      );
 
       const pkg: ExtensionPackage = {
         manifest: {
