@@ -13,7 +13,7 @@ use super::store::{flags, strip_path_prefix, Entry, EntryKind, Segment, NO_PAREN
 
 /// (parent id, name) -> entry id. Keys are 64-bit hashes; on a hash
 /// collision the extra ids go to `overflow` and are checked by name.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct ChildIndex {
     map: FxHashMap<u64, u32>,
     overflow: Vec<u32>,

@@ -145,7 +145,7 @@ impl GlobalIndex {
     }
 
     /// Replay events that arrived while `root` was being fully scanned.
-    pub(crate) fn replay_deferred(self: &Self, root: &str) {
+    pub(crate) fn replay_deferred(&self, root: &str) {
         let paths: Vec<PathBuf> = {
             let mut d = lock(&self.deferred);
             let (mine, rest): (Vec<_>, Vec<_>) = d.drain(..).partition(|p| {
@@ -329,10 +329,10 @@ mod tests {
         let f = Fixture::new();
         let p = f.root().join("Docs/new invoice.pdf");
         write(&p);
-        assert_eq!(f.batch(&[p.clone()]).changed, 1);
+        assert_eq!(f.batch(std::slice::from_ref(&p)).changed, 1);
         assert_eq!(f.hits("new invoice"), 1);
         fs::remove_file(&p).unwrap();
-        f.batch(&[p.clone()]);
+        f.batch(std::slice::from_ref(&p));
         assert_eq!(f.hits("new invoice"), 0);
         assert!(f.idx.status().unsaved_changes);
     }
@@ -343,7 +343,7 @@ mod tests {
         let p = f.root().join("Docs/dup.txt");
         write(&p);
         f.batch(&[p.clone(), p.clone()]);
-        f.batch(&[p.clone()]);
+        f.batch(std::slice::from_ref(&p));
         assert_eq!(f.hits("dup"), 1);
     }
 
@@ -481,4 +481,5 @@ mod tests {
         f.idx.stop_live();
         assert_eq!(f.hits("watched file"), 1);
     }
+
 }

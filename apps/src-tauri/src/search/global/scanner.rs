@@ -422,8 +422,11 @@ mod tests {
         write(&t.path().join("skipme/secret.txt"));
         write(&t.path().join("keep/me.txt"));
         let skip = t.path().join("skipme").to_string_lossy().to_string();
+        // Roots are canonical in the app (settings::normalize_roots); on macOS the
+        // temp dir is under the /var -> /private/var symlink, as is the parsed rule.
+        let root = fs::canonicalize(t.path()).unwrap();
         let seg = completed(scan_root(
-            &t.path().to_string_lossy(),
+            &root.to_string_lossy(),
             &opts(&["node_modules", "*.photoslibrary", &skip]),
             &ScanControl::default(),
         ));
@@ -522,7 +525,7 @@ mod tests {
             &opts(&[]),
             &ScanControl::default(),
         ));
-        let segs = vec![Arc::new(seg)];
+        let segs = vec![&seg];
         for text in ["hợp đồng", "hop dong", "HỢP"] {
             let r = search(
                 &segs,
