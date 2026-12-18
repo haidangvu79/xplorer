@@ -25,7 +25,7 @@ describe('TerminalPanel', () => {
     it('renders the terminal input', () => {
       render(<TerminalPanel {...defaultProps} />);
 
-      const input = screen.getByPlaceholderText('Type a command...');
+      const input = screen.getByPlaceholderText('placeholder');
       expect(input).toBeInTheDocument();
     });
 
@@ -38,7 +38,7 @@ describe('TerminalPanel', () => {
     it('renders the clear button', () => {
       render(<TerminalPanel {...defaultProps} />);
 
-      expect(screen.getByText('Clear')).toBeInTheDocument();
+      expect(screen.getByText('clear')).toBeInTheDocument();
     });
 
     it('shows empty state when no history', () => {
@@ -97,7 +97,7 @@ describe('TerminalPanel', () => {
     it('calls setTerminalInput when typing', () => {
       render(<TerminalPanel {...defaultProps} />);
 
-      const input = screen.getByPlaceholderText('Type a command...');
+      const input = screen.getByPlaceholderText('placeholder');
       fireEvent.change(input, { target: { value: 'ls' } });
 
       expect(mockSetTerminalInput).toHaveBeenCalledWith('ls');
@@ -106,7 +106,7 @@ describe('TerminalPanel', () => {
     it('executes command and clears input on Enter', () => {
       render(<TerminalPanel {...defaultProps} terminalInput="echo hello" />);
 
-      const input = screen.getByPlaceholderText('Type a command...');
+      const input = screen.getByPlaceholderText('placeholder');
       fireEvent.keyDown(input, { key: 'Enter' });
 
       expect(mockExecuteTerminalCommand).toHaveBeenCalledWith('echo hello');
@@ -116,7 +116,7 @@ describe('TerminalPanel', () => {
     it('does not execute on non-Enter key press', () => {
       render(<TerminalPanel {...defaultProps} terminalInput="ls" />);
 
-      const input = screen.getByPlaceholderText('Type a command...');
+      const input = screen.getByPlaceholderText('placeholder');
       fireEvent.keyDown(input, { key: 'a' });
 
       expect(mockExecuteTerminalCommand).not.toHaveBeenCalled();
@@ -125,7 +125,7 @@ describe('TerminalPanel', () => {
     it('executes clear command when Clear button is clicked', () => {
       render(<TerminalPanel {...defaultProps} />);
 
-      fireEvent.click(screen.getByText('Clear'));
+      fireEvent.click(screen.getByText('clear'));
 
       expect(mockExecuteTerminalCommand).toHaveBeenCalledWith('clear');
     });
@@ -137,7 +137,7 @@ describe('TerminalPanel', () => {
       fireEvent.click(terminalDiv);
 
       // The input should be focused
-      const input = screen.getByPlaceholderText('Type a command...');
+      const input = screen.getByPlaceholderText('placeholder');
       expect(document.activeElement).toBe(input);
     });
   });
@@ -146,7 +146,7 @@ describe('TerminalPanel', () => {
     it('prevents default on Tab key press', () => {
       render(<TerminalPanel {...defaultProps} terminalInput="fil" />);
 
-      const input = screen.getByPlaceholderText('Type a command...');
+      const input = screen.getByPlaceholderText('placeholder');
       const event = new KeyboardEvent('keydown', {
         key: 'Tab',
         bubbles: true,
