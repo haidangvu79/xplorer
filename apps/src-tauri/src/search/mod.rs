@@ -14,6 +14,7 @@ pub mod compat_watcher;
 pub mod context_ranker;
 pub mod fst_index;
 pub mod fuzzy;
+pub mod global;
 pub mod hybrid;
 pub mod index;
 pub mod index_io;

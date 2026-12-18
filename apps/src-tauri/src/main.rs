@@ -122,6 +122,9 @@ fn main() {
 
             extensions::init_extension_manager(app_data_dir.to_str().unwrap_or("./data"));
 
+            // SmartFile: load the saved global metadata index (no scan here).
+            xplorer::search::global::global().init_background();
+
             // Start extension dev mode watcher
             {
                 let dev_extensions_dir = extensions_dir.clone();
@@ -355,6 +358,15 @@ fn main() {
             xplorer::search::compat_commands::semantic_search,
             xplorer::search::compat_commands::find_similar_files,
             xplorer::search::compat_commands::hybrid_search,
+            // SmartFile global metadata index
+            xplorer::search::global::commands::global_search,
+            xplorer::search::global::commands::get_global_index_settings,
+            xplorer::search::global::commands::set_global_index_settings,
+            xplorer::search::global::commands::start_global_scan,
+            xplorer::search::global::commands::cancel_global_scan,
+            xplorer::search::global::commands::pause_global_scan,
+            xplorer::search::global::commands::resume_global_scan,
+            xplorer::search::global::commands::get_global_index_status,
             // Shortcut operations
             shortcuts::get_shortcuts,
             shortcuts::get_shortcuts_by_category,

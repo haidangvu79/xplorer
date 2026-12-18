@@ -7910,6 +7910,7 @@ dependencies = [
  "jwalk",
  "keyring",
  "libloading 0.8.9",
+ "memchr",
  "memmap2",
  "moka",
  "notify",
