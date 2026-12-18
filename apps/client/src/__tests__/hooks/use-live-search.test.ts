@@ -1,24 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useLiveSearch } from '@/hooks/use-live-search';
-import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
+import { TauriAPI } from '@/lib/tauri-api';
 
 // SEARCH_DEBOUNCE_MS is 300 from constants
 vi.mock('@/lib/constants', () => ({
   SEARCH_DEBOUNCE_MS: 300,
   GLOBAL_SEARCH_DEBOUNCE_MS: 50,
 }));
-
-const makeFile = (name: string, path: string, isDir = false): FileEntry => {
-  return {
-    name,
-    path,
-    is_dir: isDir,
-    size: 1024,
-    modified: 1700000000,
-    file_type: isDir ? 'directory' : 'file',
-  };
-};
 
 describe('useLiveSearch', () => {
   beforeEach(() => {
@@ -100,9 +89,9 @@ describe('useLiveSearch', () => {
   });
 
   describe('Debounced search', () => {
-    it('calls TauriAPI.readDirectory after debounce delay', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockResolvedValue([makeFile('test.txt', '/test/test.txt')]);
+    it('calls TauriAPI.findFiles after debounce delay', async () => {
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/test/test.txt']);
 
       const { result } = renderHook(() => useLiveSearch('/test'));
 
@@ -111,7 +100,7 @@ describe('useLiveSearch', () => {
       });
 
       // Before debounce fires
-      expect(mockReadDir).not.toHaveBeenCalled();
+      expect(mockFindFiles).not.toHaveBeenCalled();
 
       // Advance past the debounce delay (300ms)
       await act(async () => {
@@ -120,11 +109,11 @@ describe('useLiveSearch', () => {
         await vi.runAllTimersAsync();
       });
 
-      expect(mockReadDir).toHaveBeenCalled();
+      expect(mockFindFiles).toHaveBeenCalled();
     });
 
     it('does not search before debounce delay expires', () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
       const { result } = renderHook(() => useLiveSearch('/test'));
 
       act(() => {
@@ -136,12 +125,12 @@ describe('useLiveSearch', () => {
         vi.advanceTimersByTime(100);
       });
 
-      expect(mockReadDir).not.toHaveBeenCalled();
+      expect(mockFindFiles).not.toHaveBeenCalled();
     });
 
     it('cancels previous debounce when query changes rapidly', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockResolvedValue([]);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue([]);
 
       const { result } = renderHook(() => useLiveSearch('/test'));
 
@@ -171,20 +160,16 @@ describe('useLiveSearch', () => {
         await vi.runAllTimersAsync();
       });
 
-      // readDirectory should only have been called once for the final query, not for each intermediate one
-      // (The walk calls readDirectory for each directory level, so we check it was called at least once
-      // for /test but not for intermediate queries since they were cancelled.)
-      expect(mockReadDir).toHaveBeenCalledWith('/test');
+      // Only the final query reaches the backend; intermediate ones were cancelled.
+      expect(mockFindFiles).toHaveBeenCalledTimes(1);
+      expect(mockFindFiles).toHaveBeenCalledWith('abc', '/test');
     });
   });
 
   describe('Search results', () => {
     it('returns matching files after search completes', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockResolvedValue([
-        makeFile('hello.txt', '/base/hello.txt'),
-        makeFile('world.txt', '/base/world.txt'),
-      ]);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/hello.txt', '/base/world.txt']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -203,17 +188,12 @@ describe('useLiveSearch', () => {
     });
 
     it('sorts results by relevance (exact > starts with > contains)', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockImplementation(async (path: string) => {
-        if (path === '/base') {
-          return [
-            makeFile('my-test-file.txt', '/base/my-test-file.txt'),
-            makeFile('test', '/base/test', true),
-            makeFile('testing.txt', '/base/testing.txt'),
-          ];
-        }
-        return []; // Subdirectories return empty
-      });
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue([
+        '/base/my-test-file.txt',
+        '/base/test',
+        '/base/testing.txt',
+      ]);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -237,11 +217,8 @@ describe('useLiveSearch', () => {
     });
 
     it('skips hidden files (starting with .)', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockResolvedValue([
-        makeFile('.hidden', '/base/.hidden'),
-        makeFile('visible.txt', '/base/visible.txt'),
-      ]);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/.hidden', '/base/visible.txt']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -258,9 +235,9 @@ describe('useLiveSearch', () => {
       expect(result.current.results.length).toBe(0);
     });
 
-    it('handles readDirectory errors gracefully', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockRejectedValue(new Error('Permission denied'));
+    it('handles findFiles errors gracefully', async () => {
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockRejectedValue(new Error('Permission denied'));
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -281,17 +258,8 @@ describe('useLiveSearch', () => {
 
   describe('Grouped results', () => {
     it('groups results by parent directory', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      // First call returns entries in base dir, including a subdir
-      mockReadDir.mockImplementation(async (path: string) => {
-        if (path === '/base') {
-          return [makeFile('test.txt', '/base/test.txt'), makeFile('sub', '/base/sub', true)];
-        }
-        if (path === '/base/sub') {
-          return [makeFile('test2.txt', '/base/sub/test2.txt')];
-        }
-        return [];
-      });
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/test.txt', '/base/sub/test2.txt']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -304,9 +272,8 @@ describe('useLiveSearch', () => {
         await vi.runAllTimersAsync();
       });
 
-      // Should have results grouped by parent dir
-      expect(result.current.groupedResults.length).toBeGreaterThanOrEqual(1);
-      expect(result.current.folderCount).toBeGreaterThanOrEqual(1);
+      expect(result.current.groupedResults.map((g) => g.parentDir)).toEqual(['/base', '/base/sub']);
+      expect(result.current.folderCount).toBe(2);
     });
   });
 
@@ -327,16 +294,8 @@ describe('useLiveSearch', () => {
     });
 
     it('filters by folders only', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockImplementation(async (path: string) => {
-        if (path === '/base') {
-          return [
-            makeFile('mydir', '/base/mydir', true),
-            makeFile('myfile.txt', '/base/myfile.txt'),
-          ];
-        }
-        return [];
-      });
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/mydir', '/base/myfile.txt']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -356,16 +315,8 @@ describe('useLiveSearch', () => {
     });
 
     it('filters by files only', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockImplementation(async (path: string) => {
-        if (path === '/base') {
-          return [
-            makeFile('mydir', '/base/mydir', true),
-            makeFile('myfile.txt', '/base/myfile.txt'),
-          ];
-        }
-        return [];
-      });
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/mydir', '/base/myfile.txt']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -384,12 +335,8 @@ describe('useLiveSearch', () => {
     });
 
     it('filters by documents extension', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockResolvedValue([
-        makeFile('report.pdf', '/base/report.pdf'),
-        makeFile('report.txt', '/base/report.txt'),
-        makeFile('report.ts', '/base/report.ts'),
-      ]);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/report.pdf', '/base/report.txt', '/base/report.ts']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -410,12 +357,8 @@ describe('useLiveSearch', () => {
     });
 
     it('filters by images extension', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockResolvedValue([
-        makeFile('photo.jpg', '/base/photo.jpg'),
-        makeFile('photo.png', '/base/photo.png'),
-        makeFile('photo.txt', '/base/photo.txt'),
-      ]);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/photo.jpg', '/base/photo.png', '/base/photo.txt']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -436,12 +379,8 @@ describe('useLiveSearch', () => {
     });
 
     it('filters by code extension', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
-      mockReadDir.mockResolvedValue([
-        makeFile('app.tsx', '/base/app.tsx'),
-        makeFile('main.rs', '/base/main.rs'),
-        makeFile('data.csv', '/base/data.csv'),
-      ]);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
+      mockFindFiles.mockResolvedValue(['/base/app.tsx', '/base/main.rs', '/base/data.csv']);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 
@@ -528,12 +467,10 @@ describe('useLiveSearch', () => {
 
   describe('resultCount and totalResultCount', () => {
     it('resultCount is capped at displayLimit', async () => {
-      const mockReadDir = vi.mocked(TauriAPI.readDirectory);
+      const mockFindFiles = vi.mocked(TauriAPI.findFiles);
       // Create 250 files that match
-      const files = Array.from({ length: 250 }, (_, i) =>
-        makeFile(`test${i}.txt`, `/base/test${i}.txt`),
-      );
-      mockReadDir.mockResolvedValue(files);
+      const files = Array.from({ length: 250 }, (_, i) => `/base/test${i}.txt`);
+      mockFindFiles.mockResolvedValue(files);
 
       const { result } = renderHook(() => useLiveSearch('/base'));
 

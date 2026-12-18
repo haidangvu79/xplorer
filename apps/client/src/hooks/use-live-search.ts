@@ -249,10 +249,10 @@ const searchFiles = async (
     if (name.startsWith('.')) continue;
 
     const parentDir = pathParts.join(sep);
-    const ext = name.split('.').pop()?.toLowerCase() || '';
-    // We don't have is_dir from find_files, but we can infer from extension presence
-    // find_files returns all matches; we approximate is_dir = no extension
-    const is_dir = ext === '' && !name.includes('.');
+    // find_files gives no is_dir: approximate it as "no extension". Without a
+    // dot, split('.').pop() would return the whole name, so check the dot first.
+    const ext = name.includes('.') ? name.split('.').pop()?.toLowerCase() || '' : '';
+    const is_dir = !name.includes('.');
 
     const entry: FileEntry = {
       name,

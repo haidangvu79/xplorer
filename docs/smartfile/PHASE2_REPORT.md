@@ -91,7 +91,7 @@ Kiểm tra trong app sau khi sửa, gõ từ màn Home:
 - `phase report` → 2 file `PHASE1/2_REPORT.md`, có kích thước thật.
 - `au lac grand` (không dấu) → 5 file "Âu Lạc Grand Prize…" trong 5 thư mục, có cả `~/Desktop`.
 
-Test của hook: thêm 5 test cho index, đều pass. **11 test cũ trong `use-live-search.test.ts` đã fail sẵn ở upstream:** chúng mock `readDirectory`, trong khi hook đã dùng `findFiles` từ commit `e31363e0`. Số fail giữ nguyên trước và sau khi sửa. `SearchResultsPanel.test.tsx` và `LeftSidebar.test.tsx` **treo cả trên code gốc** (giống `SmartSearch.test.tsx` ở Phase 1).
+Test của hook: thêm 5 test cho index, đều pass. 11 test cũ trong `use-live-search.test.ts` từng fail sẵn ở upstream, vì chúng mock `readDirectory` trong khi hook đã dùng `findFiles` từ commit `e31363e0`. **Đã sửa:** các test giờ mock `findFiles`, và file chạy **31/31 pass**. Việc sửa test còn lộ ra một lỗi thật trên đường dự phòng `findFiles`: với tên không có dấu chấm, `name.split('.').pop()` trả về cả tên, nên `is_dir` luôn sai. Hậu quả là bộ lọc Folders không bao giờ ra thư mục nào, còn Files lại ra cả thư mục. Lỗi này đã được sửa trong hook. `SearchResultsPanel.test.tsx` và `LeftSidebar.test.tsx` **treo cả trên code gốc** (giống `SmartSearch.test.tsx` ở Phase 1).
 
 **Quan sát thêm:**
 - Engine nội dung cũ (`SearchEngine`) tự index nền **616.639 file** trong `~`. Đã tắt, xem mục "Tắt index nền của engine cũ" bên dưới.
