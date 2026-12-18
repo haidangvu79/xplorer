@@ -223,8 +223,17 @@ pub fn observe_path(
     }
 }
 
+/// A folder marked as a cache by a `CACHEDIR.TAG` file (Cargo `target/`,
+/// many build tools; see https://bford.info/cachedir/). Such folders churn on
+/// every build and are not worth indexing. Only the tag's metadata is read
+/// (never its content), so a cloud placeholder is never downloaded.
+pub fn is_cache_dir(dir: &Path) -> bool {
+    fs::symlink_metadata(dir.join("CACHEDIR.TAG")).is_ok_and(|m| m.is_file())
+}
+
 /// True when `path` (inside `root`) must not be indexed: a hidden component
-/// (unless allowed) or an exclusion rule matching the path or a component.
+/// (unless allowed), an exclusion rule matching the path or a component, or
+/// a folder below the root tagged with `CACHEDIR.TAG`.
 pub fn is_ignored(root: &str, path: &Path, opts: &ScanOptions) -> bool {
     let Some(rest) =
         super::store::strip_path_prefix(&path.to_string_lossy(), root).map(|r| r.to_string())
@@ -241,6 +250,17 @@ pub fn is_ignored(root: &str, path: &Path, opts: &ScanOptions) -> bool {
             return true;
         }
         if opts.rules.iter().any(|r| r.matches(&cur, comp)) {
+            return true;
+        }
+    }
+    // Checked last: it costs one lstat per component.
+    let mut cur = PathBuf::from(root);
+    for comp in rest
+        .split(['/', std::path::MAIN_SEPARATOR])
+        .filter(|c| !c.is_empty())
+    {
+        cur.push(comp);
+        if is_cache_dir(&cur) {
             return true;
         }
     }
@@ -325,6 +345,10 @@ pub fn walk_into(
                 }
             };
             let obs = observe(&name, meta.as_ref(), opts, root_dev);
+            if obs.kind == EntryKind::Dir && is_cache_dir(&path) {
+                seg.excluded_count += 1;
+                continue;
+            }
             let id = seg.push(dir_id, &name, obs.kind, obs.size, obs.mtime, obs.flags);
             ctl.entries_found.fetch_add(1, Ordering::Relaxed);
             if obs.kind == EntryKind::Dir && obs.flags & flags::NOT_DESCENDED == 0 {
@@ -425,6 +449,24 @@ mod tests {
         assert!(!p.iter().any(|x| x.contains(".git") || x.ends_with("HEAD")));
         assert!(p.iter().any(|x| x.ends_with("visible.txt")));
         assert!(seg.excluded_count >= 1);
+    }
+
+    #[test]
+    fn cachedir_tagged_folders_are_pruned() {
+        let t = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(t.path()).unwrap();
+        write(&root.join("proj/target/CACHEDIR.TAG"));
+        write(&root.join("proj/target/debug/app.o"));
+        write(&root.join("proj/src/main.rs"));
+        let o = opts(&[]);
+        let r = root.to_string_lossy().to_string();
+        let seg = completed(scan_root(&r, &o, &ScanControl::default()));
+        let p = all_paths(&seg);
+        assert!(!p.iter().any(|x| x.contains("target")));
+        assert!(p.iter().any(|x| x.ends_with("main.rs")));
+        assert!(is_ignored(&r, &root.join("proj/target/debug/app.o"), &o));
+        assert!(is_ignored(&r, &root.join("proj/target"), &o));
+        assert!(!is_ignored(&r, &root.join("proj/src/main.rs"), &o));
     }
 
     #[test]

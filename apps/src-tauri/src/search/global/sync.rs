@@ -250,7 +250,11 @@ impl GlobalIndex {
                     .map(|e| e.file_name().to_string_lossy().to_string())
                     .collect();
                 for child in seg.children_of(id) {
-                    if !on_disk.contains(seg.name(child)) {
+                    // Also drop children that are ignored now (e.g. a build
+                    // folder that got a CACHEDIR.TAG after it was indexed).
+                    if !on_disk.contains(seg.name(child))
+                        || is_ignored(&root, Path::new(&seg.path(child)), &opts)
+                    {
                         n += seg.remove_subtree(child);
                     }
                 }

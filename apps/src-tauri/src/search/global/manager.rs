@@ -22,8 +22,11 @@ use super::store::{RootState, ScanIssue, Segment};
 
 /// Issues returned per root in the status (the segment keeps up to MAX_ISSUES).
 const STATUS_ISSUES_PER_ROOT: usize = 20;
-/// Minimum time between two automatic saves of incremental changes.
-const SAVE_INTERVAL: Duration = Duration::from_secs(30);
+/// Minimum time between two automatic saves of incremental changes. Each save
+/// rewrites the whole snapshot (~15 MB for 200k entries), so it is kept long:
+/// the app also saves on exit, and startup reconciliation recovers changes
+/// lost to a crash from folder mtimes.
+const SAVE_INTERVAL: Duration = Duration::from_secs(300);
 
 pub(crate) type SharedSegment = Arc<RwLock<Segment>>;
 

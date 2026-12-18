@@ -182,10 +182,18 @@ impl Segment {
             let was_dir = e.kind == EntryKind::Dir;
             let is_dir = obs.kind == EntryKind::Dir;
             if was_dir == is_dir {
+                let new_flags = (e.flags & !(flags::DATALESS)) | (obs.flags & flags::DATALESS);
+                if e.kind == obs.kind
+                    && e.size == obs.size
+                    && e.mtime == obs.mtime
+                    && e.flags == new_flags
+                {
+                    return Applied::Nothing; // event for a path whose metadata did not change
+                }
                 e.kind = obs.kind;
                 e.size = obs.size;
                 e.mtime = obs.mtime;
-                e.flags = (e.flags & !(flags::DATALESS)) | (obs.flags & flags::DATALESS);
+                e.flags = new_flags;
                 return Applied::Updated;
             }
             // Type changed (file <-> folder): replace.
@@ -348,6 +356,13 @@ mod tests {
         assert_eq!(s.apply_path("/r/a/x.pdf", file(999)), Applied::Updated);
         assert_eq!(s.entries[4].size, 999);
         assert_eq!(s.len(), 6);
+    }
+
+    #[test]
+    fn event_with_unchanged_metadata_is_a_no_op() {
+        let mut s = sample();
+        assert_eq!(s.apply_path("/r/a/x.pdf", file(999)), Applied::Updated);
+        assert_eq!(s.apply_path("/r/a/x.pdf", file(999)), Applied::Nothing);
     }
 
     #[test]

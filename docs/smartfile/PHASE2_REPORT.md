@@ -10,7 +10,7 @@ Máy đo: **Apple M1 Pro, 8 nhân**, macOS (Darwin 25.6), Rust **1.91.1** (toolc
 | `live.rs` | Watcher dùng thẳng `notify` (FSEvents trên macOS), **không** dùng `notify-debouncer-full`, vì cache file-id của nó duyệt toàn bộ cây lúc khởi động. Gom event thành batch: đóng batch sau 300 ms yên lặng, tối đa 1,5 s. Event chỉ có nghĩa là "xem lại path này". Cờ rescan (FSEvents làm rơi event) và lỗi watcher dẫn tới quét lại cả root. Bỏ qua event `Access`. |
 | `update.rs` | Cập nhật một `Segment` tại chỗ. Xoá thì đánh tombstone (`flags::DELETED`), thêm thì nối vào cuối, nên bất biến "cha đứng trước con" mà query dựa vào vẫn giữ được. Rename/move = xoá path cũ + quét path mới. `ChildIndex` (hash (parent, name) → id) được dựng lười. `compact()` dọn tombstone khi có trên 10k tombstone và chúng chiếm trên 25% số entry. |
 | `sync.rs` | `apply_batch`: lọc path thuộc thư mục dữ liệu của app, path bị ignore/exclude, và path nằm ngoài mọi root. Path thuộc root đang full-scan được hoãn lại rồi phát lại sau scan. Sắp path theo độ sâu (cha trước), mỗi path được stat rồi đối chiếu. Thư mục mới thì quét cây con. `reconcile_all` (lúc khởi động) stat mọi thư mục đã index và chỉ liệt kê lại thư mục có mtime thay đổi. |
-| `manager.rs` | Mỗi root một `RwLock<Segment>`. Query giữ read lock ngắn. Batch chỉ giữ write lock của một root. Full scan dựng segment mới ngoài lock rồi swap vào. Khi mở app: nạp index → bật watcher → reconcile → luồng tự lưu (30 s nếu có thay đổi). **Không tự full scan.** |
+| `manager.rs` | Mỗi root một `RwLock<Segment>`. Query giữ read lock ngắn. Batch chỉ giữ write lock của một root. Full scan dựng segment mới ngoài lock rồi swap vào. Khi mở app: nạp index → bật watcher → reconcile → luồng tự lưu (5 phút nếu có thay đổi; trước đây 30 s). **Không tự full scan.** |
 
 ## Phần đã làm trong phiên này (5 commit trên WIP)
 
@@ -95,8 +95,30 @@ Test của hook: thêm 5 test cho index, đều pass. **11 test cũ trong `use-l
 
 **Quan sát thêm:**
 - Engine nội dung cũ (`SearchEngine`) vẫn tự index nền **616.639 file** trong `~` khi mở app (hành vi upstream). Nó tốn CPU/IO song song với global index; nên cân nhắc tắt hoặc giới hạn ở Phase 3.
-- Global index được lưu lại (15 MB) **mỗi 30 s** khi app mở, tức là có thứ gì đó trong `~` (không ẩn, không bị exclude) thay đổi liên tục. Ghi 15 MB mỗi 30 s là tốn; cần tìm path gây ra, hoặc chuyển sang lưu theo kiểu append/delta.
+- Global index được lưu lại (15 MB) **mỗi 30 s** khi app mở. Đã tìm ra nguyên nhân và sửa, xem mục "Index bị lưu lại liên tục" bên dưới.
 - Phần tô sáng kết quả chỉ tô token khớp nguyên văn ("Grand"), không tô phần khớp sau khi bỏ dấu ("Âu Lạc").
+
+## Index bị lưu lại liên tục (`fix(search): stop build folders from churning the global index`)
+
+**Nguyên nhân.** Bản ghi FSEvents trong `~` suốt 75 s lúc máy rảnh có **0 path được index thay đổi**: 276 event, tất cả trong path ẩn hoặc `~/Library`. Mỗi lần lưu trong log đều trùng với một việc trong repo `~/dev/xplorer`: build (`target/` có 26.525 mục, `dist/`), test, và commit (lint-staged ghi lại file nguồn). Cụ thể, reconcile lúc mở app đếm 868 thay đổi sau một lần build. Trong một lần build, FSEvents còn báo **mất event**, khiến app quét lại toàn bộ `~` hai lần liên tiếp (16–21 s mỗi lần). Có thêm một nguyên nhân phụ: `apply_path` trả về `Updated` (coi index đã bẩn) ngay cả khi metadata không đổi.
+
+**Sửa.**
+- **Bỏ qua thư mục có file `CACHEDIR.TAG`.** Đây là quy ước chuẩn mà Cargo `target/` và nhiều công cụ build khác tạo ra. Cách này không loại theo tên `target`, vì tên đó dễ trùng thư mục thật của người dùng. Bước kiểm chỉ `lstat` file tag, không đọc nội dung.
+  - Khi scan: tốn thêm một `lstat` cho mỗi thư mục.
+  - Khi có event: tốn thêm một `lstat` cho mỗi cấp thư mục.
+- **Reconcile cũng gỡ các con đã thành bị ignore**, nên index cũ tự sạch dần mà không cần quét lại.
+- **`apply_path` trả về `Nothing`** khi kind, size, mtime và cờ dataless đều không đổi.
+- **`SAVE_INTERVAL` tăng từ 30 s lên 5 phút.** Mỗi lần lưu ghi lại cả snapshot. App vẫn lưu khi thoát. Nếu app crash, reconcile lúc khởi động lấy lại thay đổi nhờ mtime thư mục.
+
+**Kiểm tra.**
+- `cargo test --lib search::global`: **82 pass**, 1 ignored. Có thêm 2 test mới:
+  - `cachedir_tagged_folders_are_pruned`
+  - `event_with_unchanged_metadata_is_a_no_op`
+- Clippy không báo cảnh báo nào trong `search/global`.
+- Chạy app debug mới:
+  - Lúc khởi động, reconcile gỡ **12.197 mục** cũ trong thư mục build.
+  - Trong lúc `cargo check` (ghi vào `target/`), không có rescan và không có báo mất event.
+  - **Chưa kiểm:** quan sát trực tiếp chu kỳ lưu 5 phút trong app.
 
 ## Giới hạn đã biết
 
