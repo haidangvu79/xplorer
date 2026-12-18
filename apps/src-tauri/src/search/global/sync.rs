@@ -482,4 +482,130 @@ mod tests {
         assert_eq!(f.hits("watched file"), 1);
     }
 
+    /// Cost of one watcher batch for a ~10k-file folder, using the events the
+    /// real OS watcher (FSEvents on macOS) delivers. Not run by default:
+    /// cargo test --release --lib measure_watcher_batch_10k -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn measure_watcher_batch_10k() {
+        use crate::search::global::live::add_event;
+        use notify::{RecursiveMode, Watcher};
+        use std::sync::mpsc::{channel, Receiver};
+        type Rx = Receiver<notify::Result<notify::Event>>;
+        let ms = |t: Instant| t.elapsed().as_secs_f64() * 1000.0;
+
+        let data = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let roots = vec![root.to_string_lossy().to_string()];
+        let t = Instant::now();
+        for d in 0..100 {
+            for i in 0..100 {
+                write(&root.join(format!("Big/d{d}/bigfile_{d}_{i}.txt")));
+            }
+        }
+        for d in 0..400 {
+            for i in 0..100 {
+                write(&root.join(format!("Other/o{d}/other_{d}_{i}.txt")));
+            }
+        }
+        println!("tree: 50k files created in {:.0} ms", ms(t));
+        let s = GlobalIndexSettings {
+            roots: roots.clone(),
+            ..Default::default()
+        };
+        let idx = Arc::new(GlobalIndex::new(s, data.path().join("idx.bin"), false));
+        let t = Instant::now();
+        idx.run_scan(None);
+        println!(
+            "full scan: {} entries in {:.0} ms",
+            idx.status().total_entries,
+            ms(t)
+        );
+        let where_is = |text: &str| {
+            let r = idx.search(&GlobalQuery {
+                text: text.into(),
+                ..Default::default()
+            });
+            let first = r.results.first().map(|x| x.path.clone()).unwrap_or_default();
+            (r.total_matches, first, r.elapsed_ms)
+        };
+
+        // Events as the live watcher would batch them (same filtering).
+        let collect = |rx: &Rx| {
+            let start = Instant::now();
+            let mut b = ChangeBatch::default();
+            let (mut n, mut last) = (0usize, start);
+            loop {
+                let wait = Duration::from_millis(if n == 0 { 10_000 } else { 1_000 });
+                match rx.recv_timeout(wait) {
+                    Ok(ev) => {
+                        n += 1;
+                        last = Instant::now();
+                        add_event(&mut b, &roots, ev);
+                    }
+                    Err(_) => break,
+                }
+            }
+            (b, n, (last - start).as_secs_f64() * 1000.0)
+        };
+        let apply = |label: &str, (b, n, span): (ChangeBatch, usize, f64)| {
+            let (paths, rescan) = (b.paths.len(), !b.rescan_roots.is_empty());
+            let t = Instant::now();
+            let r = idx.apply_batch(b);
+            let apply_ms = ms(t);
+            while idx.is_scanning() {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            println!(
+                "{label}: {n} events / {paths} paths over {span:.0} ms, rescan={rescan} \
+                 | apply_batch {apply_ms:.1} ms (changed {}, ignored {})",
+                r.changed, r.ignored
+            );
+        };
+
+        let (tx, rx) = channel();
+        let mut w = notify::recommended_watcher(tx).unwrap();
+        w.watch(&root, RecursiveMode::Recursive).unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+
+        fs::rename(root.join("Big"), root.join("Big2")).unwrap();
+        apply("rename folder (10k files)", collect(&rx));
+        let (n, first, q) = where_is("bigfile");
+        println!("  -> bigfile: {n} hits, first {first} ({q:.2} ms)");
+        assert_eq!(n, 10_000);
+        assert!(first.contains("/Big2/"));
+
+        let t = Instant::now();
+        for d in 0..100 {
+            for i in 0..100 {
+                let p = root.join(format!("Big2/d{d}/bigfile_{d}_{i}.txt"));
+                fs::write(p, b"xy").unwrap();
+            }
+        }
+        println!("  (rewrote 10k files in {:.0} ms)", ms(t));
+        apply("modify 10k files", collect(&rx));
+
+        fs::remove_dir_all(root.join("Big2/d0")).unwrap();
+        apply("delete folder (100 files)", collect(&rx));
+        assert_eq!(where_is("bigfile").0, 9_900);
+        drop(w);
+
+        // End to end through the app's watcher (batch window included).
+        idx.restart_live();
+        std::thread::sleep(Duration::from_millis(500));
+        let t = Instant::now();
+        fs::rename(root.join("Big2"), root.join("Big3")).unwrap();
+        while !where_is("bigfile").1.contains("/Big3/") && t.elapsed() < Duration::from_secs(15) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        println!("live watcher, rename -> searchable: {:.0} ms", ms(t));
+        idx.stop_live();
+        assert_eq!(where_is("bigfile").0, 9_900);
+        let st = idx.status();
+        println!(
+            "after: {} live entries, changes applied {}",
+            st.total_entries, st.changes_applied
+        );
+    }
 }

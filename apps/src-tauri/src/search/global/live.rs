@@ -90,7 +90,7 @@ pub fn start(
     ))
 }
 
-fn add_event(batch: &mut ChangeBatch, roots: &[String], res: notify::Result<notify::Event>) {
+pub(crate) fn add_event(batch: &mut ChangeBatch, roots: &[String], res: notify::Result<notify::Event>) {
     match res {
         Ok(ev) => {
             if ev.need_rescan() {
