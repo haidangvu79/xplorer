@@ -154,6 +154,14 @@ export class TauriAPI {
   static getAIIndexEntry = search.getAIIndexEntry;
   static semanticSearch = search.semanticSearch;
   static findSimilarFiles = search.findSimilarFiles;
+  static globalSearch = search.globalSearch;
+  static getGlobalIndexSettings = search.getGlobalIndexSettings;
+  static setGlobalIndexSettings = search.setGlobalIndexSettings;
+  static startGlobalScan = search.startGlobalScan;
+  static cancelGlobalScan = search.cancelGlobalScan;
+  static pauseGlobalScan = search.pauseGlobalScan;
+  static resumeGlobalScan = search.resumeGlobalScan;
+  static getGlobalIndexStatus = search.getGlobalIndexStatus;
 
   // ── Git ─────────────────────────────────────────────────────────────────
   static findGitRepository = git.findGitRepository;

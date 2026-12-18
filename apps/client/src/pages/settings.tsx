@@ -32,6 +32,7 @@ import {
   type AgentPermissions,
 } from '@/lib/agent-service';
 import TokenizerSettings from '@/components/TokenizerSettings';
+import GlobalIndexSettings from '@/components/GlobalIndexSettings';
 import BackupRestoreSettings from '@/components/settings/BackupRestoreSettings';
 import AuditLogSettings from '@/components/settings/AuditLogSettings';
 import VersioningSettings from '@/components/settings/VersioningSettings';
@@ -372,6 +373,7 @@ const Settings = () => {
       case 'indexing':
         return (
           <div className="px-4 py-2">
+            <GlobalIndexSettings />
             <TokenizerSettings />
           </div>
         );

@@ -1244,3 +1244,90 @@ export interface AuditLogQuery {
   entries: AuditEntry[];
   total: number;
 }
+
+// ── SmartFile global metadata index ──────────────────────────────────────────
+
+export interface GlobalIndexSettings {
+  enabled: boolean;
+  /** Folders to index; `~` is expanded. Nested folders are de-duplicated. */
+  roots: string[];
+  /** Name patterns (`node_modules`, `*.photoslibrary`) or paths (`~/Library`). */
+  excludes: string[];
+  includeHidden: boolean;
+  /** Folder extensions treated as packages: indexed, not descended. */
+  packageExtensions: string[];
+  stayOnVolume: boolean;
+}
+
+export interface GlobalQuery {
+  text: string;
+  extensions?: string[];
+  kind?: 'file' | 'dir' | null;
+  sizeMin?: number | null;
+  sizeMax?: number | null;
+  /** Unix seconds */
+  modifiedAfter?: number | null;
+  modifiedBefore?: number | null;
+  /** Absolute folder path to search under */
+  scope?: string | null;
+  limit?: number | null;
+}
+
+export interface GlobalResult {
+  path: string;
+  name: string;
+  extension: string;
+  isDir: boolean;
+  isSymlink: boolean;
+  size: number;
+  /** Unix seconds */
+  modified: number;
+  /** macOS cloud placeholder: content not on disk, opening downloads it */
+  cloudOnly: boolean;
+  root: string;
+  score: number;
+}
+
+export interface GlobalSearchResponse {
+  results: GlobalResult[];
+  totalMatches: number;
+  elapsedMs: number;
+  entriesSearched: number;
+}
+
+export type GlobalRootState = 'pending' | 'ready' | 'partial' | 'offline' | 'denied';
+
+export interface GlobalScanIssue {
+  path: string;
+  kind: 'permission_denied' | 'not_found' | 'io' | string;
+  message: string;
+}
+
+export interface GlobalRootStatus {
+  path: string;
+  state: GlobalRootState;
+  entries: number;
+  /** Unix seconds, 0 if never */
+  scannedAt: number;
+  scanDurationMs: number;
+  issueCount: number;
+  issues: GlobalScanIssue[];
+  excludedCount: number;
+}
+
+export interface GlobalIndexStatus {
+  enabled: boolean;
+  loaded: boolean;
+  scanning: boolean;
+  paused: boolean;
+  currentPath: string;
+  dirsScanned: number;
+  entriesFound: number;
+  issuesFound: number;
+  totalEntries: number;
+  estimatedMemoryBytes: number;
+  roots: GlobalRootStatus[];
+  coveredRoots: string[];
+  lastError: string | null;
+  indexFile: string;
+}

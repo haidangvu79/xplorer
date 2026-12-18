@@ -44,8 +44,11 @@ const debounce = <T extends (...args: Parameters<T>) => ReturnType<T>>(
 import {
   SEARCH_INDEX_REFRESH_MS,
   SEARCH_DEBOUNCE_MS,
+  GLOBAL_SEARCH_DEBOUNCE_MS,
+  GLOBAL_INDEX_STATUS_REFRESH_MS,
   DROPDOWN_BLUR_DELAY_MS,
 } from '@/lib/constants';
+import { runGlobalSearch, isGlobalIndexReady } from '@/lib/global-search';
 import {
   FileCode,
   Globe,
@@ -175,6 +178,8 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
     const searchInputRef = useRef<HTMLInputElement>(null);
     const resultsRef = useRef<HTMLDivElement>(null);
     const abortRef = useRef<AbortController | null>(null);
+    // SmartFile: whether the global metadata index has data to search.
+    const globalReadyRef = useRef(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -221,6 +226,16 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
       };
       checkStats();
       const interval = setInterval(checkStats, SEARCH_INDEX_REFRESH_MS);
+      return () => clearInterval(interval);
+    }, []);
+
+    // SmartFile: track whether the global metadata index is usable
+    useEffect(() => {
+      const check = async () => {
+        globalReadyRef.current = await isGlobalIndexReady();
+      };
+      check();
+      const interval = setInterval(check, GLOBAL_INDEX_STATUS_REFRESH_MS);
       return () => clearInterval(interval);
     }, []);
 
@@ -274,6 +289,13 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
 
           setIsSearching(true);
 
+          // The global index is in memory, so it gets a short debounce. The
+          // older search paths keep their longer delay.
+          if (!globalReadyRef.current) {
+            await new Promise((r) => setTimeout(r, SEARCH_DEBOUNCE_MS - GLOBAL_SEARCH_DEBOUNCE_MS));
+            if (controller.signal.aborted) return;
+          }
+
           // Determine the path to search — respects scope toggle
           const resolvedSearchPath = (() => {
             if (searchScope === 'everywhere') return undefined;
@@ -282,6 +304,8 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
 
           try {
             let searchResults: SearchResult[] = [];
+            // Results from the global index are already filtered and ranked.
+            let rankedByGlobalIndex = false;
 
             if (searchProvider !== 'local') {
               // AI-powered search: BM25F pre-filter → AI re-rank
@@ -304,6 +328,27 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
                   }),
                   variant: 'destructive',
                 });
+              }
+            }
+
+            // SmartFile global metadata index: names and paths, exact filters
+            if (searchResults.length === 0 && searchProvider === 'local' && !searchContent) {
+              const globalResults = globalReadyRef.current
+                ? await runGlobalSearch({
+                    text: effectiveQuery,
+                    extensions: extensionFilter,
+                    sizeMin,
+                    sizeMax,
+                    modifiedAfter: dateAfter,
+                    scope: resolvedSearchPath,
+                    limit: maxResults,
+                  })
+                : null;
+              if (controller.signal.aborted) return;
+              if (globalResults && globalResults.length > 0) {
+                searchResults = globalResults;
+                rankedByGlobalIndex = true;
+                setParsedQuery(null);
               }
             }
 
@@ -366,7 +411,7 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
             if (controller.signal.aborted) return;
 
             // Apply token-derived extension filter
-            if (extensionFilter.length > 0) {
+            if (extensionFilter.length > 0 && !rankedByGlobalIndex) {
               const filterSet = new Set(extensionFilter.map((e) => e.toLowerCase()));
               searchResults = searchResults.filter((r) => {
                 const ext = r.filename.split('.').pop()?.toLowerCase() ?? '';
@@ -384,7 +429,9 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
 
             // Sort results: by default name matches first, or pure score if content mode
             const queryLowerForSort = (effectiveQuery || searchQuery).toLowerCase();
-            if (searchContent) {
+            if (rankedByGlobalIndex) {
+              // keep the global index order
+            } else if (searchContent) {
               searchResults.sort((a, b) => b.score - a.score);
             } else {
               searchResults.sort((a, b) => {
@@ -406,7 +453,7 @@ const SmartSearch = forwardRef<SmartSearchHandle, SmartSearchProps>(
               setIsSearching(false);
             }
           }
-        }, SEARCH_DEBOUNCE_MS),
+        }, GLOBAL_SEARCH_DEBOUNCE_MS),
       [maxResults, searchProvider, currentPath, searchContent, searchScope, toast],
     );
 

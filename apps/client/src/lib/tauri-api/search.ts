@@ -11,6 +11,10 @@ import type {
   StructuredQuery,
   TokenizerSettings,
   GrepSearchMatch,
+  GlobalIndexSettings,
+  GlobalIndexStatus,
+  GlobalQuery,
+  GlobalSearchResponse,
 } from '../tauri-api-types';
 
 // ── Basic search ────────────────────────────────────────────────────────────
@@ -169,3 +173,26 @@ export const semanticSearch = async (query: string, limit?: number): Promise<Sea
 
 export const findSimilarFiles = async (filePath: string, limit?: number): Promise<SearchResult[]> =>
   await transport('find_similar_files', { filePath, limit: limit || null });
+
+// ── SmartFile global metadata index ────────────────────────────────────────
+
+export const globalSearch = async (query: GlobalQuery): Promise<GlobalSearchResponse> =>
+  await transport('global_search', { query });
+
+export const getGlobalIndexSettings = async (): Promise<GlobalIndexSettings> =>
+  await transport('get_global_index_settings');
+
+export const setGlobalIndexSettings = async (settings: GlobalIndexSettings): Promise<void> =>
+  await transport('set_global_index_settings', { settings });
+
+export const startGlobalScan = async (roots?: string[]): Promise<void> =>
+  await transport('start_global_scan', { roots: roots ?? null });
+
+export const cancelGlobalScan = async (): Promise<void> => await transport('cancel_global_scan');
+
+export const pauseGlobalScan = async (): Promise<void> => await transport('pause_global_scan');
+
+export const resumeGlobalScan = async (): Promise<void> => await transport('resume_global_scan');
+
+export const getGlobalIndexStatus = async (): Promise<GlobalIndexStatus> =>
+  await transport('get_global_index_status');
