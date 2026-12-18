@@ -95,7 +95,19 @@ const RootRow = ({ root }: { root: GlobalRootStatus }) => {
           <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_COLORS[root.state]}`} />
           <code className="text-xp-text truncate">{root.path}</code>
         </div>
-        <span className="text-xp-text-muted shrink-0 text-xs">
+        <span className="text-xp-text-muted flex shrink-0 items-center gap-2 text-xs">
+          <span
+            className={root.watching ? 'text-green-400' : 'text-xp-text-muted'}
+            title={
+              root.updatedAt > 0
+                ? t('settings.globalIndex.rootUpdated', { time: formatTime(root.updatedAt) })
+                : undefined
+            }
+          >
+            {root.watching
+              ? t('settings.globalIndex.watching')
+              : t('settings.globalIndex.notWatching')}
+          </span>
           {t(`settings.globalIndex.state.${root.state}`)}
         </span>
       </div>
@@ -107,6 +119,9 @@ const RootRow = ({ root }: { root: GlobalRootStatus }) => {
           scanned: formatTime(root.scannedAt),
           seconds: (root.scanDurationMs / 1000).toFixed(1),
         })}
+        {root.updatedAt > 0 && (
+          <> · {t('settings.globalIndex.rootUpdated', { time: formatTime(root.updatedAt) })}</>
+        )}
         {root.issueCount > 0 && (
           <button onClick={() => setOpen(!open)} className="text-xp-blue ml-2 hover:underline">
             {open ? t('settings.globalIndex.hideIssues') : t('settings.globalIndex.showIssues')}
@@ -314,6 +329,18 @@ const GlobalIndexSettings = () => {
               <RootRow key={r.path} root={r} />
             ))}
           </ul>
+          <p className="text-xp-text-muted mt-2 text-xs">
+            {t('settings.globalIndex.liveSummary', {
+              changes: status.changesApplied.toLocaleString(),
+              lastChange: formatTime(status.lastChangeAt),
+              lastReconcile: formatTime(status.lastReconcileAt),
+            })}
+            {status.unsavedChanges && (
+              <span className="ml-2 text-yellow-400">
+                {t('settings.globalIndex.unsavedChanges')}
+              </span>
+            )}
+          </p>
           {status.coveredRoots.length > 0 && (
             <p className="text-xp-text-muted mt-2 text-xs">
               {t('settings.globalIndex.coveredRoots', { roots: status.coveredRoots.join(', ') })}

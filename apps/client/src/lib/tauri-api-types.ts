@@ -1310,6 +1310,10 @@ export interface GlobalRootStatus {
   /** Unix seconds, 0 if never */
   scannedAt: number;
   scanDurationMs: number;
+  /** Unix seconds of the last incremental change applied, 0 if none since the last scan */
+  updatedAt: number;
+  /** The root is currently watched for changes */
+  watching: boolean;
   issueCount: number;
   issues: GlobalScanIssue[];
   excludedCount: number;
@@ -1330,4 +1334,12 @@ export interface GlobalIndexStatus {
   coveredRoots: string[];
   lastError: string | null;
   indexFile: string;
+  /** Live updates (file system watcher) */
+  watching: boolean;
+  changesApplied: number;
+  /** Unix seconds, 0 if none */
+  lastChangeAt: number;
+  /** Unix seconds of the last startup/rescan reconciliation, 0 if none */
+  lastReconcileAt: number;
+  unsavedChanges: boolean;
 }

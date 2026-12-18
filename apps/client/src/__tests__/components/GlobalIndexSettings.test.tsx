@@ -45,6 +45,8 @@ const status = (over: Record<string, unknown> = {}) => ({
       entries: 1200,
       scannedAt: 1_700_000_000,
       scanDurationMs: 1500,
+      updatedAt: 0,
+      watching: true,
       issueCount: 1,
       issues: [{ path: '/Users/u/Desktop', kind: 'permission_denied', message: 'EPERM' }],
       excludedCount: 3,
@@ -53,6 +55,11 @@ const status = (over: Record<string, unknown> = {}) => ({
   coveredRoots: [],
   lastError: null,
   indexFile: '/tmp/idx.bin',
+  watching: true,
+  changesApplied: 0,
+  lastChangeAt: 0,
+  lastReconcileAt: 0,
+  unsavedChanges: false,
   ...over,
 });
 
@@ -70,6 +77,19 @@ describe('GlobalIndexSettings', () => {
     expect(await screen.findByText('/Users/u')).toBeTruthy();
     expect(screen.getByText('deniedHint')).toBeTruthy();
     expect(screen.getByText('ready')).toBeTruthy();
+  });
+
+  it('shows live watcher status per root and unsaved changes', async () => {
+    api.getGlobalIndexStatus.mockResolvedValue(
+      status({
+        unsavedChanges: true,
+        roots: [{ ...status().roots[0], watching: false }],
+      }),
+    );
+    render(<GlobalIndexSettings />);
+    expect(await screen.findByText('notWatching')).toBeTruthy();
+    expect(screen.queryByText('watching')).toBeNull();
+    expect(screen.getByText('unsavedChanges')).toBeTruthy();
   });
 
   it('starts a scan', async () => {
