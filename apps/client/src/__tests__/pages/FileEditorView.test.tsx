@@ -47,7 +47,7 @@ describe('FileEditorView', () => {
       // Create a promise that does not resolve immediately
       mockReadTextFile.mockReturnValue(new Promise(() => {}));
       render(<FileEditorView filePath={TEST_FILE} />);
-      expect(screen.getByText('Loading...')).toBeInTheDocument();
+      expect(screen.getByText('loading')).toBeInTheDocument();
     });
   });
 
@@ -85,7 +85,7 @@ describe('FileEditorView', () => {
       render(<FileEditorView filePath={TEST_FILE} />);
 
       await waitFor(() => {
-        expect(screen.getByText('3 lines')).toBeInTheDocument();
+        expect(screen.getByText('lines')).toBeInTheDocument();
       });
     });
 
@@ -119,7 +119,7 @@ describe('FileEditorView', () => {
       const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
       fireEvent.change(textarea, { target: { value: 'Modified content' } });
 
-      expect(screen.getByText('Modified')).toBeInTheDocument();
+      expect(screen.getByText('modified')).toBeInTheDocument();
     });
 
     it('does not show Modified badge when content matches original', async () => {
@@ -129,7 +129,7 @@ describe('FileEditorView', () => {
         expect(screen.getByRole('textbox')).toBeInTheDocument();
       });
 
-      expect(screen.queryByText('Modified')).not.toBeInTheDocument();
+      expect(screen.queryByText('modified')).not.toBeInTheDocument();
     });
 
     it('disables save button when content is unchanged', async () => {
@@ -139,7 +139,7 @@ describe('FileEditorView', () => {
         expect(screen.getByRole('textbox')).toBeInTheDocument();
       });
 
-      const saveButton = screen.getByTitle('Save (Ctrl+S)');
+      const saveButton = screen.getByTitle('titleSave');
       expect(saveButton).toBeDisabled();
     });
 
@@ -153,7 +153,7 @@ describe('FileEditorView', () => {
       const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
       fireEvent.change(textarea, { target: { value: 'Changed' } });
 
-      const saveButton = screen.getByTitle('Save (Ctrl+S)');
+      const saveButton = screen.getByTitle('titleSave');
       expect(saveButton).not.toBeDisabled();
     });
   });
@@ -169,7 +169,7 @@ describe('FileEditorView', () => {
       const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
       fireEvent.change(textarea, { target: { value: 'New content' } });
 
-      const saveButton = screen.getByTitle('Save (Ctrl+S)');
+      const saveButton = screen.getByTitle('titleSave');
       await act(async () => {
         fireEvent.click(saveButton);
       });
@@ -190,15 +190,15 @@ describe('FileEditorView', () => {
 
       const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
       fireEvent.change(textarea, { target: { value: 'New content' } });
-      expect(screen.getByText('Modified')).toBeInTheDocument();
+      expect(screen.getByText('modified')).toBeInTheDocument();
 
-      const saveButton = screen.getByTitle('Save (Ctrl+S)');
+      const saveButton = screen.getByTitle('titleSave');
       await act(async () => {
         fireEvent.click(saveButton);
       });
 
       await waitFor(() => {
-        expect(screen.queryByText('Modified')).not.toBeInTheDocument();
+        expect(screen.queryByText('modified')).not.toBeInTheDocument();
       });
     });
 
@@ -213,7 +213,7 @@ describe('FileEditorView', () => {
       const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
       fireEvent.change(textarea, { target: { value: 'New content' } });
 
-      const saveButton = screen.getByTitle('Save (Ctrl+S)');
+      const saveButton = screen.getByTitle('titleSave');
       await act(async () => {
         fireEvent.click(saveButton);
       });
@@ -236,7 +236,7 @@ describe('FileEditorView', () => {
       fireEvent.change(textarea, { target: { value: 'Modified content' } });
       expect(textarea.value).toBe('Modified content');
 
-      const revertButton = screen.getByTitle('Revert changes');
+      const revertButton = screen.getByTitle('titleRevertChanges');
       fireEvent.click(revertButton);
 
       expect(textarea.value).toBe('Hello World\nLine 2\nLine 3');
@@ -249,7 +249,7 @@ describe('FileEditorView', () => {
         expect(screen.getByRole('textbox')).toBeInTheDocument();
       });
 
-      const revertButton = screen.getByTitle('Revert changes');
+      const revertButton = screen.getByTitle('titleRevertChanges');
       expect(revertButton).toBeDisabled();
     });
   });
@@ -262,7 +262,7 @@ describe('FileEditorView', () => {
         expect(screen.getByRole('textbox')).toBeInTheDocument();
       });
 
-      const wrapButton = screen.getByTitle('Toggle word wrap');
+      const wrapButton = screen.getByTitle('titleToggleWordWrap');
       // Initially word wrap is on (blue color class)
       expect(wrapButton.className).toContain('text-xp-blue');
 

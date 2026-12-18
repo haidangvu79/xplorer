@@ -172,7 +172,7 @@ describe('FileComparisonPage', () => {
       render(<FileComparisonPage file1Path="C:\test\file1.txt" file2Path="C:\test\file2.txt" />);
 
       await waitFor(() => {
-        expect(screen.getByText('+1 addition')).toBeInTheDocument();
+        expect(screen.getByText('+1 additions')).toBeInTheDocument();
         expect(screen.getByText('-0 deletions')).toBeInTheDocument();
       });
     });
@@ -189,7 +189,7 @@ describe('FileComparisonPage', () => {
       render(<FileComparisonPage file1Path="C:\test\file1.txt" file2Path="C:\test\file2.txt" />);
 
       await waitFor(() => {
-        const sideBySideBtn = screen.getByTitle('Side-by-side view');
+        const sideBySideBtn = screen.getByTitle('sideBySideViewTitle');
         expect(sideBySideBtn).toBeInTheDocument();
       });
     });
@@ -217,13 +217,13 @@ describe('FileComparisonPage', () => {
       render(<FileComparisonPage file1Path="C:\test\file1.txt" file2Path="C:\test\file2.txt" />);
 
       await waitFor(() => {
-        expect(screen.getByTitle('Unified view')).toBeInTheDocument();
+        expect(screen.getByTitle('unifiedViewTitle')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByTitle('Unified view'));
+      fireEvent.click(screen.getByTitle('unifiedViewTitle'));
 
       // Unified mode should now be visible
-      const unifiedBtn = screen.getByTitle('Unified view');
+      const unifiedBtn = screen.getByTitle('unifiedViewTitle');
       expect(unifiedBtn).toBeInTheDocument();
     });
 
@@ -231,13 +231,13 @@ describe('FileComparisonPage', () => {
       render(<FileComparisonPage file1Path="C:\test\file1.txt" file2Path="C:\test\file2.txt" />);
 
       await waitFor(() => {
-        expect(screen.getByTitle('Unified view')).toBeInTheDocument();
+        expect(screen.getByTitle('unifiedViewTitle')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByTitle('Unified view'));
-      fireEvent.click(screen.getByTitle('Side-by-side view'));
+      fireEvent.click(screen.getByTitle('unifiedViewTitle'));
+      fireEvent.click(screen.getByTitle('sideBySideViewTitle'));
 
-      const sideBySideBtn = screen.getByTitle('Side-by-side view');
+      const sideBySideBtn = screen.getByTitle('sideBySideViewTitle');
       expect(sideBySideBtn).toBeInTheDocument();
     });
   });
@@ -247,8 +247,8 @@ describe('FileComparisonPage', () => {
       render(<FileComparisonPage file1Path="C:\test\file1.txt" file2Path="C:\test\file2.txt" />);
 
       await waitFor(() => {
-        expect(screen.getByTitle('Previous change (Ctrl+Up)')).toBeInTheDocument();
-        expect(screen.getByTitle('Next change (Ctrl+Down)')).toBeInTheDocument();
+        expect(screen.getByTitle('prevChangeTitle')).toBeInTheDocument();
+        expect(screen.getByTitle('nextChangeTitle')).toBeInTheDocument();
       });
     });
 
@@ -257,7 +257,7 @@ describe('FileComparisonPage', () => {
 
       await waitFor(() => {
         // The first hunk should be selected by default
-        expect(screen.getByText(/Change 1 of/)).toBeInTheDocument();
+        expect(screen.getByText('changeOf')).toBeInTheDocument();
       });
     });
   });
@@ -267,7 +267,7 @@ describe('FileComparisonPage', () => {
       render(<FileComparisonPage file1Path="C:\test\file1.txt" file2Path="C:\test\file2.txt" />);
 
       await waitFor(() => {
-        expect(screen.getByTitle('Refresh comparison')).toBeInTheDocument();
+        expect(screen.getByTitle('refreshTitle')).toBeInTheDocument();
       });
     });
 
@@ -275,13 +275,13 @@ describe('FileComparisonPage', () => {
       render(<FileComparisonPage file1Path="C:\test\file1.txt" file2Path="C:\test\file2.txt" />);
 
       await waitFor(() => {
-        expect(screen.getByTitle('Refresh comparison')).toBeInTheDocument();
+        expect(screen.getByTitle('refreshTitle')).toBeInTheDocument();
       });
 
       // Initial call count
       expect(mockCompareFiles).toHaveBeenCalledTimes(1);
 
-      fireEvent.click(screen.getByTitle('Refresh comparison'));
+      fireEvent.click(screen.getByTitle('refreshTitle'));
 
       await waitFor(() => {
         expect(mockCompareFiles).toHaveBeenCalledTimes(2);
