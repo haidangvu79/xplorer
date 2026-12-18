@@ -94,7 +94,7 @@ Kiểm tra trong app sau khi sửa, gõ từ màn Home:
 Test của hook: thêm 5 test cho index, đều pass. **11 test cũ trong `use-live-search.test.ts` đã fail sẵn ở upstream:** chúng mock `readDirectory`, trong khi hook đã dùng `findFiles` từ commit `e31363e0`. Số fail giữ nguyên trước và sau khi sửa. `SearchResultsPanel.test.tsx` và `LeftSidebar.test.tsx` **treo cả trên code gốc** (giống `SmartSearch.test.tsx` ở Phase 1).
 
 **Quan sát thêm:**
-- Engine nội dung cũ (`SearchEngine`) vẫn tự index nền **616.639 file** trong `~` khi mở app (hành vi upstream). Nó tốn CPU/IO song song với global index; nên cân nhắc tắt hoặc giới hạn ở Phase 3.
+- Engine nội dung cũ (`SearchEngine`) tự index nền **616.639 file** trong `~`. Đã tắt, xem mục "Tắt index nền của engine cũ" bên dưới.
 - Global index được lưu lại (15 MB) **mỗi 30 s** khi app mở. Đã tìm ra nguyên nhân và sửa, xem mục "Index bị lưu lại liên tục" bên dưới.
 - Phần tô sáng kết quả chỉ tô token khớp nguyên văn ("Grand"), không tô phần khớp sau khi bỏ dấu ("Âu Lạc").
 
@@ -119,6 +119,17 @@ Test của hook: thêm 5 test cho index, đều pass. **11 test cũ trong `use-l
   - Lúc khởi động, reconcile gỡ **12.197 mục** cũ trong thư mục build.
   - Trong lúc `cargo check` (ghi vào `target/`), không có rescan và không có báo mất event.
   - Chu kỳ lưu: app lưu một lần đúng 5 phút sau khi mở (vì có thay đổi từ reconcile); đến mốc 5 phút tiếp theo index không đổi nên **không lưu**. File index vẫn khoảng 15,5 MB vì 12.197 mục bị gỡ còn ở dạng tombstone (chiếm 5,8%, dưới ngưỡng compact 25%).
+
+## Tắt index nền của engine cũ (`fix(search): stop the content engine from indexing every visited folder`)
+
+**Nguyên nhân.** Tùy chọn "Auto-whitelist visited folders" (`xplorer:auto-whitelist-visited`) **bật sẵn theo mặc định**. Mỗi lần mở một thư mục, `use-navigation.ts` và `use-navigation-actions.ts` gọi `add_whitelisted_path`. Vì đã mở `~` và `/Users`, cả hai bị thêm vào whitelist. Từ đó engine nội dung cũ **đọc nội dung** (tối đa 50 MB/file) của toàn bộ 616.639 file bên dưới, vừa tốn CPU/IO, vừa có thể kéo file iCloud chưa tải về máy. Tìm theo tên đã có global index lo.
+
+**Sửa.**
+- Tùy chọn này chuyển sang **opt-in**: chỉ chạy khi người dùng tự bật trong Settings → Indexing → File Tokenizer.
+- Phần index nhẹ của thư mục đang mở (`index_directory`, độ sâu 1) vẫn giữ.
+- `navigation.test.tsx` treo sẵn ngay trên code gốc, vì nó import `LeftSidebar`. Vì vậy test mới nằm trong file riêng `use-navigation-whitelist.test.ts`: **2/2 pass**.
+
+**Dọn whitelist cũ.** Mình gỡ `/Users/haidangvu/` và `/Users/` qua giao diện app rồi bấm Save Settings. `tokenizer_settings.json` giờ có `whitelisted_paths: []`. Sau khi khởi động lại và mở Documents, log chỉ còn dòng index nhẹ cho 3 mục của thư mục đó; không còn dòng `Found N files to index`.
 
 ## Giới hạn đã biết
 

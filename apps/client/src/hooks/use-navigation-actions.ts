@@ -72,7 +72,9 @@ export const useNavigationActions = (deps: NavigationActionsDeps) => {
             console.error('Failed to index directory:', err),
           );
         }, 1000);
-        if (localStorage.getItem(STORAGE_KEYS.AUTO_WHITELIST_VISITED) !== 'false') {
+        // Opt-in: whitelisting a visited folder makes the content engine read every
+        // file below it (e.g. all of ~), so it is off unless the user enables it.
+        if (localStorage.getItem(STORAGE_KEYS.AUTO_WHITELIST_VISITED) === 'true') {
           TauriAPI.addWhitelistedPath(newPath).catch((err) =>
             console.error('Failed to whitelist path:', err),
           );

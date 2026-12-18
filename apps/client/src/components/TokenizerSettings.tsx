@@ -29,7 +29,7 @@ const TokenizerSettingsComponent = ({ className }: TokenizerSettingsProps) => {
   const [newExtension, setNewExtension] = useState('');
   const [autoWhitelist, setAutoWhitelist] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.AUTO_WHITELIST_VISITED);
-    return saved !== null ? saved === 'true' : true; // default ON
+    return saved === 'true'; // default OFF (opt-in)
   });
   const [isLoading, setIsLoading] = useState(true);
 
