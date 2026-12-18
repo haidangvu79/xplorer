@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { TauriAPI, type FileEntry, type GrepSearchMatch } from '@/lib/tauri-api';
-import { SEARCH_DEBOUNCE_MS } from '@/lib/constants';
+import {
+  TauriAPI,
+  type FileEntry,
+  type GlobalSearchResponse,
+  type GrepSearchMatch,
+} from '@/lib/tauri-api';
+import { GLOBAL_SEARCH_DEBOUNCE_MS, SEARCH_DEBOUNCE_MS } from '@/lib/constants';
+import { isGlobalIndexReady } from '@/lib/global-search';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -135,6 +141,80 @@ const scoreRelevance = (name: string, queryParts: string[]): number => {
   return minScore;
 };
 
+// ── SmartFile global index ──────────────────────────────────────────────────
+
+const FILTER_EXTENSIONS: Partial<Record<SearchFilterType, Set<string>>> = {
+  documents: DOCUMENT_EXTENSIONS,
+  images: IMAGE_EXTENSIONS,
+  code: CODE_EXTENSIONS,
+};
+
+const isAbsolutePath = (p: string): boolean => p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p);
+
+const toRelativePath = (filePath: string, basePath: string): string => {
+  if (!filePath.startsWith(basePath)) return filePath;
+  const rel = filePath.slice(basePath.length);
+  return rel.startsWith('/') || rel.startsWith('\\') ? rel.slice(1) : rel;
+};
+
+/**
+ * Search the global metadata index (names and paths, no disk walk). Searches
+ * under `basePath` when it is a real folder, everywhere otherwise (Home and
+ * other virtual views). Returns `null` when the caller should fall back to the
+ * folder walk: index empty or unavailable, or nothing found under a folder
+ * (it may be outside the indexed roots, or hidden).
+ */
+const searchGlobalIndex = async (
+  basePath: string,
+  searchTerm: string,
+  queryParts: string[],
+  filter: SearchFilterType,
+  maxResults: number,
+): Promise<LiveSearchResult[] | null> => {
+  const scope = isAbsolutePath(basePath) ? basePath : null;
+  const extensions = FILTER_EXTENSIONS[filter];
+  let kind: 'file' | 'dir' | null = null;
+  if (filter === 'folders') kind = 'dir';
+  else if (filter === 'files' || extensions) kind = 'file';
+  let res: GlobalSearchResponse;
+  try {
+    res = await TauriAPI.globalSearch({
+      text: searchTerm,
+      extensions: extensions ? [...extensions] : [],
+      kind,
+      scope,
+      limit: maxResults,
+    });
+  } catch (err) {
+    console.warn('Global index search failed:', err);
+    return null;
+  }
+  if (res.entriesSearched === 0) return null;
+  if (res.results.length === 0 && scope) return null;
+
+  // Keep the index's ranking; relevance only drives the row badge.
+  return res.results
+    .filter((r) => !r.name.startsWith('.'))
+    .map((r) => {
+      const sep = r.path.includes('/') ? '/' : '\\';
+      return {
+        file: {
+          name: r.name,
+          path: r.path,
+          is_dir: r.isDir,
+          size: r.size,
+          modified: r.modified,
+          file_type: r.isDir ? 'directory' : r.extension,
+          is_readonly: false,
+        },
+        // Tokens may match a parent folder instead of the name (score 0).
+        relevance: Math.max(1, scoreRelevance(r.name, queryParts)),
+        parentDir: r.path.slice(0, r.path.lastIndexOf(sep)),
+        relativePath: toRelativePath(r.path, basePath),
+      };
+    });
+};
+
 // ── Backend-powered file search ─────────────────────────────────────────────
 
 const searchFiles = async (
@@ -228,6 +308,20 @@ export const useLiveSearch = (basePath: string) => {
 
   const abortRef = useRef<{ aborted: boolean }>({ aborted: false });
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // SmartFile: the global index answers in milliseconds, so it gets a short
+  // debounce; the folder walk keeps the longer one. Known at mount, then
+  // updated by every search (the index is always tried first).
+  const globalReadyRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    isGlobalIndexReady().then((ready) => {
+      if (!cancelled) globalReadyRef.current = ready;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Reset display limit when query or filter changes
   useEffect(() => {
@@ -254,20 +348,25 @@ export const useLiveSearch = (basePath: string) => {
 
     setIsSearching(true);
 
+    const debounceMs = globalReadyRef.current ? GLOBAL_SEARCH_DEBOUNCE_MS : SEARCH_DEBOUNCE_MS;
     debounceRef.current = setTimeout(async () => {
       const signal = { aborted: false };
       abortRef.current = signal;
 
       try {
         const queryParts = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
-        const searchResults = await searchFiles(
+        const fromIndex = await searchGlobalIndex(
           basePath,
           trimmed,
           queryParts,
           activeFilter,
           MAX_RESULTS,
-          signal,
         );
+        if (signal.aborted) return;
+        if (fromIndex) globalReadyRef.current = true;
+        const searchResults =
+          fromIndex ??
+          (await searchFiles(basePath, trimmed, queryParts, activeFilter, MAX_RESULTS, signal));
 
         if (!signal.aborted) {
           setResults(searchResults);
@@ -280,7 +379,7 @@ export const useLiveSearch = (basePath: string) => {
           setIsSearching(false);
         }
       }
-    }, SEARCH_DEBOUNCE_MS);
+    }, debounceMs);
 
     return () => {
       if (debounceRef.current) {

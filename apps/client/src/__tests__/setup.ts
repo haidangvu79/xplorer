@@ -93,6 +93,7 @@ vi.mock('@/lib/tauri-api', () => ({
     pauseGlobalScan: vi.fn(() => Promise.resolve()),
     resumeGlobalScan: vi.fn(() => Promise.resolve()),
     readDirectory: vi.fn(() => Promise.resolve([])),
+    findFiles: vi.fn(() => Promise.resolve([])),
     getFileIcon: vi.fn(() => '📄'),
     formatFileSize: vi.fn(() => '1 KB'),
     formatDate: vi.fn(() => '2024-01-01'),

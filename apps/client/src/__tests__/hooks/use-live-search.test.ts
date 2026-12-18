@@ -6,6 +6,7 @@ import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
 // SEARCH_DEBOUNCE_MS is 300 from constants
 vi.mock('@/lib/constants', () => ({
   SEARCH_DEBOUNCE_MS: 300,
+  GLOBAL_SEARCH_DEBOUNCE_MS: 50,
 }));
 
 const makeFile = (name: string, path: string, isDir = false): FileEntry => {
@@ -548,6 +549,99 @@ describe('useLiveSearch', () => {
       expect(result.current.resultCount).toBeLessThanOrEqual(200);
       expect(result.current.totalResultCount).toBe(250);
       expect(result.current.hasMore).toBe(true);
+    });
+  });
+
+  describe('SmartFile global index', () => {
+    const hit = (path: string, isDir = false) => ({
+      path,
+      name: path.split('/').pop() ?? '',
+      extension: isDir ? '' : (path.split('.').pop() ?? ''),
+      isDir,
+      isSymlink: false,
+      size: 42,
+      modified: 1_700_000_000,
+      cloudOnly: false,
+      root: '/Users/u',
+      score: 100,
+    });
+    const indexAnswer = (results: ReturnType<typeof hit>[]) => ({
+      results,
+      totalMatches: results.length,
+      elapsedMs: 1,
+      entriesSearched: 200_000,
+    });
+    const search = async (basePath: string, text: string) => {
+      const view = renderHook(() => useLiveSearch(basePath));
+      act(() => {
+        view.result.current.setQuery(text);
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+      return view.result;
+    };
+
+    it('answers from the index everywhere when the view is not a folder (Home)', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        indexAnswer([hit('/Users/u/dev/docs/PHASE1_REPORT.md'), hit('/Users/u/Reports', true)]),
+      );
+      const result = await search('xplorer://home', 'report');
+
+      expect(TauriAPI.globalSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'report', scope: null, kind: null, extensions: [] }),
+      );
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(result.current.results.map((r) => r.file.path)).toEqual([
+        '/Users/u/dev/docs/PHASE1_REPORT.md',
+        '/Users/u/Reports',
+      ]);
+      const [file, dir] = result.current.results;
+      expect(file.parentDir).toBe('/Users/u/dev/docs');
+      expect(file.file.size).toBe(42);
+      expect(dir.file.is_dir).toBe(true);
+    });
+
+    it('keeps matches whose words are in a parent folder name', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        indexAnswer([hit('/Users/u/invoices/2024/scan.pdf')]),
+      );
+      const result = await search('/Users/u', 'invoices scan');
+      expect(result.current.results).toHaveLength(1);
+      expect(result.current.results[0].relativePath).toBe('invoices/2024/scan.pdf');
+    });
+
+    it('scopes to the current folder and maps filters to kind and extensions', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(indexAnswer([hit('/Users/u/Docs/a.pdf')]));
+      const view = renderHook(() => useLiveSearch('/Users/u/Docs'));
+      act(() => {
+        view.result.current.setActiveFilter('documents');
+        view.result.current.setQuery('a');
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+      const q = vi.mocked(TauriAPI.globalSearch).mock.calls.at(-1)?.[0];
+      expect(q?.scope).toBe('/Users/u/Docs');
+      expect(q?.kind).toBe('file');
+      expect(q?.extensions).toContain('pdf');
+    });
+
+    it('falls back to the folder walk when nothing is found under a folder', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(indexAnswer([]));
+      vi.mocked(TauriAPI.findFiles).mockResolvedValue(['/Volumes/X/test.txt']);
+      const result = await search('/Volumes/X', 'test');
+      expect(TauriAPI.findFiles).toHaveBeenCalledWith('test', '/Volumes/X');
+      expect(result.current.results.map((r) => r.file.path)).toEqual(['/Volumes/X/test.txt']);
+    });
+
+    it('falls back to the folder walk when the index is empty or fails', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockRejectedValue(new Error('not ready'));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.mocked(TauriAPI.findFiles).mockResolvedValue(['/test/test.txt']);
+      const result = await search('/test', 'test');
+      expect(result.current.results).toHaveLength(1);
+      warn.mockRestore();
     });
   });
 });
