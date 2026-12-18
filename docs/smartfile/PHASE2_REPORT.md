@@ -118,7 +118,7 @@ Test của hook: thêm 5 test cho index, đều pass. **11 test cũ trong `use-l
 - Chạy app debug mới:
   - Lúc khởi động, reconcile gỡ **12.197 mục** cũ trong thư mục build.
   - Trong lúc `cargo check` (ghi vào `target/`), không có rescan và không có báo mất event.
-  - **Chưa kiểm:** quan sát trực tiếp chu kỳ lưu 5 phút trong app.
+  - Chu kỳ lưu: app lưu một lần đúng 5 phút sau khi mở (vì có thay đổi từ reconcile); đến mốc 5 phút tiếp theo index không đổi nên **không lưu**. File index vẫn khoảng 15,5 MB vì 12.197 mục bị gỡ còn ở dạng tombstone (chiếm 5,8%, dưới ngưỡng compact 25%).
 
 ## Giới hạn đã biết
 
