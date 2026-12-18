@@ -7,7 +7,9 @@ const {
   mockActivateExtension,
   mockDeactivateExtension,
 } = vi.hoisted(() => ({
-  mockReadTextFile: vi.fn(() => Promise.reject(new Error('file not found'))),
+  mockReadTextFile: vi.fn(
+    (_path: string): Promise<string> => Promise.reject(new Error('file not found')),
+  ),
   mockGetInstalledExtensions: vi.fn(() => Promise.resolve([])),
   mockActivateExtension: vi.fn(() => Promise.resolve()),
   mockDeactivateExtension: vi.fn(() => Promise.resolve()),
@@ -254,13 +256,15 @@ describe('Extension Loading Integration', () => {
       const extId = `render-panel-${Date.now()}`;
       const panelId = `${extId}-panel`;
       await loadActiveExtension(extId, {
-        panels: [{ id: panelId, title: 'Renderable Panel' }],
+        panels: [{ id: panelId, title: 'Renderable Panel', location: 'right' }],
       });
 
       const panel = extensionHost.getPanel(panelId);
       expect(panel).toBeDefined();
 
-      const element = panel!.render({ currentPath: '/test/path' });
+      const element = panel!.render({ currentPath: '/test/path' }) as React.ReactElement<{
+        children: string;
+      }>;
       expect(element.props.children).toBe('Panel: Renderable Panel');
     });
 
@@ -372,9 +376,10 @@ describe('Extension Loading Integration', () => {
       const editor = extensionHost.getEditorForFile('/some/file.xyz');
       expect(editor).toBeDefined();
       expect(editor!.extensions).toContain('xyz');
-      expect(editor!.render({ filePath: '/some/file.xyz' }).props.children).toBe(
-        'Editor for /some/file.xyz',
-      );
+      const rendered = editor!.render({ filePath: '/some/file.xyz' }) as React.ReactElement<{
+        children: string;
+      }>;
+      expect(rendered.props.children).toBe('Editor for /some/file.xyz');
     });
 
     it('returns undefined for files with no matching editor', () => {

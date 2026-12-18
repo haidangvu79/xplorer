@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Use vi.hoisted() so the mock variable is available inside vi.mock factory
 // (vi.mock is hoisted above normal variable declarations, but vi.hoisted runs first)
 const { mockReadTextFile } = vi.hoisted(() => ({
-  mockReadTextFile: vi.fn(() => Promise.reject(new Error('file not found'))),
+  mockReadTextFile: vi.fn(
+    (_path: string): Promise<string> => Promise.reject(new Error('file not found')),
+  ),
 }));
 
 vi.mock('@/lib/tauri-api', () => ({
