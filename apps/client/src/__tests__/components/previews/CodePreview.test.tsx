@@ -4,34 +4,29 @@ import '@testing-library/jest-dom';
 import CodePreview from '@/components/previews/CodePreview';
 import { FileEntry, TauriAPI } from '@/lib/tauri-api';
 
-// Mock react-syntax-highlighter
-vi.mock('react-syntax-highlighter', () => {
-  const React = require('react');
-  return {
-    Prism: React.forwardRef(
-      (
-        {
-          children,
-          language,
-          showLineNumbers,
-          ..._rest
-        }: Record<string, unknown> & {
-          children?: React.ReactNode;
-          language?: string;
-          showLineNumbers?: boolean;
-        },
-        _ref: React.Ref<HTMLElement>,
-      ) => (
-        <pre
-          data-testid="syntax-highlighter"
-          data-language={language}
-          data-show-line-numbers={String(showLineNumbers)}
-        >
-          <code>{children}</code>
-        </pre>
-      ),
+// Mock the light Prism build that CodePreview lazy-loads (languages are registered on it)
+vi.mock('react-syntax-highlighter/dist/esm/prism-light', () => {
+  const Highlighter = Object.assign(
+    ({
+      children,
+      language,
+      showLineNumbers,
+    }: {
+      children?: import('react').ReactNode;
+      language?: string;
+      showLineNumbers?: boolean;
+    }) => (
+      <pre
+        data-testid="syntax-highlighter"
+        data-language={language}
+        data-show-line-numbers={String(showLineNumbers)}
+      >
+        <code>{children}</code>
+      </pre>
     ),
-  };
+    { registerLanguage: () => {} },
+  );
+  return { default: Highlighter };
 });
 
 vi.mock('react-syntax-highlighter/dist/esm/styles/prism', () => ({
@@ -297,8 +292,8 @@ describe('CodePreview', () => {
 
       await waitFor(() => {
         const highlighter = screen.getByTestId('syntax-highlighter');
-        // 'Makefile' maps to 'makefile' via the language map
-        expect(highlighter).toHaveAttribute('data-language', 'makefile');
+        // 'Makefile' maps to plain text: no makefile grammar is registered with prism-light
+        expect(highlighter).toHaveAttribute('data-language', 'text');
       });
     });
   });

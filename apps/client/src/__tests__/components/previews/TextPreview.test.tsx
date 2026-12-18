@@ -38,7 +38,7 @@ describe('TextPreview', () => {
 
       render(<TextPreview {...mockProps} />);
 
-      expect(screen.getByText('Loading text...')).toBeInTheDocument();
+      expect(screen.getByText('loading')).toBeInTheDocument();
     });
   });
 
@@ -90,7 +90,7 @@ describe('TextPreview', () => {
 
       render(<TextPreview {...mockProps} />);
 
-      expect(screen.getByText('Text Preview')).toBeInTheDocument();
+      expect(screen.getByText('title')).toBeInTheDocument();
     });
   });
 
@@ -101,7 +101,7 @@ describe('TextPreview', () => {
       render(<TextPreview {...mockProps} file={largeFile} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Cannot preview text')).toBeInTheDocument();
+        expect(screen.getByText('cannotPreview')).toBeInTheDocument();
         expect(screen.getByText('File is too large for preview')).toBeInTheDocument();
       });
 
@@ -115,7 +115,7 @@ describe('TextPreview', () => {
       render(<TextPreview {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Cannot preview text')).toBeInTheDocument();
+        expect(screen.getByText('cannotPreview')).toBeInTheDocument();
         expect(screen.getByText('File not found')).toBeInTheDocument();
       });
 
@@ -128,7 +128,7 @@ describe('TextPreview', () => {
       render(<TextPreview {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Cannot preview text')).toBeInTheDocument();
+        expect(screen.getByText('cannotPreview')).toBeInTheDocument();
         expect(screen.getByText('Failed to load text file')).toBeInTheDocument();
       });
 
@@ -141,7 +141,7 @@ describe('TextPreview', () => {
       render(<TextPreview {...mockProps} />);
 
       await waitFor(() => {
-        const errorMessage = screen.getByText('Cannot preview text');
+        const errorMessage = screen.getByText('cannotPreview');
         const svgIcon = errorMessage.parentElement?.querySelector('svg');
         expect(svgIcon).toBeInTheDocument();
         expect(svgIcon).toHaveAttribute('viewBox', '0 0 20 20');
@@ -210,7 +210,7 @@ describe('TextPreview', () => {
       render(<TextPreview {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Cannot preview text')).toBeInTheDocument();
+        expect(screen.getByText('cannotPreview')).toBeInTheDocument();
       });
 
       expect(mockProps.onLoad).not.toHaveBeenCalled();
@@ -291,7 +291,7 @@ describe('TextPreview', () => {
 
       await waitFor(() => {
         // Find the pre element - it should contain the whitespace
-        const container = screen.getByText('Text Preview').parentElement;
+        const container = screen.getByText('title').parentElement;
         const preElement = container?.querySelector('pre');
         expect(preElement).toBeInTheDocument();
         expect(preElement?.textContent).toBe(whitespaceContent);

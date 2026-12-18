@@ -58,7 +58,7 @@ describe('AudioPreview', () => {
     it('shows loading state initially', () => {
       render(<AudioPreview {...mockProps} />);
 
-      expect(screen.getByText('Loading audio...')).toBeInTheDocument();
+      expect(screen.getByText('loading')).toBeInTheDocument();
     });
 
     it('creates audio element with correct src', () => {
@@ -78,7 +78,8 @@ describe('AudioPreview', () => {
 
       expect(screen.getByText('test.mp3')).toBeInTheDocument();
       expect(screen.getByText('MP3')).toBeInTheDocument();
-      expect(screen.getByText('5 MB')).toBeInTheDocument();
+      // formatFileSize is mocked globally as `${bytes} B`
+      expect(screen.getByText(`${5 * 1024 * 1024} B`)).toBeInTheDocument();
     });
 
     it('shows correct audio icon for MP3 files', () => {
@@ -89,7 +90,7 @@ describe('AudioPreview', () => {
 
       const iconContainer = document.querySelector('.text-3xl');
       expect(iconContainer).toBeTruthy();
-      expect(iconContainer!.querySelector('svg[data-testid="Music"]')).toBeInTheDocument();
+      expect(iconContainer!.querySelector('svg[data-testid="icon-Music"]')).toBeInTheDocument();
     });
   });
 
@@ -100,7 +101,7 @@ describe('AudioPreview', () => {
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      expect(screen.queryByText('Loading audio...')).not.toBeInTheDocument();
+      expect(screen.queryByText('loading')).not.toBeInTheDocument();
       expect(mockProps.onLoad).toHaveBeenCalled();
     });
 
@@ -110,7 +111,7 @@ describe('AudioPreview', () => {
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      expect(screen.getByTitle('Play')).toBeInTheDocument();
+      expect(screen.getByTitle('play')).toBeInTheDocument();
       expect(screen.getByDisplayValue('0')).toBeInTheDocument(); // Progress bar
       expect(screen.getByDisplayValue('1')).toBeInTheDocument(); // Volume slider
     });
@@ -133,8 +134,8 @@ describe('AudioPreview', () => {
       const audioElement = document.querySelector('audio')!;
       fireEvent.error(audioElement);
 
-      expect(screen.getByText('Cannot preview audio')).toBeInTheDocument();
-      expect(screen.getByText('The audio format may not be supported')).toBeInTheDocument();
+      expect(screen.getByText('cannotPreview')).toBeInTheDocument();
+      expect(screen.getByText('formatNotSupported')).toBeInTheDocument();
       expect(mockProps.onError).toHaveBeenCalledWith(expect.any(Error));
     });
 
@@ -163,7 +164,7 @@ describe('AudioPreview', () => {
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      const playButton = screen.getByTitle('Play');
+      const playButton = screen.getByTitle('play');
       expect(playButton).toBeInTheDocument();
 
       // Should show play icon
@@ -180,7 +181,7 @@ describe('AudioPreview', () => {
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      const playButton = screen.getByTitle('Play');
+      const playButton = screen.getByTitle('play');
       fireEvent.click(playButton);
 
       expect(mockPlay).toHaveBeenCalled();
@@ -194,7 +195,7 @@ describe('AudioPreview', () => {
       fireEvent.loadedData(audioElement);
 
       // Simulate play state change
-      fireEvent.click(screen.getByTitle('Play'));
+      fireEvent.click(screen.getByTitle('play'));
 
       // Should now show pause button (we can't easily test the icon change without more complex mocking)
     });
@@ -257,7 +258,9 @@ describe('AudioPreview', () => {
 
         const iconContainer = document.querySelector('.text-3xl');
         expect(iconContainer).toBeTruthy();
-        expect(iconContainer!.querySelector(`svg[data-testid="${testId}"]`)).toBeInTheDocument();
+        expect(
+          iconContainer!.querySelector(`svg[data-testid="icon-${testId}"]`),
+        ).toBeInTheDocument();
       });
     });
   });
@@ -268,35 +271,35 @@ describe('AudioPreview', () => {
 
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
-      expect(screen.queryByText('Loading audio...')).not.toBeInTheDocument();
+      expect(screen.queryByText('loading')).not.toBeInTheDocument();
 
       // Change file
       const updatedFile = { ...mockFile, path: 'C:\\Users\\Test\\new.mp3' };
       rerender(<AudioPreview {...mockProps} file={updatedFile} />);
 
-      expect(screen.getByText('Loading audio...')).toBeInTheDocument();
+      expect(screen.getByText('loading')).toBeInTheDocument();
     });
   });
 
   describe('Audio Info Display', () => {
-    it('shows file size in MB correctly', () => {
+    it('formats the size of a large file with formatFileSize', () => {
       const largeFile = { ...mockFile, size: 10.5 * 1024 * 1024 };
       render(<AudioPreview {...mockProps} file={largeFile} />);
 
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      expect(screen.getByText('10.5 MB')).toBeInTheDocument();
+      expect(screen.getByText(`${10.5 * 1024 * 1024} B`)).toBeInTheDocument();
     });
 
-    it('shows file size in KB for small files', () => {
+    it('formats the size of a small file with formatFileSize', () => {
       const smallFile = { ...mockFile, size: 512 * 1024 };
       render(<AudioPreview {...mockProps} file={smallFile} />);
 
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      expect(screen.getByText('0.5 MB')).toBeInTheDocument();
+      expect(screen.getByText(`${512 * 1024} B`)).toBeInTheDocument();
     });
 
     it('displays format from file extension', () => {
@@ -317,8 +320,8 @@ describe('AudioPreview', () => {
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      const prevButton = screen.getByTitle('Previous track');
-      const nextButton = screen.getByTitle('Next track');
+      const prevButton = screen.getByTitle('previousTrack');
+      const nextButton = screen.getByTitle('nextTrack');
 
       expect(prevButton).toBeDisabled();
       expect(nextButton).toBeDisabled();
@@ -362,7 +365,7 @@ describe('AudioPreview', () => {
       fireEvent.ended(audioElement);
 
       // Should reset play state (play button should be visible)
-      expect(screen.getByTitle('Play')).toBeInTheDocument();
+      expect(screen.getByTitle('play')).toBeInTheDocument();
     });
   });
 
@@ -376,7 +379,7 @@ describe('AudioPreview', () => {
 
       const iconContainer = document.querySelector('.text-3xl');
       expect(iconContainer).toBeTruthy();
-      expect(iconContainer!.querySelector('svg[data-testid="Mic"]')).toBeInTheDocument();
+      expect(iconContainer!.querySelector('svg[data-testid="icon-Mic"]')).toBeInTheDocument();
     });
 
     it('handles zero duration audio', () => {
@@ -398,9 +401,9 @@ describe('AudioPreview', () => {
       const audioElement = document.querySelector('audio')!;
       fireEvent.loadedData(audioElement);
 
-      expect(screen.getByTitle('Play')).toBeInTheDocument();
-      expect(screen.getByTitle('Previous track')).toBeInTheDocument();
-      expect(screen.getByTitle('Next track')).toBeInTheDocument();
+      expect(screen.getByTitle('play')).toBeInTheDocument();
+      expect(screen.getByTitle('previousTrack')).toBeInTheDocument();
+      expect(screen.getByTitle('nextTrack')).toBeInTheDocument();
     });
 
     it('has proper range input types', () => {
