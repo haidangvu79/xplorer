@@ -117,7 +117,7 @@ describe('FileGrid', () => {
       const emptyProps = { ...mockProps, files: [] };
       render(<FileGrid {...emptyProps} />);
 
-      expect(screen.getByText('This folder is empty')).toBeInTheDocument();
+      expect(screen.getByText('emptyFolder')).toBeInTheDocument();
     });
   });
 
@@ -228,10 +228,10 @@ describe('FileGrid', () => {
       render(<FileGrid {...detailsProps} />);
 
       // Details view should show column headers
-      expect(screen.getByText('Name')).toBeInTheDocument();
-      expect(screen.getByText('Size')).toBeInTheDocument();
-      expect(screen.getByText('Type')).toBeInTheDocument();
-      expect(screen.getByText('Modified')).toBeInTheDocument();
+      expect(screen.getByText('nameCol')).toBeInTheDocument();
+      expect(screen.getByText('sizeCol')).toBeInTheDocument();
+      expect(screen.getByText('typeCol')).toBeInTheDocument();
+      expect(screen.getByText('modifiedCol')).toBeInTheDocument();
     });
 
     it('renders tree view mode', () => {

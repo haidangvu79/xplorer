@@ -157,13 +157,8 @@ describe('OperationBar', () => {
 
     expect(screen.getByText('Size')).toBeInTheDocument();
 
-    // Click outside overlay
-    const overlay = document.querySelector('.fixed.inset-0');
-    expect(overlay).toBeInTheDocument();
-
-    if (overlay) {
-      fireEvent.click(overlay);
-      expect(screen.queryByText('Size')).not.toBeInTheDocument();
-    }
+    // Dropdowns close on a mousedown outside the bar
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByText('Size')).not.toBeInTheDocument();
   });
 });
