@@ -109,3 +109,10 @@ Do NOT run the full test suite unless asked. Prefer running single test files fo
 - Tauri v2 uses `@tauri-apps/api` (not `@tauri-apps/api/tauri`). Check imports carefully.
 - The test setup mocks `@tauri-apps/api/core` invoke. If a new Tauri command is added, the mock must handle it.
 - Mutex poisoning in Rust is a real risk in this codebase. Always use the guard pattern above.
+
+## SmartFile (personal fork)
+
+This branch is SmartFile, a fork focused on instant global file search on macOS.
+- Plan and rules: `SMARTFILE_PLAN.md` (read before working on search/indexing).
+- Audit, benchmarks and phase reports: `docs/smartfile/`.
+- Global metadata index: `apps/src-tauri/src/search/global/` (separate from the content engine in `search/index.rs`).

@@ -70,6 +70,28 @@ vi.mock('@tauri-apps/plugin-dialog', () => ({
 // Mock TauriAPI module
 vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: {
+    // SmartFile global index (empty index by default)
+    globalSearch: vi.fn(() =>
+      Promise.resolve({ results: [], totalMatches: 0, elapsedMs: 0, entriesSearched: 0 }),
+    ),
+    getGlobalIndexStatus: vi.fn(() =>
+      Promise.resolve({ enabled: true, totalEntries: 0, roots: [], scanning: false }),
+    ),
+    getGlobalIndexSettings: vi.fn(() =>
+      Promise.resolve({
+        enabled: true,
+        roots: [],
+        excludes: [],
+        includeHidden: false,
+        packageExtensions: [],
+        stayOnVolume: true,
+      }),
+    ),
+    setGlobalIndexSettings: vi.fn(() => Promise.resolve()),
+    startGlobalScan: vi.fn(() => Promise.resolve()),
+    cancelGlobalScan: vi.fn(() => Promise.resolve()),
+    pauseGlobalScan: vi.fn(() => Promise.resolve()),
+    resumeGlobalScan: vi.fn(() => Promise.resolve()),
     readDirectory: vi.fn(() => Promise.resolve([])),
     getFileIcon: vi.fn(() => '📄'),
     formatFileSize: vi.fn(() => '1 KB'),
