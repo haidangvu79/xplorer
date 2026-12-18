@@ -16,6 +16,7 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use super::settings::ExcludeRule;
 use super::store::{flags, EntryKind, RootState, ScanIssue, Segment, NO_PARENT};
+use super::update::Observed;
 
 /// Shared scan state: cancel/pause flags and live progress counters.
 #[derive(Default)]
@@ -132,6 +133,7 @@ pub fn scan_root(root: &str, opts: &ScanOptions, ctl: &ScanControl) -> ScanOutco
     let root_dev = device_of(&root_meta);
 
     let mut seg = Segment::new(root);
+    seg.root_dev = root_dev;
     let root_id = seg.push(
         NO_PARENT,
         root,
@@ -141,13 +143,113 @@ pub fn scan_root(root: &str, opts: &ScanOptions, ctl: &ScanControl) -> ScanOutco
         0,
     );
 
-    // Depth-first; a directory's entry is always pushed before its children.
-    let mut stack: Vec<(PathBuf, u32)> = vec![(root_path, root_id)];
-    let mut root_listed = false;
+    match walk_into(&mut seg, root_path, root_id, opts, ctl) {
+        WalkEnd::Completed => {}
+        WalkEnd::Cancelled => return ScanOutcome::Cancelled,
+        WalkEnd::StartUnreadable => {
+            seg.state = RootState::Denied;
+            return ScanOutcome::Denied(seg);
+        }
+    }
+
+    seg.state = RootState::Ready;
+    seg.scanned_at = crate::utils::now_secs();
+    seg.scan_duration_ms = started.elapsed().as_millis() as u64;
+    ScanOutcome::Completed(seg)
+}
+
+pub enum WalkEnd {
+    Completed,
+    Cancelled,
+    /// The starting folder could not be listed (issue recorded).
+    StartUnreadable,
+}
+
+/// What the index stores about one path, from its `lstat` metadata.
+pub fn observe(name: &str, meta: Option<&Metadata>, opts: &ScanOptions, root_dev: Option<u64>) -> Observed {
+    let kind = match meta.map(|m| m.file_type()) {
+        Some(t) if t.is_symlink() => EntryKind::Symlink,
+        Some(t) if t.is_dir() => EntryKind::Dir,
+        Some(t) if t.is_file() => EntryKind::File,
+        _ => EntryKind::Other,
+    };
+    let (size, mtime, mut fl) = match meta {
+        Some(m) => (
+            if kind == EntryKind::File { m.len() } else { 0 },
+            mtime_secs(m),
+            if is_dataless(m) { flags::DATALESS } else { 0 },
+        ),
+        None => (0, 0, 0),
+    };
+    if kind == EntryKind::Dir {
+        let ext = super::store::extension_of(name).to_lowercase();
+        let is_package = !ext.is_empty() && opts.package_exts.contains(&ext);
+        let other_volume =
+            opts.stay_on_volume && root_dev.is_some() && meta.and_then(device_of) != root_dev;
+        if is_package || other_volume {
+            fl |= flags::NOT_DESCENDED;
+        }
+    }
+    Observed { kind, size, mtime, flags: fl }
+}
+
+/// `lstat` a path for an incremental update. `None` = it no longer exists.
+/// Other errors (e.g. permission) are reported as `Err`.
+pub fn observe_path(
+    path: &Path,
+    opts: &ScanOptions,
+    root_dev: Option<u64>,
+) -> Result<Option<Observed>, std::io::Error> {
+    match fs::symlink_metadata(path) {
+        Ok(m) => {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            Ok(Some(observe(&name, Some(&m), opts, root_dev)))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// True when `path` (inside `root`) must not be indexed: a hidden component
+/// (unless allowed) or an exclusion rule matching the path or a component.
+pub fn is_ignored(root: &str, path: &Path, opts: &ScanOptions) -> bool {
+    let Some(rest) = super::store::strip_path_prefix(&path.to_string_lossy(), root)
+        .map(|r| r.to_string())
+    else {
+        return true; // outside the root
+    };
+    let mut cur = PathBuf::from(root);
+    for comp in rest.split(['/', std::path::MAIN_SEPARATOR]).filter(|c| !c.is_empty()) {
+        cur.push(comp);
+        if !opts.include_hidden && comp.starts_with('.') {
+            return true;
+        }
+        if opts.rules.iter().any(|r| r.matches(&cur, comp)) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Depth-first walk of `start` (already indexed as `start_id`), appending
+/// every descendant to `seg`. A directory's entry is always pushed before
+/// its children.
+pub fn walk_into(
+    seg: &mut Segment,
+    start: PathBuf,
+    start_id: u32,
+    opts: &ScanOptions,
+    ctl: &ScanControl,
+) -> WalkEnd {
+    let root_dev = seg.root_dev;
+    let mut stack: Vec<(PathBuf, u32)> = vec![(start, start_id)];
 
     while let Some((dir, dir_id)) = stack.pop() {
         if !ctl.checkpoint() {
-            return ScanOutcome::Cancelled;
+            return WalkEnd::Cancelled;
         }
         if let Ok(mut p) = ctl.current_path.lock() {
             *p = dir.to_string_lossy().to_string();
@@ -162,16 +264,12 @@ pub fn scan_root(root: &str, opts: &ScanOptions, ctl: &ScanControl) -> ScanOutco
                     kind: issue_kind(&e).into(),
                     message: e.to_string(),
                 });
-                if dir_id == root_id {
-                    seg.state = RootState::Denied;
-                    return ScanOutcome::Denied(seg);
+                if dir_id == start_id {
+                    return WalkEnd::StartUnreadable;
                 }
                 continue;
             }
         };
-        if dir_id == root_id {
-            root_listed = true;
-        }
         ctl.dirs_scanned.fetch_add(1, Ordering::Relaxed);
 
         for item in read {
@@ -213,51 +311,15 @@ pub fn scan_root(root: &str, opts: &ScanOptions, ctl: &ScanControl) -> ScanOutco
                     None
                 }
             };
-            let ft = meta
-                .as_ref()
-                .map(|m| m.file_type())
-                .or_else(|| item.file_type().ok());
-            let kind = match ft {
-                Some(t) if t.is_symlink() => EntryKind::Symlink,
-                Some(t) if t.is_dir() => EntryKind::Dir,
-                Some(t) if t.is_file() => EntryKind::File,
-                _ => EntryKind::Other,
-            };
-            let (size, mtime, mut fl) = match &meta {
-                Some(m) => (
-                    if kind == EntryKind::File { m.len() } else { 0 },
-                    mtime_secs(m),
-                    if is_dataless(m) { flags::DATALESS } else { 0 },
-                ),
-                None => (0, 0, 0),
-            };
-
-            let mut descend = kind == EntryKind::Dir;
-            if descend {
-                let ext = super::store::extension_of(&name).to_lowercase();
-                let is_package = !ext.is_empty() && opts.package_exts.contains(&ext);
-                let other_volume = opts.stay_on_volume
-                    && root_dev.is_some()
-                    && meta.as_ref().and_then(device_of) != root_dev;
-                if is_package || other_volume {
-                    descend = false;
-                    fl |= flags::NOT_DESCENDED;
-                }
-            }
-
-            let id = seg.push(dir_id, &name, kind, size, mtime, fl);
+            let obs = observe(&name, meta.as_ref(), opts, root_dev);
+            let id = seg.push(dir_id, &name, obs.kind, obs.size, obs.mtime, obs.flags);
             ctl.entries_found.fetch_add(1, Ordering::Relaxed);
-            if descend {
+            if obs.kind == EntryKind::Dir && obs.flags & flags::NOT_DESCENDED == 0 {
                 stack.push((path, id));
             }
         }
     }
-
-    debug_assert!(root_listed);
-    seg.state = RootState::Ready;
-    seg.scanned_at = crate::utils::now_secs();
-    seg.scan_duration_ms = started.elapsed().as_millis() as u64;
-    ScanOutcome::Completed(seg)
+    WalkEnd::Completed
 }
 
 /// Build scan options from settings.
@@ -285,7 +347,6 @@ pub fn scan_path_default(root: &Path) -> ScanOutcome {
 mod tests {
     use super::*;
     use crate::search::global::query::{search, GlobalQuery};
-    use std::sync::Arc;
 
     fn opts(rules: &[&str]) -> ScanOptions {
         let s = super::super::settings::GlobalIndexSettings {

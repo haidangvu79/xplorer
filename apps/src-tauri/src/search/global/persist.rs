@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use super::store::Segment;
 
 const MAGIC: &[u8; 8] = b"SMFIDX\0\0";
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2; // 2: tombstones, root_dev, updated_at
 
 #[derive(Serialize, Deserialize)]
 pub struct Snapshot {

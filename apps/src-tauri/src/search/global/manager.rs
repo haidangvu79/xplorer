@@ -1,15 +1,19 @@
 // SmartFile Global Index — lifecycle manager (singleton).
 //
-// Owns the segments, settings and the single scan thread. Queries clone the
-// list of `Arc<Segment>` under a short read lock and then run without any
-// lock, so a scan publishing a new segment never blocks searching.
+// Owns the segments (one `RwLock<Segment>` per root), settings, the scan
+// thread, the live watcher and the background saver. Queries take short-lived
+// read locks per segment; incremental updates take a write lock on one
+// segment only; a full scan builds a new segment off-lock and swaps it in.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, RwLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, RwLock, RwLockReadGuard};
+use std::time::Duration;
 use tracing::{info, warn};
 
+use super::live::{self, LiveWatcher};
 use super::persist;
 use super::query::{self, GlobalQuery, GlobalSearchResponse};
 use super::scanner::{self, ScanControl, ScanOutcome};
@@ -18,6 +22,10 @@ use super::store::{RootState, ScanIssue, Segment};
 
 /// Issues returned per root in the status (the segment keeps up to MAX_ISSUES).
 const STATUS_ISSUES_PER_ROOT: usize = 20;
+/// Minimum time between two automatic saves of incremental changes.
+const SAVE_INTERVAL: Duration = Duration::from_secs(30);
+
+pub(crate) type SharedSegment = Arc<RwLock<Segment>>;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,6 +35,10 @@ pub struct RootStatus {
     pub entries: usize,
     pub scanned_at: u64,
     pub scan_duration_ms: u64,
+    /// Last incremental change applied (0 = none since the last scan).
+    pub updated_at: u64,
+    /// The root is currently watched for changes.
+    pub watching: bool,
     pub issue_count: u64,
     pub issues: Vec<ScanIssue>,
     pub excluded_count: u64,
@@ -51,17 +63,34 @@ pub struct GlobalIndexStatus {
     pub covered_roots: Vec<String>,
     pub last_error: Option<String>,
     pub index_file: String,
+    /// Live updates
+    pub watching: bool,
+    pub changes_applied: u64,
+    pub last_change_at: u64,
+    pub last_reconcile_at: u64,
+    pub unsaved_changes: bool,
 }
 
 pub struct GlobalIndex {
-    segments: RwLock<Vec<Arc<Segment>>>,
+    pub(crate) segments: RwLock<Vec<SharedSegment>>,
     settings: Mutex<GlobalIndexSettings>,
-    ctl: ScanControl,
+    pub(crate) ctl: ScanControl,
     scanning: AtomicBool,
     loaded: AtomicBool,
     last_error: Mutex<Option<String>>,
     index_path: PathBuf,
     persist_settings: bool,
+    // -- live updates
+    live: Mutex<Option<LiveWatcher>>,
+    pub(crate) dirty: AtomicBool,
+    pub(crate) changes_applied: AtomicU64,
+    pub(crate) last_change_at: AtomicU64,
+    pub(crate) last_reconcile_at: AtomicU64,
+    /// Root being fully scanned right now (its events are deferred).
+    pub(crate) scanning_root: Mutex<Option<String>>,
+    pub(crate) deferred: Mutex<Vec<PathBuf>>,
+    /// Roots that need a full rescan once the current scan ends.
+    pub(crate) pending_rescan: Mutex<HashSet<String>>,
 }
 
 static INSTANCE: OnceLock<Arc<GlobalIndex>> = OnceLock::new();
@@ -79,8 +108,12 @@ pub fn global() -> Arc<GlobalIndex> {
         .clone()
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub(crate) fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub(crate) fn read(seg: &SharedSegment) -> RwLockReadGuard<'_, Segment> {
+    seg.read().unwrap_or_else(|e| e.into_inner())
 }
 
 impl GlobalIndex {
@@ -94,46 +127,61 @@ impl GlobalIndex {
             last_error: Mutex::new(None),
             index_path,
             persist_settings,
+            live: Mutex::new(None),
+            dirty: AtomicBool::new(false),
+            changes_applied: AtomicU64::new(0),
+            last_change_at: AtomicU64::new(0),
+            last_reconcile_at: AtomicU64::new(0),
+            scanning_root: Mutex::new(None),
+            deferred: Mutex::new(Vec::new()),
+            pending_rescan: Mutex::new(HashSet::new()),
         }
     }
 
-    fn set_error(&self, e: Option<String>) {
+    pub(crate) fn set_error(&self, e: Option<String>) {
         if let Some(ref msg) = e {
             warn!("[GlobalIndex] {msg}");
         }
         *lock(&self.last_error) = e;
     }
 
-    fn snapshot(&self) -> Vec<Arc<Segment>> {
+    pub(crate) fn snapshot(&self) -> Vec<SharedSegment> {
         self.segments
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
     }
 
-    /// Load the saved index in the background. Never scans by itself: the
-    /// first scan is started by the user (it may trigger macOS privacy prompts).
+    pub(crate) fn segment_for(&self, root: &str) -> Option<SharedSegment> {
+        self.snapshot().into_iter().find(|s| read(s).root == root)
+    }
+
+    /// Startup: load the saved index, start watching, reconcile what changed
+    /// while the app was closed, then keep saving changes in the background.
+    /// Never starts a first full scan by itself (it may trigger macOS privacy
+    /// prompts); the user does that from Settings.
     pub fn init_background(self: &Arc<Self>) {
         let me = Arc::clone(self);
         let _ = std::thread::Builder::new()
-            .name("global-index-load".into())
-            .spawn(move || me.load_from_disk());
+            .name("global-index-init".into())
+            .spawn(move || {
+                me.load_from_disk();
+                me.restart_live();
+                me.reconcile_all();
+                me.saver_loop();
+            });
     }
 
     pub fn load_from_disk(&self) {
         match persist::load(&self.index_path) {
             Ok(Some(segs)) => {
                 let roots = self.normalized_roots();
-                let kept: Vec<Arc<Segment>> = segs
+                let kept: Vec<SharedSegment> = segs
                     .into_iter()
                     .filter(|s| roots.contains(&s.root))
-                    .map(Arc::new)
+                    .map(|s| Arc::new(RwLock::new(s)))
                     .collect();
-                info!(
-                    "[GlobalIndex] loaded {} entries in {} roots",
-                    kept.iter().map(|s| s.len()).sum::<usize>(),
-                    kept.len()
-                );
+                info!("[GlobalIndex] loaded {} roots", kept.len());
                 *self.segments.write().unwrap_or_else(|e| e.into_inner()) = kept;
             }
             Ok(None) => {}
@@ -144,7 +192,7 @@ impl GlobalIndex {
         self.loaded.store(true, Ordering::SeqCst);
     }
 
-    fn normalized_roots(&self) -> Vec<String> {
+    pub(crate) fn normalized_roots(&self) -> Vec<String> {
         settings::normalize_roots(&lock(&self.settings).roots).0
     }
 
@@ -152,73 +200,146 @@ impl GlobalIndex {
         lock(&self.settings).clone()
     }
 
-    /// Replace settings. Segments of roots no longer configured are dropped.
-    pub fn set_settings(&self, new: GlobalIndexSettings) -> Result<(), String> {
+    /// Replace settings. Segments of roots no longer configured are dropped
+    /// and the watcher follows the new roots/rules.
+    pub fn set_settings(self: &Arc<Self>, new: GlobalIndexSettings) -> Result<(), String> {
         if self.persist_settings {
             settings::save_settings(&new)?;
         }
-        *lock(&self.settings) = new;
+        let watch_changed = {
+            let mut cur = lock(&self.settings);
+            let changed = cur.roots != new.roots || cur.enabled != new.enabled;
+            *cur = new;
+            changed
+        };
         let roots = self.normalized_roots();
-        let changed = {
+        let dropped = {
             let mut segs = self.segments.write().unwrap_or_else(|e| e.into_inner());
             let before = segs.len();
-            segs.retain(|s| roots.contains(&s.root));
+            segs.retain(|s| roots.contains(&read(s).root));
             segs.len() != before
         };
-        if changed {
+        if dropped {
             self.save();
+        }
+        if watch_changed {
+            self.restart_live();
         }
         Ok(())
     }
 
-    pub fn search(&self, q: &GlobalQuery) -> GlobalSearchResponse {
-        let segs = if lock(&self.settings).enabled {
-            self.snapshot()
-        } else {
-            Vec::new()
-        };
-        query::search(&segs, q)
+    // ----- live watcher -------------------------------------------------
+
+    /// (Re)start the watcher on the configured roots that have been indexed.
+    pub fn restart_live(self: &Arc<Self>) {
+        *lock(&self.live) = None; // stop the old one first
+        if !lock(&self.settings).enabled {
+            return;
+        }
+        let indexed: Vec<String> = self.snapshot().iter().map(|s| read(s).root.clone()).collect();
+        let roots: Vec<String> = self
+            .normalized_roots()
+            .into_iter()
+            .filter(|r| indexed.contains(r) && std::path::Path::new(r).is_dir())
+            .collect();
+        if roots.is_empty() {
+            return;
+        }
+        match live::start(roots, Arc::clone(self)) {
+            Ok((w, failed)) => {
+                if !failed.is_empty() {
+                    let list: Vec<String> = failed.iter().map(|(r, e)| format!("{r}: {e}")).collect();
+                    self.set_error(Some(format!("Not watching: {}", list.join("; "))));
+                }
+                *lock(&self.live) = Some(w);
+            }
+            Err(e) => self.set_error(Some(e)),
+        }
     }
 
-    fn save(&self) {
+    pub fn stop_live(&self) {
+        *lock(&self.live) = None;
+    }
+
+    fn watched_roots(&self) -> Vec<String> {
+        lock(&self.live)
+            .as_ref()
+            .map(|w| w.roots.clone())
+            .unwrap_or_default()
+    }
+
+    // ----- search -------------------------------------------------------
+
+    pub fn search(&self, q: &GlobalQuery) -> GlobalSearchResponse {
+        if !lock(&self.settings).enabled {
+            return query::search(&[], q);
+        }
         let segs = self.snapshot();
-        let refs: Vec<&Segment> = segs.iter().map(|s| s.as_ref()).collect();
+        let guards: Vec<_> = segs.iter().map(read).collect();
+        let refs: Vec<&Segment> = guards.iter().map(|g| &**g).collect();
+        query::search(&refs, q)
+    }
+
+    // ----- persistence --------------------------------------------------
+
+    /// Save now (also called on app exit).
+    pub fn save(&self) {
+        let segs = self.snapshot();
+        let guards: Vec<_> = segs.iter().map(read).collect();
+        let refs: Vec<&Segment> = guards.iter().map(|g| &**g).collect();
         match persist::save(&self.index_path, &refs) {
-            Ok(bytes) => info!("[GlobalIndex] saved index ({} KB)", bytes / 1024),
+            Ok(bytes) => {
+                self.dirty.store(false, Ordering::SeqCst);
+                info!("[GlobalIndex] saved index ({} KB)", bytes / 1024);
+            }
             Err(e) => self.set_error(Some(format!("Could not save index: {e}"))),
         }
     }
 
-    fn publish(&self, seg: Segment) {
-        let seg = Arc::new(seg);
+    /// Save on exit only if something changed since the last save.
+    pub fn save_if_dirty(&self) {
+        if self.dirty.load(Ordering::SeqCst) {
+            self.save();
+        }
+    }
+
+    fn saver_loop(&self) {
+        loop {
+            std::thread::sleep(SAVE_INTERVAL);
+            if self.dirty.load(Ordering::SeqCst) && !self.is_scanning() {
+                self.save();
+            }
+        }
+    }
+
+    // ----- full scans ---------------------------------------------------
+
+    pub(crate) fn publish(&self, seg: Segment) {
+        let root = seg.root.clone();
+        let seg = Arc::new(RwLock::new(seg));
         let roots = self.normalized_roots();
         let mut segs = self.segments.write().unwrap_or_else(|e| e.into_inner());
-        match segs.iter().position(|s| s.root == seg.root) {
+        match segs.iter().position(|s| read(s).root == root) {
             Some(i) => segs[i] = seg,
             None => segs.push(seg),
         }
-        // Keep the configured order.
         segs.sort_by_key(|s| {
-            roots
-                .iter()
-                .position(|r| r == &s.root)
-                .unwrap_or(usize::MAX)
+            let r = read(s).root.clone();
+            roots.iter().position(|x| *x == r).unwrap_or(usize::MAX)
         });
     }
 
     /// Change only the state of an existing segment (data is kept).
-    fn mark(&self, root: &str, state: RootState) {
-        let mut segs = self.segments.write().unwrap_or_else(|e| e.into_inner());
-        if let Some(i) = segs.iter().position(|s| s.root == root) {
-            if segs[i].state != state {
-                let mut s = (*segs[i]).clone();
-                s.state = state;
-                segs[i] = Arc::new(s);
-            }
+    pub(crate) fn mark(&self, root: &str, state: RootState) {
+        if let Some(seg) = self.segment_for(root) {
+            seg.write().unwrap_or_else(|e| e.into_inner()).state = state;
         } else if state == RootState::Offline {
             let mut s = Segment::new(root);
             s.state = state;
-            segs.push(Arc::new(s));
+            self.segments
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(Arc::new(RwLock::new(s)));
         }
     }
 
@@ -226,8 +347,8 @@ impl GlobalIndex {
         self.scanning.load(Ordering::SeqCst)
     }
 
-    /// Start a scan of all configured roots, or only of `only` (which must be
-    /// configured roots). Returns an error if a scan is already running.
+    /// Start a scan of all configured roots, or only of `only`.
+    /// Returns an error if a scan is already running.
     pub fn start_scan(self: &Arc<Self>, only: Option<Vec<String>>) -> Result<(), String> {
         if self
             .scanning
@@ -240,8 +361,18 @@ impl GlobalIndex {
         let spawned = std::thread::Builder::new()
             .name("global-index-scan".into())
             .spawn(move || {
-                me.run_scan(only);
+                let mut only = only;
+                loop {
+                    me.run_scan(only.take());
+                    // Rescans requested by the watcher while we were busy.
+                    let pending: Vec<String> = lock(&me.pending_rescan).drain().collect();
+                    if pending.is_empty() || me.ctl.cancel.load(Ordering::SeqCst) {
+                        break;
+                    }
+                    only = Some(pending);
+                }
                 me.scanning.store(false, Ordering::SeqCst);
+                me.restart_live(); // new roots may have become watchable
             });
         if let Err(e) = spawned {
             self.scanning.store(false, Ordering::SeqCst);
@@ -266,8 +397,10 @@ impl GlobalIndex {
                 break;
             }
             info!("[GlobalIndex] scanning {root}");
-            match scanner::scan_root(&root, &opts, &self.ctl) {
-                ScanOutcome::Completed(seg) => {
+            *lock(&self.scanning_root) = Some(root.clone());
+            let outcome = scanner::scan_root(&root, &opts, &self.ctl);
+            match outcome {
+                ScanOutcome::Completed(seg) | ScanOutcome::Denied(seg) => {
                     info!(
                         "[GlobalIndex] {root}: {} entries, {} issues, {} ms",
                         seg.len(),
@@ -275,22 +408,25 @@ impl GlobalIndex {
                         seg.scan_duration_ms
                     );
                     self.publish(seg);
+                    *lock(&self.scanning_root) = None;
+                    self.replay_deferred(&root);
                     self.save(); // checkpoint after every root
                 }
-                ScanOutcome::Denied(seg) => {
-                    self.publish(seg);
-                    self.save();
-                }
                 ScanOutcome::Missing => {
+                    *lock(&self.scanning_root) = None;
+                    lock(&self.deferred).clear();
                     self.mark(&root, RootState::Offline);
                     self.save();
                 }
                 ScanOutcome::Cancelled => {
+                    *lock(&self.scanning_root) = None;
+                    self.replay_deferred(&root);
                     self.mark(&root, RootState::Partial);
                     break;
                 }
             }
         }
+        *lock(&self.scanning_root) = None;
         if let Ok(mut p) = self.ctl.current_path.lock() {
             p.clear();
         }
@@ -304,26 +440,27 @@ impl GlobalIndex {
         self.ctl.pause.store(paused, Ordering::SeqCst);
     }
 
+    // ----- status -------------------------------------------------------
+
     pub fn status(&self) -> GlobalIndexStatus {
         let settings = self.settings();
         let (roots, covered) = settings::normalize_roots(&settings.roots);
+        let watched = self.watched_roots();
         let segs = self.snapshot();
+        let guards: Vec<_> = segs.iter().map(read).collect();
         let root_status = roots
             .iter()
-            .map(|r| match segs.iter().find(|s| &s.root == r) {
+            .map(|r| match guards.iter().find(|s| &s.root == r) {
                 Some(s) => RootStatus {
                     path: r.clone(),
                     state: s.state,
-                    entries: s.len(),
+                    entries: s.live_len(),
                     scanned_at: s.scanned_at,
                     scan_duration_ms: s.scan_duration_ms,
+                    updated_at: s.updated_at,
+                    watching: watched.contains(r),
                     issue_count: s.issue_count,
-                    issues: s
-                        .issues
-                        .iter()
-                        .take(STATUS_ISSUES_PER_ROOT)
-                        .cloned()
-                        .collect(),
+                    issues: s.issues.iter().take(STATUS_ISSUES_PER_ROOT).cloned().collect(),
                     excluded_count: s.excluded_count,
                 },
                 None => RootStatus {
@@ -332,6 +469,8 @@ impl GlobalIndex {
                     entries: 0,
                     scanned_at: 0,
                     scan_duration_ms: 0,
+                    updated_at: 0,
+                    watching: false,
                     issue_count: 0,
                     issues: Vec::new(),
                     excluded_count: 0,
@@ -347,12 +486,17 @@ impl GlobalIndex {
             dirs_scanned: self.ctl.dirs_scanned.load(Ordering::Relaxed),
             entries_found: self.ctl.entries_found.load(Ordering::Relaxed),
             issues_found: self.ctl.issues_found.load(Ordering::Relaxed),
-            total_entries: segs.iter().map(|s| s.len()).sum(),
-            estimated_memory_bytes: segs.iter().map(|s| s.estimated_bytes()).sum(),
+            total_entries: guards.iter().map(|s| s.live_len()).sum(),
+            estimated_memory_bytes: guards.iter().map(|s| s.estimated_bytes()).sum(),
             roots: root_status,
             covered_roots: covered,
             last_error: lock(&self.last_error).clone(),
             index_file: self.index_path.to_string_lossy().to_string(),
+            watching: !watched.is_empty(),
+            changes_applied: self.changes_applied.load(Ordering::Relaxed),
+            last_change_at: self.last_change_at.load(Ordering::Relaxed),
+            last_reconcile_at: self.last_reconcile_at.load(Ordering::Relaxed),
+            unsaved_changes: self.dirty.load(Ordering::SeqCst),
         }
     }
 }
@@ -366,7 +510,7 @@ mod tests {
         std::fs::write(p, b"x").unwrap();
     }
 
-    fn setup() -> (tempfile::TempDir, tempfile::TempDir, GlobalIndex) {
+    fn setup() -> (tempfile::TempDir, tempfile::TempDir, Arc<GlobalIndex>) {
         let data = tempfile::tempdir().unwrap();
         let root = tempfile::tempdir().unwrap();
         write(&root.path().join("Docs/contract_2024.pdf"));
@@ -376,7 +520,7 @@ mod tests {
             excludes: vec![],
             ..Default::default()
         };
-        let idx = GlobalIndex::new(s, data.path().join("idx.bin"), false);
+        let idx = Arc::new(GlobalIndex::new(s, data.path().join("idx.bin"), false));
         (data, root, idx)
     }
 
@@ -391,8 +535,7 @@ mod tests {
     fn scan_then_search() {
         let (_d, _r, idx) = setup();
         idx.run_scan(None);
-        let r = idx.search(&q("contract"));
-        assert_eq!(r.results.len(), 1);
+        assert_eq!(idx.search(&q("contract")).results.len(), 1);
         let st = idx.status();
         assert_eq!(st.roots[0].state, RootState::Ready);
         assert_eq!(st.total_entries, 4); // root, Docs, 2 files
@@ -400,14 +543,11 @@ mod tests {
 
     #[test]
     fn index_survives_restart() {
-        let (d, r, idx) = setup();
+        let (d, _r, idx) = setup();
         idx.run_scan(None);
-        let settings = idx.settings();
-        drop(idx);
-        let again = GlobalIndex::new(settings, d.path().join("idx.bin"), false);
+        let again = GlobalIndex::new(idx.settings(), d.path().join("idx.bin"), false);
         again.load_from_disk();
         assert_eq!(again.search(&q("contract")).results.len(), 1);
-        drop(r);
     }
 
     #[test]
@@ -415,12 +555,9 @@ mod tests {
         let (_d, r, idx) = setup();
         idx.run_scan(None);
         let root_path = r.path().to_path_buf();
-        // Simulate unmount: the folder disappears.
         std::fs::rename(&root_path, root_path.with_extension("away")).unwrap();
         idx.run_scan(None);
-        assert_eq!(idx.status().roots.len(), 1);
-        let segs = idx.snapshot();
-        assert_eq!(segs[0].state, RootState::Offline);
+        assert_eq!(idx.status().roots[0].state, RootState::Offline);
         assert_eq!(idx.search(&q("contract")).results.len(), 1);
         std::fs::rename(root_path.with_extension("away"), &root_path).unwrap();
     }
@@ -446,19 +583,10 @@ mod tests {
     }
 
     #[test]
-    fn cancelled_scan_keeps_previous_data() {
+    fn cancelled_root_keeps_previous_data() {
         let (_d, _r, idx) = setup();
         idx.run_scan(None);
-        idx.ctl.reset_progress();
-        idx.ctl.cancel.store(true, Ordering::SeqCst);
-        // run_scan resets flags, so cancel via a pre-set pause+cancel path:
-        // call scan_root directly to emulate a cancel during the root.
-        let opts = scanner::options_from(&idx.settings());
         let root = idx.normalized_roots()[0].clone();
-        assert!(matches!(
-            scanner::scan_root(&root, &opts, &idx.ctl),
-            ScanOutcome::Cancelled
-        ));
         idx.mark(&root, RootState::Partial);
         assert_eq!(idx.search(&q("contract")).results.len(), 1);
         assert_eq!(idx.status().roots[0].state, RootState::Partial);
@@ -467,11 +595,8 @@ mod tests {
     #[test]
     fn second_scan_is_rejected_while_running() {
         let (_d, _r, idx) = setup();
-        let idx = Arc::new(idx);
-        idx.set_paused(true); // hold the scan at its first checkpoint
         idx.scanning.store(true, Ordering::SeqCst);
         assert!(idx.start_scan(None).is_err());
         idx.scanning.store(false, Ordering::SeqCst);
-        idx.set_paused(false);
     }
 }

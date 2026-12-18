@@ -8,7 +8,6 @@
 use memchr::memmem::Finder;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 use std::time::Instant;
 
 use super::fold::{fold, is_word_start};
@@ -133,12 +132,12 @@ pub fn tokenize(text: &str) -> Vec<String> {
 }
 
 /// Run a query across all segments.
-pub fn search(segments: &[Arc<Segment>], q: &GlobalQuery) -> GlobalSearchResponse {
+pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
     let start = Instant::now();
     let limit = q.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
     let tokens = tokenize(&q.text);
     let whole = fold(q.text.trim());
-    let entries_searched = segments.iter().map(|s| s.len()).sum();
+    let entries_searched = segments.iter().map(|s| s.live_len()).sum();
 
     if tokens.is_empty() && !q.has_filters() {
         return GlobalSearchResponse {
@@ -213,7 +212,7 @@ fn search_segment(
     let scope_id = match &q.scope {
         Some(scope) if !scope.is_empty() => {
             if super::store::strip_path_prefix(scope, &seg.root).is_some() {
-                match seg.find_path(scope) {
+                match seg.resolve_shared(scope) {
                     Some(id) => Some(id),
                     None => return, // scope inside this root but not indexed
                 }
@@ -243,7 +242,11 @@ fn search_segment(
 
     // -- Per-entry score accumulation across tokens.
     // alive[i]: still a candidate; score[i]: accumulated score.
-    let mut alive = vec![true; n];
+    let mut alive: Vec<bool> = seg
+        .entries
+        .iter()
+        .map(|e| e.flags & flags::DELETED == 0)
+        .collect();
     let mut score = vec![0u32; n];
     // path_hit[i]: token matched in entry i or one of its ancestors.
     let mut path_hit = vec![false; n];
@@ -264,7 +267,10 @@ fn search_segment(
             .with_min_len(CHUNK)
             .enumerate()
             .for_each(|(i, lvl)| {
-                *lvl = if first || alive_ref[i] || seg.entries[i].kind == EntryKind::Dir {
+                let e = &seg.entries[i];
+                *lvl = if e.flags & flags::DELETED != 0 {
+                    LVL_NONE
+                } else if first || alive_ref[i] || e.kind == EntryKind::Dir {
                     match_level(seg.folded_name(i as u32), &finder)
                 } else {
                     LVL_NONE
@@ -279,7 +285,9 @@ fn search_segment(
             // The root's own name matches the root entry, but does not make
             // every entry in the segment match (that would turn e.g. the
             // user name into a match-all token).
-            path_hit[i] = i != 0 && (lvl != LVL_NONE || via_parent);
+            path_hit[i] = i != 0
+                && seg.entries[i].flags & flags::DELETED == 0
+                && (lvl != LVL_NONE || via_parent);
             if !alive[i] {
                 continue;
             }
@@ -300,7 +308,7 @@ fn search_segment(
         v[sid as usize] = true;
         for i in (sid as usize + 1)..n {
             let p = seg.entries[i].parent;
-            if p != NO_PARENT && v[p as usize] {
+            if p != NO_PARENT && v[p as usize] && seg.entries[i].flags & flags::DELETED == 0 {
                 v[i] = true;
             }
         }
@@ -366,7 +374,7 @@ mod tests {
     use super::*;
     use crate::search::global::store::{EntryKind, Segment, NO_PARENT};
 
-    fn seg() -> Arc<Segment> {
+    fn seg() -> Segment {
         let mut s = Segment::new("/home/u");
         let root = s.push(NO_PARENT, "/home/u", EntryKind::Dir, 0, 0, 0);
         let docs = s.push(root, "Documents", EntryKind::Dir, 0, 100, 0);
@@ -399,7 +407,7 @@ mod tests {
             6_000,
             flags::DATALESS,
         );
-        Arc::new(s)
+        s
     }
 
     fn names(r: &GlobalSearchResponse) -> Vec<String> {
@@ -415,20 +423,20 @@ mod tests {
 
     #[test]
     fn prefix_while_typing() {
-        let r = search(&[seg()], &q("inv"));
+        let r = search(&[&seg()], &q("inv"));
         assert_eq!(names(&r), vec!["invoice_march.pdf"]);
     }
 
     #[test]
     fn substring_inside_a_word() {
-        let r = search(&[seg()], &q("arch"));
+        let r = search(&[&seg()], &q("arch"));
         assert!(names(&r).contains(&"invoice_march.pdf".to_string()));
     }
 
     #[test]
     fn diacritic_insensitive_both_ways() {
-        let a = search(&[seg()], &q("hop dong"));
-        let b = search(&[seg()], &q("Hợp Đồng"));
+        let a = search(&[&seg()], &q("hop dong"));
+        let b = search(&[&seg()], &q("Hợp Đồng"));
         assert_eq!(names(&a), vec!["Hợp đồng thuê nhà.docx"]);
         assert_eq!(names(&a), names(&b));
     }
@@ -436,13 +444,13 @@ mod tests {
     #[test]
     fn tokens_can_match_ancestor_directories() {
         // "2024" is a folder name; "invoice" is in the file name.
-        let r = search(&[seg()], &q("invoice 2024"));
+        let r = search(&[&seg()], &q("invoice 2024"));
         assert_eq!(names(&r), vec!["invoice_march.pdf"]);
     }
 
     #[test]
     fn plain_words_like_pdf_are_not_swallowed_as_filters() {
-        let r = search(&[seg()], &q("pdf"));
+        let r = search(&[&seg()], &q("pdf"));
         let n = names(&r);
         assert!(n.contains(&"annual report.pdf".to_string()));
         assert!(n.contains(&"invoice_march.pdf".to_string()));
@@ -450,7 +458,7 @@ mod tests {
 
     #[test]
     fn word_start_ranks_above_mid_word() {
-        let r = search(&[seg()], &q("report"));
+        let r = search(&[&seg()], &q("report"));
         let n = names(&r);
         // "reportable" is a prefix match (highest), "annual report" a word match.
         assert_eq!(n[0], "reportable.txt");
@@ -459,7 +467,7 @@ mod tests {
 
     #[test]
     fn exact_name_gets_top_rank() {
-        let r = search(&[seg()], &q("annual report"));
+        let r = search(&[&seg()], &q("annual report"));
         assert_eq!(r.results[0].name, "annual report.pdf");
         assert!(r.results[0].score >= 100);
     }
@@ -467,7 +475,7 @@ mod tests {
     #[test]
     fn filter_only_queries_return_results() {
         let r = search(
-            &[seg()],
+            &[&seg()],
             &GlobalQuery {
                 extensions: vec!["pdf".into()],
                 ..Default::default()
@@ -479,7 +487,7 @@ mod tests {
     #[test]
     fn exact_size_and_date_filters() {
         let r = search(
-            &[seg()],
+            &[&seg()],
             &GlobalQuery {
                 text: "pdf".into(),
                 size_min: Some(1_000),
@@ -493,7 +501,7 @@ mod tests {
     #[test]
     fn kind_filter_dirs_only() {
         let r = search(
-            &[seg()],
+            &[&seg()],
             &GlobalQuery {
                 text: "doc".into(),
                 kind: Some(KindFilter::Dir),
@@ -506,7 +514,7 @@ mod tests {
     #[test]
     fn scope_limits_to_subtree() {
         let r = search(
-            &[seg()],
+            &[&seg()],
             &GlobalQuery {
                 text: "pdf".into(),
                 scope: Some("/home/u/Pictures".into()),
@@ -520,7 +528,7 @@ mod tests {
     #[test]
     fn scope_outside_all_roots_returns_nothing() {
         let r = search(
-            &[seg()],
+            &[&seg()],
             &GlobalQuery {
                 text: "pdf".into(),
                 scope: Some("/elsewhere".into()),
@@ -533,7 +541,7 @@ mod tests {
     #[test]
     fn unknown_extension_filter_returns_nothing() {
         let r = search(
-            &[seg()],
+            &[&seg()],
             &GlobalQuery {
                 text: "invoice".into(),
                 extensions: vec!["xyz".into()],
@@ -546,21 +554,21 @@ mod tests {
     #[test]
     fn root_name_is_not_a_match_all_token() {
         // "u" is the root's last component; it must not match every entry.
-        let r = search(&[seg()], &q("home"));
+        let r = search(&[&seg()], &q("home"));
         assert!(r.results.is_empty());
     }
 
     #[test]
     fn folder_match_alone_does_not_return_its_contents() {
-        let r = search(&[seg()], &q("2024"));
+        let r = search(&[&seg()], &q("2024"));
         assert_eq!(names(&r), vec!["2024"]);
-        let r = search(&[seg()], &q("documents"));
+        let r = search(&[&seg()], &q("documents"));
         assert_eq!(names(&r), vec!["Documents"]);
     }
 
     #[test]
     fn empty_query_returns_nothing() {
-        let r = search(&[seg()], &q("   "));
+        let r = search(&[&seg()], &q("   "));
         assert!(r.results.is_empty());
     }
 
@@ -568,14 +576,14 @@ mod tests {
     fn limit_is_applied_after_ranking() {
         let mut query = q("pdf");
         query.limit = Some(1);
-        let r = search(&[seg()], &query);
+        let r = search(&[&seg()], &query);
         assert_eq!(r.results.len(), 1);
         assert_eq!(r.total_matches, 3);
     }
 
     #[test]
     fn results_carry_metadata_and_full_path() {
-        let r = search(&[seg()], &q("IMG_1234"));
+        let r = search(&[&seg()], &q("IMG_1234"));
         let x = &r.results[0];
         assert_eq!(x.extension, "heic");
         assert_eq!(x.size, 3_000_000);

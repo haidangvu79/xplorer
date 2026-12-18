@@ -15,12 +15,15 @@
 
 pub mod commands;
 pub mod fold;
+pub mod live;
 pub mod manager;
 pub mod persist;
 pub mod query;
 pub mod scanner;
 pub mod settings;
 pub mod store;
+pub mod sync;
+pub mod update;
 
 pub use manager::{global, GlobalIndex, GlobalIndexStatus};
 pub use query::{GlobalQuery, GlobalResult, GlobalSearchResponse};

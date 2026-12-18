@@ -30,6 +30,8 @@ pub mod flags {
     pub const DATALESS: u8 = 1;
     /// Directory deliberately not descended into (package / other device).
     pub const NOT_DESCENDED: u8 = 2;
+    /// Entry removed by an incremental update (tombstone until compaction).
+    pub const DELETED: u8 = 4;
 }
 
 /// One file-system object. ~40 bytes; no heap allocation of its own.
@@ -94,8 +96,17 @@ pub struct Segment {
     pub issue_count: u64,
     /// Entries skipped by exclusion rules or hidden-file policy.
     pub excluded_count: u64,
+    /// Tombstoned entries (see `flags::DELETED`).
+    pub deleted_count: u64,
+    /// Device id of the root (to stay on one volume during incremental scans).
+    pub root_dev: Option<u64>,
+    /// Unix time (s) of the last incremental change applied, 0 if none.
+    pub updated_at: u64,
     #[serde(skip)]
     ext_lookup: HashMap<String, u16>,
+    /// Lazily built (parent, name) -> id lookup; see `update.rs`.
+    #[serde(skip)]
+    pub(crate) child_index: Option<super::update::ChildIndex>,
 }
 
 impl Segment {
@@ -112,7 +123,11 @@ impl Segment {
             issues: Vec::new(),
             issue_count: 0,
             excluded_count: 0,
+            deleted_count: 0,
+            root_dev: None,
+            updated_at: 0,
             ext_lookup: HashMap::new(),
+            child_index: None,
         }
     }
 
@@ -126,8 +141,19 @@ impl Segment {
             .collect();
     }
 
+    /// Number of entry slots, including tombstones.
     pub fn len(&self) -> usize {
         self.entries.len()
+    }
+
+    /// Number of live (not deleted) entries.
+    pub fn live_len(&self) -> usize {
+        self.entries.len() - self.deleted_count as usize
+    }
+
+    #[inline]
+    pub fn is_deleted(&self, id: u32) -> bool {
+        self.entries[id as usize].flags & flags::DELETED != 0
     }
 
     pub fn is_empty(&self) -> bool {
@@ -178,6 +204,9 @@ impl Segment {
         let folded_off = self.folded.len() as u32;
         self.folded.push_str(folded);
 
+        if let Some(ci) = self.child_index.as_mut() {
+            ci.insert(parent, name, id);
+        }
         self.entries.push(Entry {
             parent,
             name_off,
@@ -250,10 +279,15 @@ impl Segment {
         out
     }
 
-    /// Find the id of `path` inside this segment, if indexed.
-    /// Linear in the number of entries per path component; used rarely
-    /// (scope resolution), not per result.
-    pub fn find_path(&self, path: &str) -> Option<u32> {
+    /// Find the id of a live entry by absolute path, if indexed.
+    /// Builds the (parent, name) lookup on first use.
+    pub fn find_path(&mut self, path: &str) -> Option<u32> {
+        self.resolve(path)
+    }
+
+    /// Like `find_path`, without building the lookup (linear per component).
+    /// Used by queries, which only hold a shared reference.
+    pub fn find_path_linear(&self, path: &str) -> Option<u32> {
         if self.entries.is_empty() {
             return None;
         }
@@ -269,7 +303,11 @@ impl Segment {
                 .iter()
                 .enumerate()
                 .skip(cur as usize + 1)
-                .find(|(i, e)| e.parent == cur && self.name(*i as u32) == comp)
+                .find(|(i, e)| {
+                    e.parent == cur
+                        && e.flags & flags::DELETED == 0
+                        && self.name(*i as u32) == comp
+                })
                 .map(|(i, _)| i as u32)?;
             cur = next;
         }
@@ -365,7 +403,8 @@ mod tests {
 
     #[test]
     fn finds_paths_and_rejects_sibling_prefixes() {
-        let s = sample();
+        let mut s = sample();
+        assert_eq!(s.find_path_linear("/r/Docs"), Some(1));
         assert_eq!(s.find_path("/r"), Some(0));
         assert_eq!(s.find_path("/r/Docs"), Some(1));
         assert_eq!(s.find_path("/r/Docs/Hợp đồng.PDF"), Some(2));
