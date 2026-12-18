@@ -6,6 +6,8 @@
  * sandboxing. This module is the single source of truth for that logic.
  */
 
+import { hardenPrototypeConstructors } from './prototype-hardening';
+
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 /**
@@ -280,31 +282,10 @@ export const createSandboxedEnvironment = (
   windowRef.current = sandboxedWindow;
 
   // ── Prototype hardening ───────────────────────────────────────────────
-  // Defense-in-depth: Block constructor chain escape ([].constructor.constructor('return this')())
-  // Freeze key prototype constructors so they cannot be used to reach Function
-  try {
-    const prototypesToHarden = [
-      Object.prototype,
-      Array.prototype,
-      String.prototype,
-      Number.prototype,
-      Boolean.prototype,
-      RegExp.prototype,
-    ];
-    for (const proto of prototypesToHarden) {
-      try {
-        Object.defineProperty(proto, 'constructor', {
-          value: proto.constructor,
-          writable: false,
-          configurable: false,
-        });
-      } catch {
-        // Already frozen or non-configurable — acceptable
-      }
-    }
-  } catch {
-    console.warn('[ExtensionHost] Could not harden prototype constructors');
-  }
+  // Defense-in-depth: stop extensions from replacing `constructor` on shared
+  // built-in prototypes. Uses accessors so host code that assigns
+  // `obj.constructor = X` keeps working (see prototype-hardening.ts).
+  hardenPrototypeConstructors();
 
   return {
     safeDocument: safeDocument as unknown as typeof document,

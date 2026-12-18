@@ -22,6 +22,7 @@ import {
 import { createExtensionApi } from './extension-api-factory';
 import { STORAGE_KEYS } from './storage-keys';
 import { createSandboxedEnvironment, BLOCKED_GLOBALS } from './extension-sandbox-env';
+import { hardenPrototypeConstructors } from './prototype-hardening';
 import { registerSidebarTab, registerBottomTab } from './extension-registration-helpers';
 import {
   cleanupExtensionRegistrations,
@@ -156,16 +157,9 @@ class ExtensionHost {
    * This is defense-in-depth only -- see the SECURITY TODO in loadExtensionScript.
    */
   private hardenGlobals() {
-    // Prevent Function constructor escape
-    try {
-      Object.defineProperty(Function.prototype, 'constructor', {
-        value: Function.prototype.constructor,
-        writable: false,
-        configurable: false,
-      });
-    } catch {
-      console.warn('[ExtensionHost] Could not freeze Function.prototype.constructor');
-    }
+    // Stop extensions from replacing Function.prototype.constructor (and the other
+    // built-in prototypes' constructors) without breaking `fn.constructor = X`.
+    hardenPrototypeConstructors();
 
     // Override setTimeout/setInterval globally to block string arguments (eval-like)
     const origSetTimeout = window.setTimeout.bind(window);
