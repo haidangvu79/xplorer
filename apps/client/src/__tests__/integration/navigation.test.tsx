@@ -5,6 +5,7 @@ import React from 'react';
 
 vi.mock('@/lib/constants', () => ({
   isWindows: true,
+  isMac: false,
   PATH_SEPARATOR: '\\',
   ROOT_PATH: 'C:\\',
 }));
@@ -82,6 +83,8 @@ vi.mock('@/lib/extension-host', () => ({
     getTabRenderer: vi.fn(() => null),
     getNavigationEntries: vi.fn(() => []),
     onChange: vi.fn(() => () => {}),
+    subscribe: vi.fn(() => () => {}),
+    getSnapshotVersion: vi.fn(() => 0),
     getSidebarTabs: vi.fn(() => []),
     getSidebarTabRenderer: vi.fn(() => null),
   },
@@ -171,12 +174,19 @@ describe('Navigation Integration', () => {
     });
 
     it('indexes the directory on navigation', () => {
+      vi.useFakeTimers();
       const deps = createNavigationDeps();
       const { result } = renderHook(() => useNavigation(deps));
 
       act(() => {
         result.current.navigateToPath('C:\\Users\\Test\\Projects');
       });
+      // Indexing is deferred by 1 s so the folder renders first.
+      expect(mockIndexDirectory).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      vi.useRealTimers();
 
       expect(mockIndexDirectory).toHaveBeenCalledWith('C:\\Users\\Test\\Projects');
     });

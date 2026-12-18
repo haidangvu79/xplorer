@@ -7,6 +7,7 @@ import { FileEntry, TauriAPI } from '@/lib/tauri-api';
 // Mock constants
 vi.mock('@/lib/constants', () => ({
   isWindows: true,
+  isMac: false,
   PATH_SEPARATOR: '\\',
   ROOT_PATH: 'C:\\',
 }));
@@ -42,6 +43,8 @@ vi.mock('@/lib/extension-host', () => ({
     getSidebarTabs: vi.fn(() => []),
     getSidebarTabRenderer: vi.fn(() => null),
     onChange: vi.fn(() => () => {}),
+    subscribe: vi.fn(() => () => {}),
+    getSnapshotVersion: vi.fn(() => 0),
   },
 }));
 
@@ -181,7 +184,8 @@ describe('LeftSidebar', () => {
       });
 
       fireEvent.click(screen.getByText('home'));
-      expect(mockProps.navigateToPath).toHaveBeenCalledWith('C:\\Users\\Test');
+      // Quick Access Home opens the Home view, not the user folder (upstream b6a99144).
+      expect(mockProps.navigateToPath).toHaveBeenCalledWith('xplorer://home');
     });
 
     it('navigates to Documents when Documents is clicked', async () => {

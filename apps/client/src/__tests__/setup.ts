@@ -27,7 +27,10 @@ vi.mock('lucide-react', () => {
   };
 
   return new Proxy({} as Record<string, unknown>, {
-    get: (_target, prop: string) => {
+    get: (_target, prop: string | symbol) => {
+      // Not a thenable: a `then` icon makes `await import(...)` of any module
+      // that (transitively) imports lucide-react wait forever.
+      if (typeof prop === 'symbol' || prop === 'then') return undefined;
       if (prop === '__esModule') return true;
       if (prop === 'default') return {};
       if (prop === 'createLucideIcon') {
@@ -35,6 +38,8 @@ vi.mock('lucide-react', () => {
       }
       return createMockIcon(prop);
     },
+    // vitest checks `name in module` before returning a mocked export.
+    has: (_target, prop: string | symbol) => typeof prop !== 'symbol' && prop !== 'then',
   });
 });
 
