@@ -27,8 +27,10 @@ const { mockShowConfirmationToast, mockShowInputToast } = vi.hoisted(() => ({
 
 vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: {
-    copy: mockCopy,
-    moveFile: mockMoveFile,
+    // paste goes through the progress-reporting variants
+    copyWithProgress: mockCopy,
+    moveWithProgress: mockMoveFile,
+    removeFile: vi.fn(() => Promise.resolve()),
     rename: mockRename,
     moveToTrash: mockMoveToTrash,
     fileExists: mockFileExists,
@@ -401,7 +403,7 @@ describe('File Operations Integration', () => {
 
       expect(toastFn).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Rename failed',
+          title: 'renameFailed',
           variant: 'destructive',
         }),
       );
