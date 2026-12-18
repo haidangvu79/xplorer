@@ -3,15 +3,20 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import '@testing-library/jest-dom';
 import React from 'react';
 
+// The real `toast` is a stable module-level function; a new fn per render would
+// recreate SmartSearch's debounced search and re-run it on every render.
+const { mockToast } = vi.hoisted(() => ({ mockToast: vi.fn() }));
 vi.mock('@/hooks/use-toast', () => ({
   useToast: () => ({
-    toast: vi.fn(),
+    toast: mockToast,
   }),
 }));
 
-vi.mock('@/lib/constants', () => ({
+vi.mock('@/lib/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/constants')>()),
   SEARCH_INDEX_REFRESH_MS: 60000,
   SEARCH_DEBOUNCE_MS: 0,
+  GLOBAL_SEARCH_DEBOUNCE_MS: 0,
   DROPDOWN_BLUR_DELAY_MS: 0,
 }));
 
@@ -72,7 +77,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 1 result/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
     });
 
@@ -189,7 +194,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText('Found 3 results')).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
     });
 
@@ -207,7 +212,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/No results found/)).toBeInTheDocument();
+        expect(screen.getAllByText('noResults')[0]).toBeInTheDocument();
       });
     });
 
@@ -225,7 +230,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 1 result/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
 
       const resultPath = screen.getByText('C:\\Projects\\found-file.ts');
@@ -251,7 +256,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 1 result/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
 
       const resultPath = screen.getByText('C:\\Projects\\config.json');
@@ -310,7 +315,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 5 results/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults showingFirst$/)).toBeInTheDocument();
       });
     });
   });
@@ -355,14 +360,14 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 1 result/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
 
       await act(async () => {
         fireEvent.keyDown(input, { key: 'Escape' });
       });
 
-      expect(screen.queryByText(/Found 1 result/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^foundResults/)).not.toBeInTheDocument();
     });
 
     it('navigates results with ArrowDown and ArrowUp keys', async () => {
@@ -379,7 +384,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText('Found 2 results')).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
 
       await act(async () => {
@@ -413,7 +418,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText('Found 2 results')).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
 
       await act(async () => {
@@ -501,7 +506,7 @@ describe('Search Integration', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 1 result/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
     });
   });

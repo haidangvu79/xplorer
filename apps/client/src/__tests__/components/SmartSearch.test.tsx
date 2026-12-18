@@ -7,16 +7,21 @@ import SmartSearch, { SmartSearchHandle } from '@/components/SmartSearch';
 // No lodash mock needed — SmartSearch uses a native debounce implementation
 
 // Mock use-toast hook
+// The real `toast` is a stable module-level function; a new fn per render would
+// recreate SmartSearch's debounced search and re-run it on every render.
+const { mockToast } = vi.hoisted(() => ({ mockToast: vi.fn() }));
 vi.mock('@/hooks/use-toast', () => ({
   useToast: () => ({
-    toast: vi.fn(),
+    toast: mockToast,
   }),
 }));
 
 // Mock constants
-vi.mock('@/lib/constants', () => ({
+vi.mock('@/lib/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/constants')>()),
   SEARCH_INDEX_REFRESH_MS: 60000,
   SEARCH_DEBOUNCE_MS: 0,
+  GLOBAL_SEARCH_DEBOUNCE_MS: 0,
   DROPDOWN_BLUR_DELAY_MS: 0,
 }));
 
@@ -157,7 +162,7 @@ describe('SmartSearch', () => {
       // The search should execute and show the no-results state
       // (since findFiles mock returns [])
       await waitFor(() => {
-        expect(screen.getByText(/No results found for "readme"/)).toBeInTheDocument();
+        expect(screen.getAllByText('noResults')[0]).toBeInTheDocument();
       });
     });
 
@@ -177,7 +182,7 @@ describe('SmartSearch', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText('Found 2 results')).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
     });
 
@@ -195,7 +200,7 @@ describe('SmartSearch', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/No results found/)).toBeInTheDocument();
+        expect(screen.getAllByText('noResults')[0]).toBeInTheDocument();
       });
     });
 
@@ -213,7 +218,7 @@ describe('SmartSearch', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 1 result/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
 
       // Click on the result
@@ -335,7 +340,7 @@ describe('SmartSearch', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Found 1 result/)).toBeInTheDocument();
+        expect(screen.getByText(/^foundResults/)).toBeInTheDocument();
       });
 
       await act(async () => {
@@ -343,7 +348,7 @@ describe('SmartSearch', () => {
       });
 
       // Results should be hidden
-      expect(screen.queryByText(/Found 1 result/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^foundResults/)).not.toBeInTheDocument();
     });
   });
 
