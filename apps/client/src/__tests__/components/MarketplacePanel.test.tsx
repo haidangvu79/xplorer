@@ -15,6 +15,11 @@ vi.mock('@/lib/tauri-api', () => ({
   },
 }));
 
+// No Rust proxy in tests: make marketplace_proxy fail so the panel falls back to fetch()
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(() => Promise.reject(new Error('marketplace_proxy unavailable'))),
+}));
+
 // Mock extensionHost
 vi.mock('@/lib/extension-host', () => ({
   extensionHost: {
@@ -160,7 +165,8 @@ describe('MarketplacePanel', () => {
     expect(screen.getByPlaceholderText('Search extensions...')).toBeInTheDocument();
   });
 
-  it('shows packs view by default with extension packs', async () => {
+  // The packs view is disabled in MarketplacePanel (TODO: re-enable when extension packs are ready)
+  it.skip('shows packs view by default with extension packs', async () => {
     await act(async () => {
       render(<MarketplacePanel />);
     });
@@ -170,14 +176,9 @@ describe('MarketplacePanel', () => {
     expect(screen.getByText('Developer Tools')).toBeInTheDocument();
   });
 
-  it('shows marketplace extensions when switched to extensions view', async () => {
+  it('shows marketplace extensions (the only view while packs are disabled)', async () => {
     await act(async () => {
       render(<MarketplacePanel />);
-    });
-
-    const extensionsTab = screen.getByText('All Extensions');
-    await act(async () => {
-      fireEvent.click(extensionsTab);
     });
 
     await waitFor(() => {
@@ -190,10 +191,6 @@ describe('MarketplacePanel', () => {
   it('filters extensions based on search term', async () => {
     await act(async () => {
       render(<MarketplacePanel />);
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
     });
 
     await waitFor(() => {
@@ -216,10 +213,6 @@ describe('MarketplacePanel', () => {
       render(<MarketplacePanel />);
     });
 
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
-    });
-
     await waitFor(() => {
       const installButtons = screen.getAllByText('Install');
       expect(installButtons.length).toBeGreaterThan(0);
@@ -235,12 +228,8 @@ describe('MarketplacePanel', () => {
       render(<MarketplacePanel />);
     });
 
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
-    });
-
     await waitFor(() => {
-      expect(screen.getByText('Uninstall')).toBeInTheDocument();
+      expect(screen.getByTitle('Uninstall')).toBeInTheDocument();
     });
   });
 
@@ -255,10 +244,6 @@ describe('MarketplacePanel', () => {
 
     await act(async () => {
       render(<MarketplacePanel />);
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
     });
 
     await waitFor(() => {
@@ -280,10 +265,6 @@ describe('MarketplacePanel', () => {
       render(<MarketplacePanel />);
     });
 
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
-    });
-
     await waitFor(() => {
       expect(screen.getByText(/Marketplace is currently unavailable/)).toBeInTheDocument();
     });
@@ -292,10 +273,6 @@ describe('MarketplacePanel', () => {
   it('refreshes extension list when refresh button is clicked', async () => {
     await act(async () => {
       render(<MarketplacePanel />);
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
     });
 
     await waitFor(() => {
@@ -331,10 +308,6 @@ describe('MarketplacePanel', () => {
       render(<MarketplacePanel />);
     });
 
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
-    });
-
     await waitFor(() => {
       expect(screen.getByText('Tokyo Night')).toBeInTheDocument();
       expect(
@@ -347,10 +320,6 @@ describe('MarketplacePanel', () => {
   it('shows no extensions message when search returns no results', async () => {
     await act(async () => {
       render(<MarketplacePanel />);
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
     });
 
     await waitFor(() => {
@@ -390,9 +359,6 @@ describe('MarketplacePanel', () => {
     });
 
     // Switch to extensions view to see loading state
-    await act(async () => {
-      fireEvent.click(screen.getByText('All Extensions'));
-    });
 
     expect(screen.getByText('Loading extensions...')).toBeInTheDocument();
   });
@@ -412,7 +378,8 @@ describe('MarketplacePanel', () => {
     expect(TauriAPI.openUrl).toHaveBeenCalledWith('https://xplorer.space/publish');
   });
 
-  describe('Extension Packs', () => {
+  // The packs view is disabled in MarketplacePanel (TODO: re-enable when extension packs are ready)
+  describe.skip('Extension Packs', () => {
     it('shows install pack buttons', async () => {
       await act(async () => {
         render(<MarketplacePanel />);
