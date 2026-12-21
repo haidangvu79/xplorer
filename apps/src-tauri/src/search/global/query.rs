@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Instant;
 
 use super::fold::{fold, is_word_start};
-use super::store::{flags, EntryKind, Segment, NO_PARENT};
+use super::store::{flags, EntryKind, RootState, Segment, NO_PARENT};
 
 /// Hard cap on `limit` to keep responses small.
 pub const MAX_LIMIT: usize = 1000;
@@ -69,6 +69,8 @@ pub struct GlobalResult {
     /// File content is in the cloud only (macOS placeholder); opening it downloads it.
     pub cloud_only: bool,
     pub root: String,
+    /// The disk holding this entry is not connected; the data is from the last scan.
+    pub offline: bool,
     pub score: u32,
 }
 
@@ -80,6 +82,9 @@ pub struct GlobalSearchResponse {
     pub total_matches: usize,
     pub elapsed_ms: f64,
     pub entries_searched: usize,
+    /// The index covers the whole scope (or, without a scope, has any data).
+    /// `false` means "not indexed", so no results does not mean no such file.
+    pub scope_indexed: bool,
 }
 
 /// Per-token match level in an entry's own name.
@@ -131,6 +136,49 @@ pub fn tokenize(text: &str) -> Vec<String> {
     toks
 }
 
+/// How a query scope relates to one segment.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scope {
+    /// No scope, or the whole segment lies inside it.
+    Whole,
+    /// Only this entry and everything below it.
+    Within(u32),
+    /// Nothing in this segment is in scope.
+    Outside,
+}
+
+fn resolve_scope(seg: &Segment, scope: Option<&str>) -> Scope {
+    let Some(scope) = scope.filter(|s| !s.is_empty()) else {
+        return Scope::Whole;
+    };
+    if super::store::strip_path_prefix(scope, &seg.root).is_some() {
+        // Inside this root; `None` means it is not indexed.
+        seg.resolve_shared(scope)
+            .map_or(Scope::Outside, Scope::Within)
+    } else if super::store::strip_path_prefix(&seg.root, scope).is_some() {
+        Scope::Whole
+    } else {
+        Scope::Outside
+    }
+}
+
+/// True when the segment knows everything below the scope folder.
+fn covers(seg: &Segment, scope: Scope, has_scope: bool) -> bool {
+    const PARTIAL: u8 = flags::NOT_DESCENDED | flags::UNREADABLE;
+    if seg.is_empty() || seg.state == RootState::Denied {
+        return false;
+    }
+    match scope {
+        Scope::Within(id) => {
+            let e = &seg.entries[id as usize];
+            e.kind == EntryKind::Dir && e.flags & PARTIAL == 0
+        }
+        // A scope above the root also holds folders that are not indexed.
+        Scope::Whole => !has_scope,
+        Scope::Outside => false,
+    }
+}
+
 /// Run a query across all segments.
 pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
     let start = Instant::now();
@@ -138,6 +186,13 @@ pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
     let tokens = tokenize(&q.text);
     let whole = fold(q.text.trim());
     let entries_searched = segments.iter().map(|s| s.live_len()).sum();
+    let scope = q.scope.as_deref().filter(|s| !s.is_empty());
+    // Resolved once per segment: without a child index it is a linear search.
+    let scopes: Vec<Scope> = segments.iter().map(|s| resolve_scope(s, scope)).collect();
+    let scope_indexed = segments
+        .iter()
+        .zip(&scopes)
+        .any(|(seg, sc)| covers(seg, *sc, scope.is_some()));
 
     if tokens.is_empty() && !q.has_filters() {
         return GlobalSearchResponse {
@@ -145,12 +200,13 @@ pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
             total_matches: 0,
             elapsed_ms: 0.0,
             entries_searched,
+            scope_indexed,
         };
     }
 
     let mut candidates: Vec<Candidate> = Vec::new();
     for (si, seg) in segments.iter().enumerate() {
-        search_segment(si, seg, q, &tokens, &whole, &mut candidates);
+        search_segment(si, seg, q, scopes[si], &tokens, &whole, &mut candidates);
     }
 
     let total_matches = candidates.len();
@@ -182,6 +238,7 @@ pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
                 modified: e.mtime,
                 cloud_only: e.flags & flags::DATALESS != 0,
                 root: seg.root.clone(),
+                offline: seg.state == RootState::Offline,
                 score: c.score,
             }
         })
@@ -192,6 +249,7 @@ pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
         total_matches,
         elapsed_ms: start.elapsed().as_secs_f64() * 1000.0,
         entries_searched,
+        scope_indexed,
     }
 }
 
@@ -199,6 +257,7 @@ fn search_segment(
     si: usize,
     seg: &Segment,
     q: &GlobalQuery,
+    scope: Scope,
     tokens: &[String],
     whole: &str,
     out: &mut Vec<Candidate>,
@@ -209,20 +268,10 @@ fn search_segment(
     }
 
     // -- Scope: restrict to a subtree (ids are only valid within this segment).
-    let scope_id = match &q.scope {
-        Some(scope) if !scope.is_empty() => {
-            if super::store::strip_path_prefix(scope, &seg.root).is_some() {
-                match seg.resolve_shared(scope) {
-                    Some(id) => Some(id),
-                    None => return, // scope inside this root but not indexed
-                }
-            } else if super::store::strip_path_prefix(&seg.root, scope).is_some() {
-                None // whole segment is inside the scope
-            } else {
-                return; // unrelated root
-            }
-        }
-        _ => None,
+    let scope_id = match scope {
+        Scope::Whole => None,
+        Scope::Within(id) => Some(id),
+        Scope::Outside => return,
     };
 
     // -- Extension filter -> ids for this segment (unknown extension = no match).
@@ -337,6 +386,11 @@ fn search_segment(
             Some(KindFilter::File) if e.kind == EntryKind::Dir => continue,
             Some(KindFilter::Dir) if e.kind != EntryKind::Dir => continue,
             _ => {}
+        }
+        // Only files have a size; folders are stored with 0 and would all
+        // pass a "smaller than" filter.
+        if (q.size_min.is_some() || q.size_max.is_some()) && e.kind != EntryKind::File {
+            continue;
         }
         if q.size_min.is_some_and(|m| e.size < m) || q.size_max.is_some_and(|m| e.size > m) {
             continue;
@@ -536,6 +590,62 @@ mod tests {
             },
         );
         assert!(r.results.is_empty());
+    }
+
+    #[test]
+    fn size_filters_match_files_only() {
+        let mut s = seg();
+        s.push(0, "shortcut", EntryKind::Symlink, 0, 0, 0);
+        let files = s.entries.iter().filter(|e| e.kind == EntryKind::File);
+        let files = files.count();
+        for (size_min, size_max) in [(None, Some(u64::MAX)), (Some(0), None)] {
+            let query = GlobalQuery {
+                size_min,
+                size_max,
+                ..Default::default()
+            };
+            let r = search(&[&s], &query);
+            assert_eq!(r.total_matches, files);
+            assert!(r.results.iter().all(|r| !r.is_dir && !r.is_symlink));
+        }
+    }
+
+    #[test]
+    fn scope_indexed_tells_missing_from_not_indexed() {
+        let scoped = |s: &Segment, scope: &str| {
+            let query = GlobalQuery {
+                text: "no such name".into(),
+                scope: Some(scope.into()),
+                ..Default::default()
+            };
+            search(&[s], &query).scope_indexed
+        };
+        let mut s = seg();
+        assert!(scoped(&s, "/home/u"));
+        assert!(scoped(&s, "/home/u/Pictures"));
+        assert!(!scoped(&s, "/home/u/not-indexed"));
+        assert!(!scoped(&s, "/elsewhere"));
+        assert!(!scoped(&s, "/home/u/Documents/reportable.txt")); // a file
+        assert!(!scoped(&Segment::new("/home/u"), "/home/u")); // never scanned
+                                                               // The index knows only a part of a folder above the root.
+        assert!(!scoped(&s, "/home"));
+        // Packages and other volumes are listed but not descended into.
+        let id = s.resolve_shared("/home/u/Pictures").unwrap();
+        s.entries[id as usize].flags |= flags::NOT_DESCENDED;
+        assert!(!scoped(&s, "/home/u/Pictures"));
+
+        assert!(search(&[&s], &q("zzz")).scope_indexed);
+        assert!(!search(&[], &q("zzz")).scope_indexed);
+        s.state = RootState::Denied;
+        assert!(!scoped(&s, "/home/u"));
+    }
+
+    #[test]
+    fn results_of_a_disconnected_disk_are_marked() {
+        let mut s = seg();
+        assert!(!search(&[&s], &q("invoice")).results[0].offline);
+        s.state = RootState::Offline;
+        assert!(search(&[&s], &q("invoice")).results[0].offline);
     }
 
     #[test]

@@ -32,6 +32,9 @@ pub mod flags {
     pub const NOT_DESCENDED: u8 = 2;
     /// Entry removed by an incremental update (tombstone until compaction).
     pub const DELETED: u8 = 4;
+    /// Directory that could not be listed (e.g. macOS privacy protection), so
+    /// its contents are unknown. Cleared by the next full scan.
+    pub const UNREADABLE: u8 = 8;
 }
 
 /// One file-system object. ~40 bytes; no heap allocation of its own.
@@ -102,6 +105,9 @@ pub struct Segment {
     pub root_dev: Option<u64>,
     /// Unix time (s) of the last incremental change applied, 0 if none.
     pub updated_at: u64,
+    /// UUID of the volume the root was scanned on. `None`: unknown (the file
+    /// system has none, or the index was written before this was recorded).
+    pub volume_uuid: Option<String>,
     #[serde(skip)]
     ext_lookup: HashMap<String, u16>,
     /// Lazily built (parent, name) -> id lookup; see `update.rs`.
@@ -126,6 +132,7 @@ impl Segment {
             deleted_count: 0,
             root_dev: None,
             updated_at: 0,
+            volume_uuid: None,
             ext_lookup: HashMap::new(),
             child_index: None,
         }

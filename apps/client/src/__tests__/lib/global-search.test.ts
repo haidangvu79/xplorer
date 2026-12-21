@@ -28,6 +28,7 @@ const hit = {
   size: 1234,
   modified: 1_700_000_000,
   cloudOnly: false,
+  offline: false,
   root: '/Users/u',
   score: 42,
 };
@@ -81,6 +82,7 @@ describe('global-search', () => {
       totalMatches: 1,
       elapsedMs: 1,
       entriesSearched: 10,
+      scopeIndexed: true,
     });
     const r = await runGlobalSearch({ text: 'hop', extensions: [], limit: 10 });
     expect(r).toHaveLength(1);
@@ -93,6 +95,7 @@ describe('global-search', () => {
       totalMatches: 0,
       elapsedMs: 0,
       entriesSearched: 0,
+      scopeIndexed: false,
     });
     expect(await runGlobalSearch({ text: 'x', extensions: [], limit: 10 })).toBeNull();
   });

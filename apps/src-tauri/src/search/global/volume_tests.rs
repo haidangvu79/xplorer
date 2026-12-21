@@ -1,0 +1,267 @@
+// Removable-volume tests on real (small) disk images. They need `hdiutil`
+// (no admin rights) and take a few seconds, so they only run on request:
+//   cargo test --lib volume_tests -- --ignored --test-threads=1
+
+use super::live::ChangeBatch;
+use super::manager::GlobalIndex;
+use super::query::GlobalQuery;
+use super::settings::GlobalIndexSettings;
+use super::store::RootState;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::Arc;
+use std::time::Duration;
+
+fn hdiutil(args: &[&str]) -> bool {
+    Command::new("hdiutil")
+        .args(args)
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+/// A disk image that is detached again when the test ends.
+struct Disk {
+    image: PathBuf,
+    mounted_at: Option<PathBuf>,
+}
+
+impl Disk {
+    fn new(dir: &Path, file: &str) -> Self {
+        Self::with_fs(dir, file, "APFS")
+    }
+    fn with_fs(dir: &Path, file: &str, fs_name: &str) -> Self {
+        let image = dir.join(file);
+        let img = image.to_string_lossy().to_string();
+        assert!(
+            hdiutil(&[
+                "create", "-quiet", "-size", "20m", "-fs", fs_name, "-volname", "SFTEST", &img
+            ]),
+            "hdiutil create failed"
+        );
+        Disk {
+            image,
+            mounted_at: None,
+        }
+    }
+    fn attach(&mut self, at: &Path) {
+        fs::create_dir_all(at).unwrap();
+        let (img, mnt) = (self.image.to_string_lossy(), at.to_string_lossy());
+        assert!(
+            hdiutil(&["attach", "-quiet", "-nobrowse", "-mountpoint", &mnt, &img]),
+            "hdiutil attach failed"
+        );
+        self.mounted_at = Some(at.to_path_buf());
+    }
+    fn detach(&mut self) {
+        if let Some(at) = self.mounted_at.take() {
+            let at = at.to_string_lossy();
+            assert!(
+                hdiutil(&["detach", "-quiet", &at]) || hdiutil(&["detach", "-force", &at]),
+                "hdiutil detach failed"
+            );
+        }
+    }
+}
+
+impl Drop for Disk {
+    fn drop(&mut self) {
+        if let Some(at) = self.mounted_at.take() {
+            hdiutil(&["detach", "-force", &at.to_string_lossy()]);
+        }
+    }
+}
+
+fn write(p: &Path) {
+    fs::create_dir_all(p.parent().unwrap()).unwrap();
+    fs::write(p, b"x").unwrap();
+}
+
+/// One indexed disk with `Docs/kept.txt` on it.
+struct Setup {
+    // Declared before the folders, so it is detached before they are removed.
+    disk: Disk,
+    tmp: tempfile::TempDir,
+    mnt: PathBuf,
+    idx: Arc<GlobalIndex>,
+}
+
+fn new_index(root: &Path, tmp: &Path) -> Arc<GlobalIndex> {
+    let s = GlobalIndexSettings {
+        roots: vec![root.to_string_lossy().to_string()],
+        ..Default::default()
+    };
+    Arc::new(GlobalIndex::new(s, tmp.join("idx.bin"), false))
+}
+
+impl Setup {
+    fn new() -> Self {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        let mnt = base.join("usb");
+        let mut disk = Disk::new(&base, "a.dmg");
+        disk.attach(&mnt);
+        write(&mnt.join("Docs/kept.txt"));
+        let idx = new_index(&mnt, &base);
+        idx.run_scan(None);
+        let s = Setup {
+            disk,
+            tmp,
+            mnt,
+            idx,
+        };
+        assert_eq!(hits(&s.idx, "kept"), 1);
+        s
+    }
+    fn base(&self) -> PathBuf {
+        fs::canonicalize(self.tmp.path()).unwrap()
+    }
+}
+
+fn hits(idx: &GlobalIndex, text: &str) -> usize {
+    idx.search(&GlobalQuery {
+        text: text.into(),
+        ..Default::default()
+    })
+    .total_matches
+}
+
+fn batch(idx: &Arc<GlobalIndex>, paths: &[PathBuf]) {
+    idx.apply_batch(ChangeBatch {
+        paths: paths.iter().cloned().collect(),
+        ..Default::default()
+    });
+}
+
+#[test]
+#[ignore]
+fn uuid_identifies_a_disk_across_remounts() {
+    use super::volume::volume_uuid;
+    let tmp = tempfile::tempdir().unwrap();
+    let base = fs::canonicalize(tmp.path()).unwrap();
+    let mnt = base.join("usb");
+    let mut seen = vec![volume_uuid(&base).unwrap()];
+    for (i, fs_name) in ["APFS", "ExFAT", "MS-DOS FAT16"].iter().enumerate() {
+        let mut disk = Disk::with_fs(&base, &format!("{i}.dmg"), fs_name);
+        disk.attach(&mnt);
+        let id = volume_uuid(&mnt).expect(fs_name);
+        assert!(!seen.contains(&id), "{fs_name}: not unique");
+        disk.detach();
+        disk.attach(&mnt);
+        assert_eq!(volume_uuid(&mnt).as_ref(), Some(&id), "{fs_name}");
+        disk.detach();
+        seen.push(id);
+    }
+}
+
+/// Not a check: prints what the OS watcher reports when a disk goes away.
+#[test]
+#[ignore]
+fn probe_events_on_unmount() {
+    use notify::{RecursiveMode, Watcher};
+    let mut s = Setup::new();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut w = notify::recommended_watcher(tx).unwrap();
+    w.watch(&s.mnt, RecursiveMode::Recursive).unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    s.disk.detach();
+    println!("-- detached");
+    while let Ok(ev) = rx.recv_timeout(Duration::from_secs(3)) {
+        println!("{ev:?}");
+    }
+}
+
+// R1: events for paths on a disk that was just removed.
+#[test]
+#[ignore]
+fn r1_unplugged_disk_keeps_its_entries() {
+    let mut s = Setup::new();
+    s.disk.detach();
+    batch(&s.idx, &[s.mnt.join("Docs"), s.mnt.join("Docs/kept.txt")]);
+    assert_eq!(hits(&s.idx, "kept"), 1);
+    assert_eq!(s.idx.status().roots[0].state, RootState::Offline);
+}
+
+// R1/R3: the mount folder is still there, but empty.
+#[test]
+#[ignore]
+fn r3_empty_mount_folder_does_not_wipe_the_index() {
+    let mut s = Setup::new();
+    s.disk.detach();
+    // Give the leftover folder another mtime than the disk's root had.
+    std::thread::sleep(Duration::from_millis(1100));
+    fs::create_dir_all(s.mnt.join("tmp")).unwrap();
+    fs::remove_dir(s.mnt.join("tmp")).unwrap();
+    s.idx.reconcile_all();
+    assert_eq!(hits(&s.idx, "kept"), 1, "after reconcile");
+    s.idx.run_scan(None);
+    assert_eq!(hits(&s.idx, "kept"), 1, "after scan");
+}
+
+// R3: another disk mounted at the same path.
+#[test]
+#[ignore]
+fn r3_other_disk_at_the_same_path_does_not_replace_the_index() {
+    let mut s = Setup::new();
+    s.disk.detach();
+    std::thread::sleep(Duration::from_millis(1100)); // mtimes are in seconds
+    let mut other = Disk::new(&s.base(), "b.dmg");
+    other.attach(&s.mnt);
+    write(&s.mnt.join("Else/stranger.txt"));
+    s.idx.reconcile_all();
+    assert_eq!(hits(&s.idx, "kept"), 1, "after reconcile");
+    assert_eq!(hits(&s.idx, "stranger"), 0, "after reconcile");
+    s.idx.run_scan(None);
+    assert_eq!(hits(&s.idx, "kept"), 1, "after scan");
+    assert_eq!(hits(&s.idx, "stranger"), 0, "after scan");
+}
+
+// R2: the same disk comes back with another device number.
+#[test]
+#[ignore]
+fn r2_new_folder_is_scanned_after_replugging() {
+    use std::os::unix::fs::MetadataExt;
+    let mut s = Setup::new();
+    let before = fs::metadata(&s.mnt).unwrap().dev();
+    s.disk.detach();
+    // Take the freed device numbers so that the disk gets new ones.
+    let mut filler = Disk::new(&s.base(), "b.dmg");
+    filler.attach(&s.base().join("filler"));
+    s.disk.attach(&s.mnt);
+    let after = fs::metadata(&s.mnt).unwrap().dev();
+    assert_ne!(before, after, "test needs a changed device number");
+    write(&s.mnt.join("New/fresh.txt"));
+    s.idx.reconcile_all();
+    assert_eq!(hits(&s.idx, "fresh"), 1);
+}
+
+// R4: the app starts while the disk is unplugged.
+#[test]
+#[ignore]
+fn r4_missing_disk_is_offline_at_startup() {
+    let mut s = Setup::new();
+    s.idx.save();
+    s.disk.detach();
+    let again = new_index(&s.mnt, &s.base());
+    again.load_from_disk();
+    again.reconcile_all();
+    assert_eq!(hits(&again, "kept"), 1);
+    assert_eq!(again.status().roots[0].state, RootState::Offline);
+}
+
+// R4: same, with a configured path that goes through a symlink.
+#[test]
+#[ignore]
+fn r4_symlinked_root_survives_startup_without_the_disk() {
+    let mut s = Setup::new();
+    let link = s.base().join("link");
+    std::os::unix::fs::symlink(&s.mnt, &link).unwrap();
+    let idx = new_index(&link, &s.base());
+    idx.run_scan(None);
+    assert_eq!(hits(&idx, "kept"), 1);
+    s.disk.detach();
+    let _ = fs::remove_dir(&s.mnt); // macOS removes folders under /Volumes
+    let again = new_index(&link, &s.base());
+    again.load_from_disk();
+    assert_eq!(hits(&again, "kept"), 1);
+}

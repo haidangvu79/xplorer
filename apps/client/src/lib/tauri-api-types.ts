@@ -1285,6 +1285,8 @@ export interface GlobalResult {
   /** macOS cloud placeholder: content not on disk, opening downloads it */
   cloudOnly: boolean;
   root: string;
+  /** The disk holding this entry is not connected (data from the last scan) */
+  offline: boolean;
   score: number;
 }
 
@@ -1293,6 +1295,11 @@ export interface GlobalSearchResponse {
   totalMatches: number;
   elapsedMs: number;
   entriesSearched: number;
+  /**
+   * The index covers the whole scope (or, without a scope, has any data).
+   * `false` means "not indexed": no results does not mean there is no such file.
+   */
+  scopeIndexed: boolean;
 }
 
 export type GlobalRootState = 'pending' | 'ready' | 'partial' | 'offline' | 'denied';
