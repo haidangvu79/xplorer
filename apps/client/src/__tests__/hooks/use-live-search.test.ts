@@ -499,6 +499,7 @@ describe('useLiveSearch', () => {
       size: 42,
       modified: 1_700_000_000,
       cloudOnly: false,
+      offline: false,
       root: '/Users/u',
       score: 100,
     });
@@ -507,6 +508,7 @@ describe('useLiveSearch', () => {
       totalMatches: results.length,
       elapsedMs: 1,
       entriesSearched: 200_000,
+      scopeIndexed: true,
     });
     const search = async (basePath: string, text: string) => {
       const view = renderHook(() => useLiveSearch(basePath));

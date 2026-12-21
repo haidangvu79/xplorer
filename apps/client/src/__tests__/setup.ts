@@ -77,7 +77,13 @@ vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: {
     // SmartFile global index (empty index by default)
     globalSearch: vi.fn(() =>
-      Promise.resolve({ results: [], totalMatches: 0, elapsedMs: 0, entriesSearched: 0 }),
+      Promise.resolve({
+        results: [],
+        totalMatches: 0,
+        elapsedMs: 0,
+        entriesSearched: 0,
+        scopeIndexed: false,
+      }),
     ),
     getGlobalIndexStatus: vi.fn(() =>
       Promise.resolve({ enabled: true, totalEntries: 0, roots: [], scanning: false }),
