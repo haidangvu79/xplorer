@@ -1,36 +1,35 @@
 import React from 'react';
 import { formatFileSize, getFileIcon } from '@/lib/utils';
+import { findFoldedRanges } from '@/lib/text-fold';
 import type { FileEntry, SearchResult } from '@/lib/tauri-api';
 import type { LiveSearchResult } from '@/hooks/use-live-search';
 
 // ── Highlight helper ─────────────────────────────────────────────────────────
 
 export const highlightMatch = (text: string, query: string): React.ReactNode => {
-  if (!query.trim()) return text;
+  const ranges = findFoldedRanges(text, query);
+  if (ranges.length === 0) return text;
 
-  const parts = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return text;
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
 
-  // Build a regex that matches any of the query parts
-  const escaped = parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
-
-  const segments = text.split(regex);
-  if (segments.length <= 1) return text;
-
-  return segments.map((seg, i) => {
-    const isMatch = parts.some((p) => seg.toLowerCase() === p);
-    if (isMatch) {
-      return (
-        // eslint-disable-next-line react/no-array-index-key
-        <span key={i} style={{ fontWeight: 700, color: 'var(--xp-blue)' }}>
-          {seg}
-        </span>
-      );
+  for (const [start, end] of ranges) {
+    if (start > cursor) {
+      nodes.push(<span key={cursor}>{text.slice(cursor, start)}</span>);
     }
-    // eslint-disable-next-line react/no-array-index-key
-    return <span key={i}>{seg}</span>;
-  });
+    nodes.push(
+      <span key={start} style={{ fontWeight: 700, color: 'var(--xp-blue)' }}>
+        {text.slice(start, end)}
+      </span>,
+    );
+    cursor = end;
+  }
+
+  if (cursor < text.length) {
+    nodes.push(<span key={cursor}>{text.slice(cursor)}</span>);
+  }
+
+  return nodes;
 };
 
 // ── Result row component (local mode) ────────────────────────────────────────
