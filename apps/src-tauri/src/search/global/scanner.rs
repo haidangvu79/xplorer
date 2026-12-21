@@ -134,6 +134,7 @@ pub fn scan_root(root: &str, opts: &ScanOptions, ctl: &ScanControl) -> ScanOutco
 
     let mut seg = Segment::new(root);
     seg.root_dev = root_dev;
+    seg.volume_uuid = super::volume::volume_uuid(&root_path);
     let root_id = seg.push(
         NO_PARENT,
         root,

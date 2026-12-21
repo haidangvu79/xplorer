@@ -247,6 +247,7 @@ impl Segment {
         out.excluded_count = self.excluded_count;
         out.root_dev = self.root_dev;
         out.updated_at = self.updated_at;
+        out.volume_uuid = self.volume_uuid.clone();
         let mut remap = vec![NO_PARENT; self.entries.len()];
         for (i, e) in self.entries.iter().enumerate() {
             if e.flags & flags::DELETED != 0 {

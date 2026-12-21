@@ -28,11 +28,14 @@ struct Disk {
 
 impl Disk {
     fn new(dir: &Path, file: &str) -> Self {
+        Self::with_fs(dir, file, "APFS")
+    }
+    fn with_fs(dir: &Path, file: &str, fs_name: &str) -> Self {
         let image = dir.join(file);
         let img = image.to_string_lossy().to_string();
         assert!(
             hdiutil(&[
-                "create", "-quiet", "-size", "20m", "-fs", "APFS", "-volname", "SFTEST", &img
+                "create", "-quiet", "-size", "20m", "-fs", fs_name, "-volname", "SFTEST", &img
             ]),
             "hdiutil create failed"
         );
@@ -128,6 +131,27 @@ fn batch(idx: &Arc<GlobalIndex>, paths: &[PathBuf]) {
         paths: paths.iter().cloned().collect(),
         ..Default::default()
     });
+}
+
+#[test]
+#[ignore]
+fn uuid_identifies_a_disk_across_remounts() {
+    use super::volume::volume_uuid;
+    let tmp = tempfile::tempdir().unwrap();
+    let base = fs::canonicalize(tmp.path()).unwrap();
+    let mnt = base.join("usb");
+    let mut seen = vec![volume_uuid(&base).unwrap()];
+    for (i, fs_name) in ["APFS", "ExFAT", "MS-DOS FAT16"].iter().enumerate() {
+        let mut disk = Disk::with_fs(&base, &format!("{i}.dmg"), fs_name);
+        disk.attach(&mnt);
+        let id = volume_uuid(&mnt).expect(fs_name);
+        assert!(!seen.contains(&id), "{fs_name}: not unique");
+        disk.detach();
+        disk.attach(&mnt);
+        assert_eq!(volume_uuid(&mnt).as_ref(), Some(&id), "{fs_name}");
+        disk.detach();
+        seen.push(id);
+    }
 }
 
 /// Not a check: prints what the OS watcher reports when a disk goes away.

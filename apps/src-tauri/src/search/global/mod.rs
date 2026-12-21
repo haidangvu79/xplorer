@@ -10,6 +10,7 @@
 //   store     — compact per-root segments (parent-pointer tree)
 //   query     — parallel scan of folded names, exact metadata filters
 //   persist   — atomic on-disk snapshot
+//   volume    — identity of the volume a root lives on
 //   manager   — singleton: scan thread, status, publish/save
 //   commands  — Tauri commands
 
@@ -24,6 +25,7 @@ pub mod settings;
 pub mod store;
 pub mod sync;
 pub mod update;
+pub mod volume;
 
 pub use manager::{global, GlobalIndex, GlobalIndexStatus};
 pub use query::{GlobalQuery, GlobalResult, GlobalSearchResponse};

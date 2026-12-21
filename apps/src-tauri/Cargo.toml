@@ -82,6 +82,10 @@ tempfile = "3.0"
 name = "xplorer"
 path = "src/main.rs"
 
+# Volume identity and mount list for the SmartFile index (already in the tree).
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
 
