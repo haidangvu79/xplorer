@@ -2170,6 +2170,14 @@
       "noMatchingFiles": "フィルター条件に一致するファイルはありません",
       "unavailableTitle": "フィルターを使用するにはこのフォルダのインデックスが必要です",
       "unavailableHint": "拡張子・サイズ・日付で絞り込むには、「設定 > インデックス」でこのフォルダを追加してください。"
+    },
+    "results": {
+      "offline": "オフライン",
+      "offlineToastTitle": "ディスクが接続されていません",
+      "offlineToastDescription": "この項目を開くか表示するには、ドライブを再接続してください。",
+      "revealFailedTitle": "フォルダで表示できませんでした",
+      "revealFailedDescription": "ファイルマネージャーで表示できませんでした: {{error}}",
+      "revealFailedFallback": "この項目をファイルマネージャーで表示できませんでした。"
     }
   },
   "agentManager": {

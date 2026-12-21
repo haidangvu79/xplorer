@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { formatFileSize, getFileIcon } from '@/lib/utils';
 import { findFoldedRanges } from '@/lib/text-fold';
+import { toast } from '@/hooks/use-toast';
 import type { FileEntry, SearchResult } from '@/lib/tauri-api';
 import type { LiveSearchResult } from '@/hooks/use-live-search';
 
@@ -37,18 +39,39 @@ export const highlightMatch = (text: string, query: string): React.ReactNode => 
 interface ResultRowProps {
   item: LiveSearchResult;
   query: string;
+  id?: string;
+  isActive?: boolean;
+  onActivate?: () => void;
   onNavigate: (parentDir: string, file: FileEntry) => void;
   onDoubleClick: (file: FileEntry) => void;
 }
 
 export const ResultRow = React.memo(
-  ({ item, query, onNavigate, onDoubleClick }: ResultRowProps) => {
+  ({
+    item,
+    query,
+    id,
+    isActive = false,
+    onActivate,
+    onNavigate,
+    onDoubleClick,
+  }: ResultRowProps) => {
+    const { t } = useTranslation();
     const { file } = item;
+    const isOffline = Boolean(item.offline);
+
+    const notifyOffline = () => {
+      toast({
+        title: t('search.results.offlineToastTitle'),
+        description: t('search.results.offlineToastDescription'),
+      });
+    };
 
     return (
       <div
+        id={id}
         role="option"
-        tabIndex={0}
+        aria-selected={isActive}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -59,15 +82,28 @@ export const ResultRow = React.memo(
           gap: '6px',
           borderRadius: '4px',
           transition: 'background 0.1s',
+          opacity: isOffline ? 0.55 : 1,
+          background: isActive ? 'rgba(var(--xp-blue-rgb, 99, 102, 241), 0.16)' : undefined,
+          boxShadow: isActive ? 'inset 2px 0 0 var(--xp-blue)' : undefined,
         }}
-        className="hover:bg-xp-surface-light text-xp-text"
-        onClick={() => onNavigate(item.parentDir, file)}
-        onDoubleClick={() => onDoubleClick(file)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            onNavigate(item.parentDir, file);
+        className={isActive ? 'text-xp-text' : 'hover:bg-xp-surface-light text-xp-text'}
+        onMouseDown={(e) => {
+          e.preventDefault();
+        }}
+        onClick={() => {
+          onActivate?.();
+          if (isOffline) {
+            notifyOffline();
+            return;
           }
+          onNavigate(item.parentDir, file);
+        }}
+        onDoubleClick={() => {
+          if (isOffline) {
+            notifyOffline();
+            return;
+          }
+          onDoubleClick(file);
         }}
         title={file.path}
       >
@@ -85,6 +121,22 @@ export const ResultRow = React.memo(
         >
           {highlightMatch(file.name, query)}
         </span>
+        {isOffline && (
+          <span
+            style={{
+              flexShrink: 0,
+              fontSize: '10px',
+              lineHeight: '14px',
+              padding: '0 5px',
+              borderRadius: '4px',
+              border: '1px solid var(--xp-border)',
+              background: 'var(--xp-surface)',
+              color: 'var(--xp-text-muted)',
+            }}
+          >
+            {t('search.results.offline')}
+          </span>
+        )}
         {!file.is_dir && (
           <span
             style={{

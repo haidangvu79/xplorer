@@ -1,14 +1,21 @@
-import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { useLiveSearch, type LiveSearchResult } from '@/hooks/use-live-search';
+import {
+  flattenGroupedResults,
+  isImeComposing,
+  pinIndexInRange,
+  useSearchKeyboard,
+} from '@/hooks/use-search-keyboard';
+import { toast } from '@/hooks/use-toast';
 import {
   DEFAULT_METADATA_FILTERS,
   isAbsolutePath,
   type SearchMetadataFilters,
   type SearchScope,
 } from '@/lib/search-filters';
-import type { FileEntry, SearchResult } from '@/lib/tauri-api';
+import { TauriAPI, type FileEntry, type SearchResult } from '@/lib/tauri-api';
 import { useAiSearch } from '@/hooks/use-search-results';
 import { ResultRow, AIResultRow, GroupHeader, Spinner } from './search-results/SearchResultItem';
 import { SearchModeToggle, SearchInput, type SearchMode } from './search-results/SearchInputBar';
@@ -41,6 +48,12 @@ export interface SearchResultsPanelHandle {
 const NOOP = () => {};
 const NOOP_SET_FILTERS = (_next: SearchMetadataFilters) => {};
 const NOOP_SET_SCOPE = (_next: SearchScope) => {};
+
+const getErrorMessage = (err: unknown): string => {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  return '';
+};
 
 // ── Main component ───────────────────────────────────────────────────────────
 
@@ -94,6 +107,15 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
 
     const inputRef = useRef<HTMLInputElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const scrollToIndexRef = useRef<((index: number) => void) | null>(null);
+
+    const rawId = useId();
+    const panelId = useMemo(() => rawId.replace(/[^a-zA-Z0-9_-]/g, ''), [rawId]);
+    const listboxId = `search-results-listbox-${panelId}`;
+    const getOptionId = useCallback(
+      (index: number) => `search-result-option-${panelId}-${index}`,
+      [panelId],
+    );
 
     // Expose focus method via ref
     React.useImperativeHandle(ref, () => ({
@@ -108,38 +130,20 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
     const isSearching = searchMode === 'local' ? isLocalSearching : isAiSearching;
 
     // Build a flat list of renderable items for virtualization (local mode):
-    type FlatItem =
-      | { type: 'group-header'; parentDir: string }
-      | { type: 'result'; item: LiveSearchResult };
-
-    const flatItems: FlatItem[] = useMemo(() => {
-      const items: FlatItem[] = [];
-      for (const group of groupedResults) {
-        items.push({ type: 'group-header', parentDir: group.parentDir });
-        for (const item of group.items) {
-          items.push({ type: 'result', item });
-        }
-      }
-      return items;
-    }, [groupedResults]);
-
-    // Virtualizer (local mode only)
-    const virtualizer = useVirtualizer({
-      count: searchMode === 'local' ? flatItems.length + (hasMore ? 1 : 0) : 0,
-      getScrollElement: () => scrollContainerRef.current,
-      estimateSize: (index: number) => {
-        if (index >= flatItems.length) return 32;
-        const item = flatItems[index];
-        return item.type === 'group-header' ? 28 : 26;
-      },
-      overscan: 10,
-    });
+    const flatItems = useMemo(() => flattenGroupedResults(groupedResults), [groupedResults]);
 
     // Focus input on mount
     useEffect(() => {
       const timer = setTimeout(() => inputRef.current?.focus(), 50);
       return () => clearTimeout(timer);
     }, []);
+
+    const showOfflineToast = useCallback(() => {
+      toast({
+        title: t('search.results.offlineToastTitle'),
+        description: t('search.results.offlineToastDescription'),
+      });
+    }, [t]);
 
     // Handle navigating to a file's parent and selecting it (local mode)
     const handleNavigateToResult = useCallback(
@@ -150,15 +154,98 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
       [navigateToPath, onFileSelect],
     );
 
-    // Handle double-click to open file
     const handleDoubleClickResult = useCallback(
       (file: FileEntry) => {
-        if (onFileOpen) {
-          onFileOpen(file);
-        }
+        if (onFileOpen) onFileOpen(file);
       },
       [onFileOpen],
     );
+
+    const handleNavigateItem = useCallback(
+      (item: LiveSearchResult) => {
+        if (item.offline) {
+          showOfflineToast();
+          return;
+        }
+        handleNavigateToResult(item.parentDir, item.file);
+      },
+      [handleNavigateToResult, showOfflineToast],
+    );
+
+    const handleOpenItem = useCallback(
+      (item: LiveSearchResult) => {
+        if (item.offline) {
+          showOfflineToast();
+          return;
+        }
+        handleDoubleClickResult(item.file);
+      },
+      [handleDoubleClickResult, showOfflineToast],
+    );
+
+    // Handle Shift+Cmd/Ctrl+Enter to reveal item in OS file manager
+    const handleRevealItem = useCallback(
+      (item: LiveSearchResult) => {
+        if (item.offline) {
+          showOfflineToast();
+          return;
+        }
+        TauriAPI.showInFolder(item.file.path).catch((err: unknown) => {
+          const error = getErrorMessage(err);
+          toast({
+            variant: 'destructive',
+            title: t('search.results.revealFailedTitle'),
+            description: error
+              ? t('search.results.revealFailedDescription', { error })
+              : t('search.results.revealFailedFallback'),
+          });
+        });
+      },
+      [showOfflineToast, t],
+    );
+
+    const scrollToIndex = useCallback((index: number) => {
+      scrollToIndexRef.current?.(index);
+    }, []);
+
+    const keyboardResetKey = `${searchMode}\0${basePath}\0${localQuery}\0${activeFilter}\0${filters.extensions}\0${filters.sizePreset}\0${filters.datePreset}\0${scope}`;
+
+    const {
+      activeIndex,
+      setActiveIndex,
+      clearActiveIndex,
+      handleKeyDown: handleLocalKeyDown,
+    } = useSearchKeyboard({
+      flatItems,
+      resetKey: keyboardResetKey,
+      scrollToIndex,
+      onNavigate: handleNavigateItem,
+      onOpen: handleOpenItem,
+      onReveal: handleRevealItem,
+    });
+
+    const rangeExtractor = useCallback(
+      (range: Range) => pinIndexInRange(range, activeIndex),
+      [activeIndex],
+    );
+
+    // Virtualizer (local mode only)
+    const virtualizer = useVirtualizer({
+      count: searchMode === 'local' ? flatItems.length + (hasMore ? 1 : 0) : 0,
+      getScrollElement: () => scrollContainerRef.current,
+      estimateSize: (index: number) => {
+        if (index >= flatItems.length) return 32;
+        return flatItems[index].type === 'group-header' ? 28 : 26;
+      },
+      overscan: 10,
+      rangeExtractor,
+    });
+
+    useEffect(() => {
+      scrollToIndexRef.current = (index: number) => {
+        virtualizer.scrollToIndex?.(index, { align: 'auto' });
+      };
+    }, [virtualizer]);
 
     // Handle AI result selection
     const onAiResultSelect = useCallback(
@@ -193,16 +280,18 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
 
     // Clear search for current mode
     const clearSearch = useCallback(() => {
+      clearActiveIndex();
       if (searchMode === 'local') {
         clearLocalSearch();
       } else {
         clearAiSearch();
       }
-    }, [searchMode, clearLocalSearch, clearAiSearch]);
+    }, [searchMode, clearLocalSearch, clearAiSearch, clearActiveIndex]);
 
     // Panel-wide Escape handler (also catches Escape bubbling from filter inputs)
     const handlePanelKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
+        if (isImeComposing(e)) return;
         if (e.key === 'Escape') {
           e.preventDefault();
           clearSearch();
@@ -214,16 +303,13 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
     // Keyboard navigation inside the main search input
     const handleInputKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
+        if (searchMode === 'local') {
+          handleLocalKeyDown(e);
+          return;
+        }
         if (e.key === 'Enter') {
           e.preventDefault();
-          if (searchMode === 'local') {
-            for (const flatItem of flatItems) {
-              if (flatItem.type === 'result') {
-                handleNavigateToResult(flatItem.item.parentDir, flatItem.item.file);
-                break;
-              }
-            }
-          } else if (aiResults.length > 0) {
+          if (aiResults.length > 0) {
             onAiResultSelect(aiResults[0]);
           }
         } else if (e.key === 'ArrowDown') {
@@ -236,13 +322,21 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
           }
         }
       },
-      [searchMode, flatItems, aiResults, handleNavigateToResult, onAiResultSelect],
+      [searchMode, handleLocalKeyDown, aiResults, onAiResultSelect],
     );
 
     const noQuery =
       searchMode === 'local' ? !localQuery.trim() && !hasActiveFilters : !aiQuery.trim();
     const resultCount = searchMode === 'local' ? localResultCount : aiResults.length;
     const noResults = !noQuery && !isSearching && resultCount === 0;
+
+    const showLocalList =
+      searchMode === 'local' && !noQuery && !filtersUnavailable && localResultCount > 0;
+    const virtualItems = showLocalList ? virtualizer.getVirtualItems() : [];
+    const activeDescendantId =
+      showLocalList && activeIndex !== null && virtualItems.some((row) => row.index === activeIndex)
+        ? getOptionId(activeIndex)
+        : undefined;
 
     // AutoContentSearch runs only with text, no metadata filters, an absolute
     // folder basePath, and "this folder" scope.
@@ -361,6 +455,22 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
       return <span>No files matching &apos;{localQuery}&apos;</span>;
     };
 
+    const renderLoading = (label: string): React.ReactNode => (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '32px 16px',
+          gap: '8px',
+          color: 'var(--xp-text-muted)',
+        }}
+      >
+        <Spinner />
+        <span style={{ fontSize: '12px' }}>{label}</span>
+      </div>
+    );
+
     const renderResultsBody = (): React.ReactNode => {
       if (noQuery) {
         return <EmptyState searchMode={searchMode} />;
@@ -368,21 +478,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
 
       if (searchMode === 'ai') {
         if (isAiSearching && aiResults.length === 0) {
-          return (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '32px 16px',
-                gap: '8px',
-                color: 'var(--xp-text-muted)',
-              }}
-            >
-              <Spinner />
-              <span style={{ fontSize: '12px' }}>{t('search.aiThinking')}</span>
-            </div>
-          );
+          return renderLoading(t('search.aiThinking'));
         }
         if (aiResults.length === 0) {
           return (
@@ -433,21 +529,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
 
       // Local mode
       if (isLocalSearching && localResultCount === 0) {
-        return (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '32px 16px',
-              gap: '8px',
-              color: 'var(--xp-text-muted)',
-            }}
-          >
-            <Spinner />
-            <span style={{ fontSize: '12px' }}>Searching...</span>
-          </div>
-        );
+        return renderLoading('Searching...');
       }
 
       if (filtersUnavailable) {
@@ -463,20 +545,23 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
               position: 'relative',
             }}
           >
-            {virtualizer.getVirtualItems().map((virtualRow) => {
+            {virtualItems.map((virtualRow) => {
               const index = virtualRow.index;
+              const rowStyle: React.CSSProperties = {
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: `${virtualRow.size}px`,
+                transform: `translateY(${virtualRow.start}px)`,
+              };
 
               if (index >= flatItems.length) {
                 return (
                   <div
                     key="show-more"
                     style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: `${virtualRow.size}px`,
-                      transform: `translateY(${virtualRow.start}px)`,
+                      ...rowStyle,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -507,37 +592,20 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
 
               if (flatItem.type === 'group-header') {
                 return (
-                  <div
-                    key={`header-${flatItem.parentDir}`}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: `${virtualRow.size}px`,
-                      transform: `translateY(${virtualRow.start}px)`,
-                    }}
-                  >
+                  <div key={`header-${flatItem.parentDir}`} style={rowStyle}>
                     <GroupHeader parentDir={flatItem.parentDir} basePath={basePath} />
                   </div>
                 );
               }
 
               return (
-                <div
-                  key={flatItem.item.file.path}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: `${virtualRow.size}px`,
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
+                <div key={flatItem.item.file.path} style={rowStyle}>
                   <ResultRow
                     item={flatItem.item}
                     query={localQuery}
+                    id={getOptionId(index)}
+                    isActive={activeIndex === index}
+                    onActivate={() => setActiveIndex(index)}
                     onNavigate={handleNavigateToResult}
                     onDoubleClick={handleDoubleClickResult}
                   />
@@ -550,21 +618,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
 
       // No filename matches: content search or single no-results state
       if (isContentSearching) {
-        return (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '32px 16px',
-              gap: '8px',
-              color: 'var(--xp-text-muted)',
-            }}
-          >
-            <Spinner />
-            <span style={{ fontSize: '12px' }}>Searching file contents...</span>
-          </div>
-        );
+        return renderLoading('Searching file contents...');
       }
 
       if (contentSearchTriggered && contentResults.length > 0) {
@@ -616,6 +670,9 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
           onKeyDown={handleInputKeyDown}
           onClear={clearSearch}
           inputRef={inputRef}
+          listboxId={listboxId}
+          isExpanded={showLocalList}
+          activeDescendantId={activeDescendantId}
         />
 
         {/* Type chips, scope switch & collapsible metadata filters (local mode only) */}
@@ -655,6 +712,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         {/* Results list */}
         <div
           ref={scrollContainerRef}
+          id={listboxId}
           style={{
             flex: 1,
             overflow: 'auto',

@@ -2170,6 +2170,14 @@
       "noMatchingFiles": "Tidak ada file yang cocok dengan filter aktif",
       "unavailableTitle": "Filter memerlukan folder ini untuk diindeks",
       "unavailableHint": "Tambahkan folder ini di Pengaturan > Pengindeksan untuk memfilter berdasarkan ekstensi, ukuran, atau tanggal."
+    },
+    "results": {
+      "offline": "Luring",
+      "offlineToastTitle": "Disk tidak terhubung",
+      "offlineToastDescription": "Hubungkan kembali drive untuk membuka atau melihat item ini.",
+      "revealFailedTitle": "Tidak dapat menampilkan item di folder",
+      "revealFailedDescription": "Gagal menampilkan di pengelola file: {{error}}",
+      "revealFailedFallback": "Gagal menampilkan item ini di pengelola file."
     }
   },
   "agentManager": {

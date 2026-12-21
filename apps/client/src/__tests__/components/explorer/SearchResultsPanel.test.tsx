@@ -1,8 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import SearchResultsPanel from '@/components/explorer/SearchResultsPanel';
-import { useLiveSearch } from '@/hooks/use-live-search';
+import { useLiveSearch, type LiveSearchResult } from '@/hooks/use-live-search';
+import { toast } from '@/hooks/use-toast';
+import { isMac } from '@/lib/constants';
+import { TauriAPI } from '@/lib/tauri-api';
 import { DEFAULT_METADATA_FILTERS } from '@/lib/search-filters';
 
 const mockSetQuery = vi.fn();
@@ -57,10 +61,18 @@ vi.mock('@/lib/utils', () => ({
   getFileIcon: vi.fn((file: { is_dir: boolean; name: string }) => (file.is_dir ? '📁' : '📄')),
 }));
 
+vi.mock('@/hooks/use-toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn(),
+}));
+
+const mockScrollToIndex = vi.fn();
+
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: vi.fn(() => ({
     getTotalSize: () => 0,
     getVirtualItems: () => [],
+    scrollToIndex: mockScrollToIndex,
   })),
 }));
 
@@ -379,6 +391,397 @@ describe('SearchResultsPanel', () => {
 
       expect(screen.getAllByText(/No files matching 'needle'/)).toHaveLength(1);
       expect(screen.queryByText(/No content matches for/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Local keyboard navigation, ARIA combobox and offline results (step 3.7)', () => {
+    const mockShowInFolder = vi.fn(async (_path: string): Promise<void> => undefined);
+    const primaryMod = isMac ? { metaKey: true } : { ctrlKey: true };
+
+    const makeResult = (
+      path: string,
+      overrides: Partial<LiveSearchResult> = {},
+    ): LiveSearchResult => {
+      const parts = path.split('/');
+      const name = parts.pop() || '';
+      const parentDir = parts.join('/');
+      const ext = name.includes('.') ? name.split('.').pop()?.toLowerCase() || '' : '';
+      return {
+        file: {
+          name,
+          path,
+          is_dir: false,
+          size: 512,
+          modified: 1_700_000_000,
+          file_type: ext,
+          is_readonly: false,
+        },
+        relevance: 2,
+        parentDir,
+        relativePath: name,
+        ...overrides,
+      };
+    };
+
+    const enableVirtualRows = (visibleRange?: { startIndex: number; endIndex: number }) => {
+      vi.mocked(useVirtualizer).mockImplementation((opts) => {
+        const count = opts.count;
+        let indices: number[];
+        if (count === 0) {
+          indices = [];
+        } else if (visibleRange && opts.rangeExtractor) {
+          indices = opts.rangeExtractor({
+            startIndex: visibleRange.startIndex,
+            endIndex: visibleRange.endIndex,
+            overscan: 0,
+            count,
+          });
+        } else {
+          indices = Array.from({ length: count }, (_, i) => i);
+        }
+        return {
+          getTotalSize: () => count * 26,
+          getVirtualItems: () =>
+            indices.map((index) => ({
+              key: index,
+              index,
+              start: index * 26,
+              end: (index + 1) * 26,
+              size: 26,
+              lane: 0,
+            })),
+          scrollToIndex: mockScrollToIndex,
+        } as unknown as ReturnType<typeof useVirtualizer>;
+      });
+    };
+
+    const makeSampleState = (overrides: Partial<LiveSearchHookValue> = {}) => {
+      const file1 = makeResult('/Users/u/Docs/alpha.txt');
+      const file2 = makeResult('/Users/u/Docs/beta.txt');
+      const file3 = makeResult('/Users/u/Photos/gamma.png');
+      const state = makeLiveSearchState({
+        query: 'a',
+        groupedResults: [
+          { parentDir: '/Users/u/Docs', items: [file1, file2] },
+          { parentDir: '/Users/u/Photos', items: [file3] },
+        ],
+        results: [file1, file2, file3],
+        resultCount: 3,
+        totalResultCount: 3,
+        folderCount: 2,
+        ...overrides,
+      });
+      return { state, file1, file2, file3 };
+    };
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      mockShowInFolder.mockReset().mockResolvedValue(undefined);
+      TauriAPI.showInFolder = mockShowInFolder;
+      vi.mocked(useLiveSearch).mockReturnValue(makeLiveSearchState());
+      enableVirtualRows();
+    });
+
+    afterEach(() => {
+      vi.mocked(useVirtualizer).mockImplementation(
+        () =>
+          ({
+            getTotalSize: () => 0,
+            getVirtualItems: () => [],
+            scrollToIndex: mockScrollToIndex,
+          }) as unknown as ReturnType<typeof useVirtualizer>,
+      );
+    });
+
+    it('wires combobox ARIA attributes and keeps DOM focus in the search input', () => {
+      const { state } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+
+      const input = screen.getByRole('combobox', { name: 'Search files and folders' });
+      const listbox = screen.getByRole('listbox');
+      expect(listbox.id).toBeTruthy();
+      expect(input).toHaveAttribute('aria-controls', listbox.id);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      input.focus();
+      expect(document.activeElement).toBe(input);
+
+      // ArrowDown marks first result (flat index 1, skipping group header 0)
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(input);
+      expect(mockScrollToIndex).toHaveBeenCalledWith(1, { align: 'auto' });
+
+      const activeId = input.getAttribute('aria-activedescendant');
+      expect(activeId).toBeTruthy();
+      const activeEl = document.getElementById(activeId!);
+      expect(activeEl).not.toBeNull();
+      expect(activeEl).toHaveAttribute('role', 'option');
+      expect(activeEl).toHaveAttribute('aria-selected', 'true');
+      expect(activeEl?.textContent).toContain('alpha.txt');
+
+      // Other options are not selected
+      const options = screen.getAllByRole('option');
+      expect(options).toHaveLength(3);
+      expect(options[1]).toHaveAttribute('aria-selected', 'false');
+      expect(options[2]).toHaveAttribute('aria-selected', 'false');
+
+      // ArrowUp above first result clears the mark
+      fireEvent.keyDown(input, { key: 'ArrowUp' });
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(options[0]).toHaveAttribute('aria-selected', 'false');
+    });
+
+    it('keeps the marked row rendered via rangeExtractor even when scrolled away, and omits aria-activedescendant if no rows render', () => {
+      // Simulate scrolled viewport showing only indices 3..4 while index 1 is active
+      enableVirtualRows({ startIndex: 3, endIndex: 4 });
+      const { state } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      const { unmount } = render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      const activeId = input.getAttribute('aria-activedescendant');
+      expect(activeId).toBeTruthy();
+      // rangeExtractor pinned index 1 so the DOM element exists
+      expect(document.getElementById(activeId!)).not.toBeNull();
+      unmount();
+
+      // If virtualizer renders 0 rows (unmeasured container), aria-activedescendant must not dangle
+      vi.mocked(useVirtualizer).mockReturnValue({
+        getTotalSize: () => 0,
+        getVirtualItems: () => [],
+        scrollToIndex: mockScrollToIndex,
+      } as unknown as ReturnType<typeof useVirtualizer>);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const unmeasuredInput = screen.getByRole('combobox');
+      fireEvent.keyDown(unmeasuredInput, { key: 'ArrowDown' });
+      expect(unmeasuredInput).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('skips group headers and the show-more row, and stops at the last result', () => {
+      const { state, file3 } = makeSampleState({ hasMore: true, totalResultCount: 10 });
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+
+      // 3 ArrowDowns -> index 1, 2, 4 (skipping headers 0 and 3)
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      // 4th ArrowDown must stop at index 4 and not select show-more at index 5
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(defaultProps.navigateToPath).toHaveBeenCalledWith(file3.parentDir);
+      expect(defaultProps.onFileSelect).toHaveBeenCalledWith(file3.file);
+    });
+
+    it('supports Enter (navigate), Cmd/Ctrl+Enter (open), and Shift+Cmd/Ctrl+Enter (showInFolder)', () => {
+      const { state, file1, file2 } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+
+      // Enter with no mark navigates to first result
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(defaultProps.navigateToPath).toHaveBeenCalledWith(file1.parentDir);
+      expect(defaultProps.onFileSelect).toHaveBeenCalledWith(file1.file);
+
+      // Mark second result (index 2)
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+
+      // Cmd/Ctrl+Enter opens marked result
+      fireEvent.keyDown(input, { key: 'Enter', ...primaryMod });
+      expect(defaultProps.onFileOpen).toHaveBeenCalledWith(file2.file);
+
+      // Shift+Cmd/Ctrl+Enter reveals marked result
+      fireEvent.keyDown(input, { key: 'Enter', ...primaryMod, shiftKey: true });
+      expect(mockShowInFolder).toHaveBeenCalledWith(file2.file.path);
+    });
+
+    it('shows a destructive toast with no unhandled rejection when showInFolder rejects', async () => {
+      mockShowInFolder.mockRejectedValueOnce(new Error('Finder unavailable'));
+      const { state } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+
+      fireEvent.keyDown(input, { key: 'Enter', ...primaryMod, shiftKey: true });
+
+      await waitFor(() => {
+        expect(toast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variant: 'destructive',
+            title: 'revealFailedTitle',
+            description: 'revealFailedDescription',
+          }),
+        );
+      });
+    });
+
+    it('ignores ArrowDown and Enter while IME composition is active', () => {
+      const { state } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+
+      fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true });
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+      fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 229 });
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(defaultProps.navigateToPath).not.toHaveBeenCalled();
+      expect(defaultProps.onFileSelect).not.toHaveBeenCalled();
+      expect(mockScrollToIndex).not.toHaveBeenCalled();
+    });
+
+    it('clears the active mark when query, filters, or results change', () => {
+      const { state } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      // SearchResultsPanel is wrapped in React.memo, so pass a changing width
+      // prop on rerender to force re-evaluation of the mocked hook.
+      const { rerender } = render(
+        <SearchResultsPanel {...defaultProps} basePath="/Users/u" width={300} />,
+      );
+      const input = screen.getByRole('combobox');
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(input).toHaveAttribute('aria-activedescendant');
+
+      // Changing width alone keeps the mark intact
+      rerender(<SearchResultsPanel {...defaultProps} basePath="/Users/u" width={301} />);
+      expect(input).toHaveAttribute('aria-activedescendant');
+
+      // Query text changes -> mark cleared
+      const stateQueryChanged = { ...state, query: 'al' };
+      vi.mocked(useLiveSearch).mockReturnValue(stateQueryChanged);
+      rerender(<SearchResultsPanel {...defaultProps} basePath="/Users/u" width={302} />);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      // Mark again, then change active filter -> mark cleared
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(input).toHaveAttribute('aria-activedescendant');
+      const stateFilterChanged = { ...stateQueryChanged, activeFilter: 'documents' as const };
+      vi.mocked(useLiveSearch).mockReturnValue(stateFilterChanged);
+      rerender(<SearchResultsPanel {...defaultProps} basePath="/Users/u" width={303} />);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      // Mark again, then change metadata filters -> mark cleared
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(input).toHaveAttribute('aria-activedescendant');
+      const stateMetaChanged = {
+        ...stateFilterChanged,
+        filters: { extensions: 'pdf', sizePreset: 'any' as const, datePreset: 'any' as const },
+      };
+      vi.mocked(useLiveSearch).mockReturnValue(stateMetaChanged);
+      rerender(<SearchResultsPanel {...defaultProps} basePath="/Users/u" width={304} />);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      // Mark again, then change results -> mark cleared
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(input).toHaveAttribute('aria-activedescendant');
+      const next = makeSampleState({
+        query: 'al',
+        activeFilter: 'documents',
+        filters: stateMetaChanged.filters,
+      });
+      vi.mocked(useLiveSearch).mockReturnValue(next.state);
+      rerender(<SearchResultsPanel {...defaultProps} basePath="/Users/u" width={305} />);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('marks row on click, navigates on click, and opens on double click', () => {
+      const { state, file2 } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+      const options = screen.getAllByRole('option');
+
+      fireEvent.click(options[1]);
+      expect(options[1]).toHaveAttribute('aria-selected', 'true');
+      expect(input).toHaveAttribute('aria-activedescendant', options[1].id);
+      expect(defaultProps.navigateToPath).toHaveBeenCalledWith(file2.parentDir);
+      expect(defaultProps.onFileSelect).toHaveBeenCalledWith(file2.file);
+
+      fireEvent.doubleClick(options[1]);
+      expect(defaultProps.onFileOpen).toHaveBeenCalledWith(file2.file);
+    });
+
+    it('blocks navigate, open and reveal for offline results by keyboard or mouse and shows toast', () => {
+      const offlineFile = makeResult('/Volumes/ExtDrive/movie.mkv', { offline: true });
+      const offlineState = makeLiveSearchState({
+        query: 'movie',
+        groupedResults: [{ parentDir: '/Volumes/ExtDrive', items: [offlineFile] }],
+        results: [offlineFile],
+        resultCount: 1,
+        totalResultCount: 1,
+        folderCount: 1,
+      });
+      vi.mocked(useLiveSearch).mockReturnValue(offlineState);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+      const option = screen.getByRole('option');
+
+      expect(screen.getByText('offline')).toBeInTheDocument();
+      expect(Number(option.style.opacity)).toBeLessThan(1);
+
+      // Mouse click & double click
+      fireEvent.click(option);
+      fireEvent.doubleClick(option);
+
+      // Keyboard Enter, Cmd/Ctrl+Enter, Shift+Cmd/Ctrl+Enter
+      fireEvent.keyDown(input, { key: 'Enter' });
+      fireEvent.keyDown(input, { key: 'Enter', ...primaryMod });
+      fireEvent.keyDown(input, { key: 'Enter', ...primaryMod, shiftKey: true });
+
+      expect(defaultProps.navigateToPath).not.toHaveBeenCalled();
+      expect(defaultProps.onFileSelect).not.toHaveBeenCalled();
+      expect(defaultProps.onFileOpen).not.toHaveBeenCalled();
+      expect(mockShowInFolder).not.toHaveBeenCalled();
+      expect(toast).toHaveBeenCalledTimes(5);
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'offlineToastTitle',
+          description: 'offlineToastDescription',
+        }),
+      );
+    });
+
+    it('clears the active mark and calls clearSearch on Escape, and keeps AI mode input unchanged', () => {
+      const { state } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      const input = screen.getByRole('combobox');
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(input).toHaveAttribute('aria-activedescendant');
+
+      fireEvent.keyDown(input, { key: 'Escape' });
+      expect(mockClearSearch).toHaveBeenCalledTimes(1);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      // Switch to AI mode -> no combobox ARIA attributes
+      fireEvent.click(screen.getByText('AI Search'));
+      const aiInput = screen.getByLabelText('AI search');
+      expect(aiInput).not.toHaveAttribute('role');
+      expect(aiInput).not.toHaveAttribute('aria-expanded');
+      expect(aiInput).not.toHaveAttribute('aria-controls');
+      expect(aiInput).not.toHaveAttribute('aria-activedescendant');
     });
   });
 });

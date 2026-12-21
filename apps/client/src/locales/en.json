@@ -2170,6 +2170,14 @@
       "noMatchingFiles": "No files match the active filters",
       "unavailableTitle": "Filters require this folder to be indexed",
       "unavailableHint": "Add this folder in Settings > Indexing to filter by extension, size, or date."
+    },
+    "results": {
+      "offline": "Offline",
+      "offlineToastTitle": "Disk not connected",
+      "offlineToastDescription": "Reconnect the drive to open or view this item.",
+      "revealFailedTitle": "Could not show item in folder",
+      "revealFailedDescription": "Failed to reveal in file manager: {{error}}",
+      "revealFailedFallback": "Failed to reveal this item in the file manager."
     }
   },
   "agentManager": {

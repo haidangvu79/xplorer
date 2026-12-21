@@ -2170,6 +2170,14 @@
       "noMatchingFiles": "没有符合当前筛选条件的文件",
       "unavailableTitle": "使用筛选需要先为此文件夹建立索引",
       "unavailableHint": "请在「设置 > 索引」中添加此文件夹，以按扩展名、大小或日期筛选。"
+    },
+    "results": {
+      "offline": "离线",
+      "offlineToastTitle": "磁盘未连接",
+      "offlineToastDescription": "请重新连接该驱动器以打开或查看此项目。",
+      "revealFailedTitle": "无法在文件夹中显示",
+      "revealFailedDescription": "在文件管理器中显示失败：{{error}}",
+      "revealFailedFallback": "无法在文件管理器中显示此项目。"
     }
   },
   "agentManager": {
