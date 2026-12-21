@@ -68,6 +68,9 @@ fn resolve_links(path: &Path) -> PathBuf {
     let mut done = PathBuf::new();
     let mut links_left = 40; // a loop of links ends here
     while let Some(part) = todo.pop() {
+        if part == "." {
+            continue;
+        }
         if part == ".." {
             done.pop();
             continue;
@@ -292,6 +295,7 @@ mod tests {
         let gone = base.join("gone").to_string_lossy().to_string();
         link(&gone, "absolute");
         link("absolute/Docs", "relative");
+        link("./absolute/Docs", "dotted");
         link("loop", "loop");
         let at = |name: &str| {
             let p = tmp.path().join(name).to_string_lossy().to_string();
@@ -299,6 +303,7 @@ mod tests {
         };
         assert_eq!(at("absolute"), gone);
         assert_eq!(at("relative"), format!("{gone}/Docs"));
+        assert_eq!(at("dotted"), format!("{gone}/Docs"));
         assert!(at("loop").ends_with("loop"));
     }
 }

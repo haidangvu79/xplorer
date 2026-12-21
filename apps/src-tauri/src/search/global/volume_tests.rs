@@ -409,3 +409,41 @@ fn unplugged_while_scanning_keeps_the_old_index() {
     let r = &s.idx.status().roots[0];
     assert_eq!((r.state, r.entries), (RootState::Offline, before));
 }
+
+// The disk is swapped between the check before a scan and its result.
+#[test]
+#[ignore]
+fn scan_result_of_another_disk_is_not_published() {
+    let mut s = Setup::new();
+    s.disk.detach();
+    let mut other = Disk::new(&s.base(), "b.dmg");
+    other.attach(&s.mnt);
+    write(&s.mnt.join("stranger.txt"));
+    let opts = super::scanner::options_from(&s.idx.settings());
+    let root = s.mnt.to_string_lossy().to_string();
+    let ctl = super::scanner::ScanControl::default();
+    let super::scanner::ScanOutcome::Completed(new) = super::scanner::scan_root(&root, &opts, &ctl)
+    else {
+        panic!("scan failed");
+    };
+    assert!(s.idx.would_replace_other_disk(&new));
+    other.detach();
+    s.disk.attach(&s.mnt);
+    let super::scanner::ScanOutcome::Completed(same) =
+        super::scanner::scan_root(&root, &opts, &ctl)
+    else {
+        panic!("scan failed");
+    };
+    assert!(!s.idx.would_replace_other_disk(&same));
+}
+
+// Scanned and unplugged before the first look at the mount table.
+#[test]
+#[ignore]
+fn root_unplugged_before_the_first_poll_goes_offline() {
+    let mut s = Setup::new();
+    s.disk.detach();
+    assert_eq!(s.idx.status().roots[0].state, RootState::Ready);
+    s.idx.poll_volumes(&mut Default::default());
+    assert_eq!(s.idx.status().roots[0].state, RootState::Offline);
+}

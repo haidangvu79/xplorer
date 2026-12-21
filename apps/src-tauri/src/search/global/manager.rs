@@ -236,6 +236,13 @@ impl GlobalIndex {
             self.save();
         }
         if watch_changed {
+            // Disks may have come and gone while the index was off.
+            for seg in self.snapshot() {
+                let root = read(&seg).root.clone();
+                if !Self::is_on_network(std::path::Path::new(&root)) {
+                    self.check_root(&seg);
+                }
+            }
             self.sync_live();
         }
         Ok(())
@@ -351,6 +358,14 @@ impl GlobalIndex {
         });
     }
 
+    /// True when the index holds data for this root from another disk.
+    pub(crate) fn would_replace_other_disk(&self, new: &Segment) -> bool {
+        self.segment_for(&new.root).is_some_and(|old| {
+            let old = read(&old);
+            !old.is_empty() && old.volume_uuid.is_some() && old.volume_uuid != new.volume_uuid
+        })
+    }
+
     /// Change only the state of an existing segment (data is kept).
     pub(crate) fn mark(&self, root: &str, state: RootState) {
         if let Some(seg) = self.segment_for(root) {
@@ -434,6 +449,12 @@ impl GlobalIndex {
                 // Unplugged while scanning: what was read is not the whole disk.
                 ScanOutcome::Completed(s) | ScanOutcome::Denied(s)
                     if volume::presence(&s) != Presence::Here =>
+                {
+                    ScanOutcome::Missing
+                }
+                // Swapped after the check above.
+                ScanOutcome::Completed(s) | ScanOutcome::Denied(s)
+                    if self.would_replace_other_disk(&s) =>
                 {
                     ScanOutcome::Missing
                 }

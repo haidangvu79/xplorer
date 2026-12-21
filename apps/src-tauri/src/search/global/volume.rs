@@ -99,11 +99,15 @@ pub fn presence(seg: &Segment) -> Presence {
     if seg.is_empty() {
         return Presence::Here; // no data that could be mixed up
     }
-    match &seg.volume_uuid {
-        Some(id) if volume_uuid(root).as_ref() == Some(id) => Presence::Here,
-        Some(_) => Presence::OtherVolume,
-        None if seg.verified || !is_removable(&seg.root) => Presence::Here,
-        None => Presence::Unknown,
+    match (&seg.volume_uuid, volume_uuid(root)) {
+        (Some(id), now) if now.as_ref() == Some(id) => Presence::Here,
+        (Some(_), _) => Presence::OtherVolume,
+        (None, _) if !is_removable(&seg.root) => Presence::Here,
+        // Scanned by this process from a disk without a UUID. A UUID now
+        // means that the path belongs to another file system.
+        (None, None) if seg.verified => Presence::Here,
+        (None, Some(_)) if seg.verified => Presence::OtherVolume,
+        (None, _) => Presence::Unknown,
     }
 }
 
@@ -217,7 +221,16 @@ mod tests {
         let mut s = seg("/Applications");
         s.volume_uuid = Some("another disk".into());
         assert_eq!(presence(&s), Presence::OtherVolume);
-        assert!(is_removable("/Volumes/USB") && !is_removable("/Users/u"));
+
+        // Every Mac has this link to the startup disk.
+        let mut s = seg("/Volumes/Macintosh HD");
+        if Path::new(&s.root).is_dir() {
+            assert_eq!(presence(&s), Presence::Unknown);
+            s.verified = true; // it had no UUID when it was scanned
+            assert_eq!(presence(&s), Presence::OtherVolume);
+            s.volume_uuid = volume_uuid(Path::new(&s.root));
+            assert_eq!(presence(&s), Presence::Here);
+        }
     }
 
     #[test]

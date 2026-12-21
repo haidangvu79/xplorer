@@ -35,9 +35,9 @@ fn apply_one(seg: &mut Segment, path: &Path, opts: &ScanOptions) -> bool {
         Ok(o) => o,
         Err(_) => return false, // unreadable right now; a later scan will report it
     };
-    // Everything is "gone" once the disk is unplugged, so look again before
-    // believing it.
-    if observed.is_none() && volume::presence(seg) != Presence::Here {
+    // Everything is "gone" once the disk is unplugged, and another disk may
+    // take its place at any moment, so look again before believing it.
+    if volume::presence(seg) != Presence::Here {
         return false;
     }
     match seg.apply_path(&path_str, observed) {
@@ -282,22 +282,20 @@ impl GlobalIndex {
                 n += 1;
             }
         }
-        if !changed.is_empty() {
-            let mut seg = write();
-            for (path, mtime) in changed {
-                let Some(id) = seg.resolve(&path) else {
-                    continue; // removed while handling an ancestor
-                };
-                match relist(&mut seg, &root, id, &path, &opts) {
-                    Relisted::Changes(k) => {
-                        n += k;
-                        let e = &mut seg.entries[id as usize];
-                        e.mtime = mtime;
-                        e.flags &= !flags::UNREADABLE;
-                    }
-                    Relisted::Unreadable => {}
-                    Relisted::DiskGone => break,
+        for (path, mtime) in changed {
+            let mut seg = write(); // released between folders, so searches go on
+            let Some(id) = seg.resolve(&path) else {
+                continue; // removed while handling an ancestor
+            };
+            match relist(&mut seg, &root, id, &path, &opts) {
+                Relisted::Changes(k) => {
+                    n += k;
+                    let e = &mut seg.entries[id as usize];
+                    e.mtime = mtime;
+                    e.flags &= !flags::UNREADABLE;
                 }
+                Relisted::Unreadable => {}
+                Relisted::DiskGone => break,
             }
         }
         if n > 0 {
@@ -576,10 +574,15 @@ mod tests {
         write(&docs.join("later.txt"));
         mode(0o000);
         f.idx.reconcile_all();
-        assert_eq!(f.hits("a.txt"), 1);
+        assert_eq!(f.hits("a.txt"), 1); // cannot be listed: nothing removed
+
+        // Never listed, and its mtime does not change when it is allowed.
+        f.idx.run_scan(None);
+        assert_eq!(f.hits("a.txt"), 0);
         mode(0o755);
-        f.idx.reconcile_all();
-        assert_eq!(f.hits("later"), 1);
+        assert!(f.idx.reconcile_all() > 0);
+        assert_eq!(f.hits("a.txt"), 1);
+        assert_eq!(f.idx.reconcile_all(), 0);
     }
 
     #[test]

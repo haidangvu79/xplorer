@@ -68,37 +68,44 @@ impl GlobalIndex {
             return;
         }
         let mounts = volume::mounts();
-        let scanning = lock(&self.scanning_root).clone();
+        if cfg!(target_os = "macos") && mounts.is_empty() {
+            return; // the table could not be read; nothing is known to change
+        }
         for seg_arc in self.snapshot() {
             let (root, offline, empty) = {
                 let s = read(&seg_arc);
                 (s.root.clone(), s.state == RootState::Offline, s.is_empty())
             };
-            if scanning.as_deref() == Some(root.as_str()) {
+            if lock(&self.scanning_root).as_deref() == Some(root.as_str()) {
                 continue; // looked at again after the scan
             }
             let mount = volume::mount_of(&mounts, &root).cloned();
             let network = mount.as_ref().is_some_and(|m| !m.local);
-            let changed = known
-                .insert(root.clone(), mount.clone())
-                .is_some_and(|before| before != mount);
-            if network || !(changed || offline) {
+            let before = known.insert(root.clone(), mount.clone());
+            let first_look = before.is_none();
+            let changed = before.is_some_and(|b| b != mount);
+            if network || !(changed || offline || first_look) {
                 continue;
             }
             if changed {
                 self.unwatch(&root); // it belongs to the previous mount
+                let mut seg = seg_arc.write().unwrap_or_else(|e| e.into_inner());
+                seg.verified = false;
             }
             if self.check_root(&seg_arc) != Presence::Here {
                 self.unwatch(&root);
                 continue;
             }
+            if !(changed || offline) {
+                continue; // just scanned, and still there
+            }
             if offline {
                 info!("[GlobalIndex] {root} is back");
                 let mut seg = seg_arc.write().unwrap_or_else(|e| e.into_inner());
-                seg.state = if empty {
-                    RootState::Pending
-                } else {
-                    RootState::Ready
+                seg.state = match (empty, seg.scanned_at) {
+                    (true, _) => RootState::Pending,
+                    (false, 0) => RootState::Denied, // never listed
+                    _ => RootState::Ready,
                 };
             }
             // Watch first, so nothing is missed while reconciling.
