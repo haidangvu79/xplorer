@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Spinner } from './SearchResultItem';
 import type { SearchMode } from './SearchInputBar';
 
@@ -108,6 +109,47 @@ export const EmptyState = ({ searchMode }: { searchMode: SearchMode }) => (
   </div>
 );
 
+export const FiltersUnavailableState = () => {
+  const { t } = useTranslation();
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '32px 16px',
+        gap: '8px',
+        color: 'var(--xp-text-muted)',
+        textAlign: 'center',
+      }}
+    >
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ opacity: 0.45 }}
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--xp-text)' }}>
+        {t('search.filters.unavailableTitle')}
+      </span>
+      <span style={{ fontSize: '11px', opacity: 0.8, maxWidth: '220px' }}>
+        {t('search.filters.unavailableHint')}
+      </span>
+    </div>
+  );
+};
+
 export const NoResultsState = ({
   query,
   searchMode,
@@ -120,97 +162,104 @@ export const NoResultsState = ({
   onSwitchToAi: () => void;
   onSearchContents?: () => void;
   isContentSearching?: boolean;
-}) => (
-  <div
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '32px 16px',
-      gap: '8px',
-      color: 'var(--xp-text-muted)',
-    }}
-  >
-    <svg
-      width="32"
-      height="32"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ opacity: 0.4 }}
+}) => {
+  const { t } = useTranslation();
+  const trimmed = query.trim();
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '32px 16px',
+        gap: '8px',
+        color: 'var(--xp-text-muted)',
+      }}
     >
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-      <line x1="8" y1="11" x2="14" y2="11" />
-    </svg>
-    <span style={{ fontSize: '12px', textAlign: 'center' }}>
-      No files matching &apos;{query}&apos;
-    </span>
-    {searchMode === 'local' && onSearchContents && (
-      <button
-        onClick={onSearchContents}
-        disabled={isContentSearching}
-        style={{
-          marginTop: '4px',
-          fontSize: '11px',
-          color: 'var(--xp-blue)',
-          background: 'none',
-          border: '1px solid var(--xp-border)',
-          borderRadius: '4px',
-          padding: '4px 12px',
-          cursor: isContentSearching ? 'wait' : 'pointer',
-          transition: 'all 0.15s',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '4px',
-        }}
+      <svg
+        width="32"
+        height="32"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ opacity: 0.4 }}
       >
-        {isContentSearching ? (
-          <>
-            <Spinner />
-            Searching contents...
-          </>
-        ) : (
-          <>
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>
-            Search in file contents
-          </>
-        )}
-      </button>
-    )}
-    {searchMode === 'local' && (
-      <button
-        onClick={onSwitchToAi}
-        style={{
-          marginTop: '4px',
-          fontSize: '11px',
-          color: '#a855f7',
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          transition: 'opacity 0.15s',
-        }}
-      >
-        Try AI search instead
-      </button>
-    )}
-  </div>
-);
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        <line x1="8" y1="11" x2="14" y2="11" />
+      </svg>
+      <span style={{ fontSize: '12px', textAlign: 'center' }}>
+        {trimmed ? <>No files matching &apos;{query}&apos;</> : t('search.filters.noMatchingFiles')}
+      </span>
+      {searchMode === 'local' && onSearchContents && (
+        <button
+          type="button"
+          onClick={onSearchContents}
+          disabled={isContentSearching}
+          style={{
+            marginTop: '4px',
+            fontSize: '11px',
+            color: 'var(--xp-blue)',
+            background: 'none',
+            border: '1px solid var(--xp-border)',
+            borderRadius: '4px',
+            padding: '4px 12px',
+            cursor: isContentSearching ? 'wait' : 'pointer',
+            transition: 'all 0.15s',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+          }}
+        >
+          {isContentSearching ? (
+            <>
+              <Spinner />
+              Searching contents...
+            </>
+          ) : (
+            <>
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+              Search in file contents
+            </>
+          )}
+        </button>
+      )}
+      {searchMode === 'local' && trimmed && (
+        <button
+          type="button"
+          onClick={onSwitchToAi}
+          style={{
+            marginTop: '4px',
+            fontSize: '11px',
+            color: '#a855f7',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            transition: 'opacity 0.15s',
+          }}
+        >
+          Try AI search instead
+        </button>
+      )}
+    </div>
+  );
+};

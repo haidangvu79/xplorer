@@ -2146,7 +2146,31 @@
     "aiProvider": "{{provider}} 経由",
     "aiNoProvider": "AI 利用不可、テキスト検索を使用",
     "aiSearchTerms": "検索キーワード",
-    "aiMatchedItems": "フォルダ一致"
+    "aiMatchedItems": "フォルダ一致",
+    "filters": {
+      "toggle": "フィルター",
+      "clear": "フィルターをクリア",
+      "scopeLabel": "検索範囲",
+      "scopeFolder": "このフォルダ",
+      "scopeEverywhere": "すべて",
+      "extensions": "拡張子",
+      "extensionsPlaceholder": "例: pdf, docx",
+      "size": "サイズ",
+      "sizeAny": "すべて",
+      "sizeLt1mb": "< 1 MB",
+      "size1mbTo100mb": "1–100 MB",
+      "size100mbTo1gb": "100 MB–1 GB",
+      "sizeGt1gb": "> 1 GB",
+      "date": "更新日時",
+      "dateAny": "すべて",
+      "dateToday": "今日",
+      "dateLast7": "過去 7 日間",
+      "dateLast30": "過去 30 日間",
+      "dateThisYear": "今年",
+      "noMatchingFiles": "フィルター条件に一致するファイルはありません",
+      "unavailableTitle": "フィルターを使用するにはこのフォルダのインデックスが必要です",
+      "unavailableHint": "拡張子・サイズ・日付で絞り込むには、「設定 > インデックス」でこのフォルダを追加してください。"
+    }
   },
   "agentManager": {
     "sections": {

@@ -2,15 +2,33 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   TauriAPI,
   type FileEntry,
+  type GlobalQuery,
   type GlobalSearchResponse,
   type GrepSearchMatch,
 } from '@/lib/tauri-api';
 import { GLOBAL_SEARCH_DEBOUNCE_MS, SEARCH_DEBOUNCE_MS } from '@/lib/constants';
 import { isGlobalIndexReady } from '@/lib/global-search';
+import {
+  CODE_EXTENSIONS,
+  DEFAULT_METADATA_FILTERS,
+  DOCUMENT_EXTENSIONS,
+  IMAGE_EXTENSIONS,
+  buildGlobalQuery,
+  countActiveMetadataFilters,
+  hasAnySearchFilter,
+  hasMetadataFilters,
+  isAbsolutePath,
+  type DatePreset,
+  type SearchFilterType,
+  type SearchMetadataFilters,
+  type SearchScope,
+  type SizePreset,
+} from '@/lib/search-filters';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
-export type SearchFilterType = 'all' | 'files' | 'folders' | 'documents' | 'images' | 'code';
+export type { SearchFilterType, SearchMetadataFilters, SearchScope, SizePreset, DatePreset };
+export { DEFAULT_METADATA_FILTERS };
 
 export interface LiveSearchResult {
   file: FileEntry;
@@ -20,6 +38,10 @@ export interface LiveSearchResult {
   parentDir: string;
   /** Relative path from basePath */
   relativePath: string;
+  /** The disk holding this entry is currently disconnected */
+  offline?: boolean;
+  /** macOS cloud placeholder (content not stored locally) */
+  cloudOnly?: boolean;
 }
 
 export interface GroupedResults {
@@ -27,82 +49,7 @@ export interface GroupedResults {
   items: LiveSearchResult[];
 }
 
-// ── Extension sets for filter matching ────────────────────────────────────────
-
-const DOCUMENT_EXTENSIONS = new Set([
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'odt',
-  'ods',
-  'odp',
-  'rtf',
-  'txt',
-  'csv',
-  'md',
-]);
-
-const IMAGE_EXTENSIONS = new Set([
-  'jpg',
-  'jpeg',
-  'png',
-  'gif',
-  'bmp',
-  'svg',
-  'webp',
-  'ico',
-  'tiff',
-  'tif',
-  'avif',
-  'heic',
-  'heif',
-]);
-
-const CODE_EXTENSIONS = new Set([
-  'ts',
-  'tsx',
-  'js',
-  'jsx',
-  'rs',
-  'py',
-  'go',
-  'java',
-  'c',
-  'cpp',
-  'h',
-  'hpp',
-  'cs',
-  'rb',
-  'php',
-  'swift',
-  'kt',
-  'scala',
-  'vue',
-  'svelte',
-  'css',
-  'scss',
-  'less',
-  'html',
-  'json',
-  'yaml',
-  'yml',
-  'toml',
-  'xml',
-  'sh',
-  'bash',
-  'sql',
-  'lua',
-  'r',
-  'dart',
-  'zig',
-  'nim',
-]);
-
-// ── Filter helpers ───────────────────────────────────────────────────────────
+// ── Filter helpers (used by findFiles fallback) ──────────────────────────────
 
 const matchesFilter = (file: FileEntry, filter: SearchFilterType): boolean => {
   if (filter === 'all') return true;
@@ -143,79 +90,68 @@ const scoreRelevance = (name: string, queryParts: string[]): number => {
 
 // ── SmartFile global index ──────────────────────────────────────────────────
 
-const FILTER_EXTENSIONS: Partial<Record<SearchFilterType, Set<string>>> = {
-  documents: DOCUMENT_EXTENSIONS,
-  images: IMAGE_EXTENSIONS,
-  code: CODE_EXTENSIONS,
-};
-
-const isAbsolutePath = (p: string): boolean => p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p);
-
 const toRelativePath = (filePath: string, basePath: string): string => {
   if (!filePath.startsWith(basePath)) return filePath;
   const rel = filePath.slice(basePath.length);
   return rel.startsWith('/') || rel.startsWith('\\') ? rel.slice(1) : rel;
 };
 
+type GlobalIndexOutcome = { status: 'ok'; results: LiveSearchResult[] } | { status: 'unavailable' };
+
 /**
- * Search the global metadata index (names and paths, no disk walk). Searches
- * under `basePath` when it is a real folder, everywhere otherwise (Home and
- * other virtual views). Returns `null` when the caller should fall back to the
- * folder walk: index empty or unavailable, or nothing found under a folder
- * (it may be outside the indexed roots, or hidden).
+ * Search the global metadata index (names and metadata, no disk walk).
+ * Returns `{ status: 'unavailable' }` when the index cannot answer: call
+ * failed, index is empty (`entriesSearched === 0`), or the scope is not
+ * indexed (`scopeIndexed === false`) with no hits.
  */
 const searchGlobalIndex = async (
   basePath: string,
-  searchTerm: string,
+  globalQuery: GlobalQuery,
   queryParts: string[],
-  filter: SearchFilterType,
-  maxResults: number,
-): Promise<LiveSearchResult[] | null> => {
-  const scope = isAbsolutePath(basePath) ? basePath : null;
-  const extensions = FILTER_EXTENSIONS[filter];
-  let kind: 'file' | 'dir' | null = null;
-  if (filter === 'folders') kind = 'dir';
-  else if (filter === 'files' || extensions) kind = 'file';
+): Promise<GlobalIndexOutcome> => {
   let res: GlobalSearchResponse;
   try {
-    res = await TauriAPI.globalSearch({
-      text: searchTerm,
-      extensions: extensions ? [...extensions] : [],
-      kind,
-      scope,
-      limit: maxResults,
-    });
+    res = await TauriAPI.globalSearch(globalQuery);
   } catch (err) {
     console.warn('Global index search failed:', err);
-    return null;
+    return { status: 'unavailable' };
   }
-  if (res.entriesSearched === 0) return null;
-  if (res.results.length === 0 && scope) return null;
+
+  if (res.entriesSearched === 0) {
+    return { status: 'unavailable' };
+  }
+  if (!res.scopeIndexed && res.results.length === 0) {
+    return { status: 'unavailable' };
+  }
 
   // Keep the index's ranking; relevance only drives the row badge.
-  return res.results
-    .filter((r) => !r.name.startsWith('.'))
-    .map((r) => {
-      const sep = r.path.includes('/') ? '/' : '\\';
-      return {
-        file: {
-          name: r.name,
-          path: r.path,
-          is_dir: r.isDir,
-          size: r.size,
-          modified: r.modified,
-          file_type: r.isDir ? 'directory' : r.extension,
-          is_readonly: false,
-        },
-        // Tokens may match a parent folder instead of the name (score 0).
-        relevance: Math.max(1, scoreRelevance(r.name, queryParts)),
-        parentDir: r.path.slice(0, r.path.lastIndexOf(sep)),
-        relativePath: toRelativePath(r.path, basePath),
-      };
-    });
+  // Hidden-file filtering is handled by the index according to user settings.
+  const results = res.results.map((r): LiveSearchResult => {
+    const sep = r.path.includes('/') ? '/' : '\\';
+    const lastSep = r.path.lastIndexOf(sep);
+    return {
+      file: {
+        name: r.name,
+        path: r.path,
+        is_dir: r.isDir,
+        size: r.size,
+        modified: r.modified,
+        file_type: r.isDir ? 'directory' : r.extension,
+        is_readonly: false,
+      },
+      // Tokens may match a parent folder instead of the name (score 0).
+      relevance: queryParts.length === 0 ? 1 : Math.max(1, scoreRelevance(r.name, queryParts)),
+      parentDir: lastSep >= 0 ? r.path.slice(0, lastSep) : '',
+      relativePath: toRelativePath(r.path, basePath),
+      offline: r.offline,
+      cloudOnly: r.cloudOnly,
+    };
+  });
+
+  return { status: 'ok', results };
 };
 
-// ── Backend-powered file search ─────────────────────────────────────────────
+// ── Backend-powered file search (fallback when index cannot answer) ─────────
 
 const searchFiles = async (
   basePath: string,
@@ -245,7 +181,7 @@ const searchFiles = async (
     const pathParts = filePath.split(sep);
     const name = pathParts.pop() || '';
 
-    // Skip hidden files
+    // Skip hidden files in the folder-walk fallback
     if (name.startsWith('.')) continue;
 
     const parentDir = pathParts.join(sep);
@@ -304,14 +240,40 @@ export const useLiveSearch = (basePath: string) => {
   const [results, setResults] = useState<LiveSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [activeFilter, setActiveFilter] = useState<SearchFilterType>('all');
+  const [filters, setFilters] = useState<SearchMetadataFilters>(DEFAULT_METADATA_FILTERS);
+  const [scope, setScope] = useState<SearchScope>('folder');
+  const [filtersUnavailable, setFiltersUnavailable] = useState(false);
   const [displayLimit, setDisplayLimit] = useState(DISPLAY_LIMIT);
 
+  // Content (grep) search state
+  const [contentResults, setContentResults] = useState<GrepSearchMatch[]>([]);
+  const [isContentSearching, setIsContentSearching] = useState(false);
+  const [contentSearchTriggered, setContentSearchTriggered] = useState(false);
+
   const abortRef = useRef<{ aborted: boolean }>({ aborted: false });
+  const contentAbortRef = useRef<{ aborted: boolean }>({ aborted: false });
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // SmartFile: the global index answers in milliseconds, so it gets a short
   // debounce; the folder walk keeps the longer one. Known at mount, then
   // updated by every search (the index is always tried first).
   const globalReadyRef = useRef(false);
+
+  const { extensions: filterExtensions, sizePreset, datePreset } = filters;
+
+  const canToggleScope = useMemo(() => isAbsolutePath(basePath), [basePath]);
+  const metadataFiltersActive = useMemo(
+    () => hasMetadataFilters({ extensions: filterExtensions, sizePreset, datePreset }),
+    [filterExtensions, sizePreset, datePreset],
+  );
+  const activeMetadataFilterCount = useMemo(
+    () => countActiveMetadataFilters({ extensions: filterExtensions, sizePreset, datePreset }),
+    [filterExtensions, sizePreset, datePreset],
+  );
+  const hasActiveFilters = useMemo(
+    () =>
+      hasAnySearchFilter(activeFilter, { extensions: filterExtensions, sizePreset, datePreset }),
+    [activeFilter, filterExtensions, sizePreset, datePreset],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -323,30 +285,61 @@ export const useLiveSearch = (basePath: string) => {
     };
   }, []);
 
-  // Reset display limit when query or filter changes
+  // Reset display limit and any triggered content search whenever query,
+  // filter, scope, or basePath changes.
   useEffect(() => {
     setDisplayLimit(DISPLAY_LIMIT);
-  }, [query, activeFilter]);
+    contentAbortRef.current.aborted = true;
+    setContentResults([]);
+    setIsContentSearching(false);
+    setContentSearchTriggered(false);
+  }, [query, basePath, activeFilter, filterExtensions, sizePreset, datePreset, scope]);
 
   // Perform the search with debounce
   useEffect(() => {
-    // Clear any pending debounce
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
+      debounceRef.current = null;
     }
 
-    // Abort any in-progress search
+    // Abort any in-progress search so outdated answers never replace newer ones
     abortRef.current.aborted = true;
 
     const trimmed = query.trim();
+    const currentFilters: SearchMetadataFilters = {
+      extensions: filterExtensions,
+      sizePreset,
+      datePreset,
+    };
+    const metadataActive = hasMetadataFilters(currentFilters);
+    const anyFilterActive = hasAnySearchFilter(activeFilter, currentFilters);
 
-    if (!trimmed) {
+    if (!trimmed && !anyFilterActive) {
       setResults([]);
       setIsSearching(false);
+      setFiltersUnavailable(false);
+      return;
+    }
+
+    // Check contradictory filter combinations (e.g. folders + size, empty
+    // extension intersection) without calling the backend.
+    const feasibilityCheck = buildGlobalQuery({
+      text: trimmed,
+      basePath,
+      scope,
+      activeFilter,
+      filters: currentFilters,
+      limit: MAX_RESULTS,
+    });
+    if (feasibilityCheck === null) {
+      setResults([]);
+      setIsSearching(false);
+      setFiltersUnavailable(false);
       return;
     }
 
     setIsSearching(true);
+    setFiltersUnavailable(false);
 
     const debounceMs = globalReadyRef.current ? GLOBAL_SEARCH_DEBOUNCE_MS : SEARCH_DEBOUNCE_MS;
     debounceRef.current = setTimeout(async () => {
@@ -354,28 +347,68 @@ export const useLiveSearch = (basePath: string) => {
       abortRef.current = signal;
 
       try {
-        const queryParts = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
-        const fromIndex = await searchGlobalIndex(
+        // Compute date presets right when the search runs.
+        const globalQuery = buildGlobalQuery({
+          text: trimmed,
           basePath,
-          trimmed,
-          queryParts,
+          scope,
           activeFilter,
-          MAX_RESULTS,
-        );
-        if (signal.aborted) return;
-        if (fromIndex) globalReadyRef.current = true;
-        const searchResults =
-          fromIndex ??
-          (await searchFiles(basePath, trimmed, queryParts, activeFilter, MAX_RESULTS, signal));
+          filters: currentFilters,
+          limit: MAX_RESULTS,
+        });
 
-        if (!signal.aborted) {
-          setResults(searchResults);
-          setIsSearching(false);
+        if (globalQuery === null) {
+          if (!signal.aborted) {
+            setResults([]);
+            setFiltersUnavailable(false);
+            setIsSearching(false);
+          }
+          return;
         }
+
+        const queryParts = trimmed ? trimmed.toLowerCase().split(/\s+/).filter(Boolean) : [];
+        const indexOutcome = await searchGlobalIndex(basePath, globalQuery, queryParts);
+        if (signal.aborted) return;
+
+        if (indexOutcome.status === 'ok') {
+          globalReadyRef.current = true;
+          setResults(indexOutcome.results);
+          setFiltersUnavailable(false);
+          setIsSearching(false);
+          return;
+        }
+
+        // Fall back to findFiles only when there is text, no metadata filters,
+        // and the search is scoped to a real folder.
+        const canFallbackToFindFiles =
+          Boolean(trimmed) && !metadataActive && globalQuery.scope !== null;
+
+        if (canFallbackToFindFiles) {
+          const fallbackResults = await searchFiles(
+            basePath,
+            trimmed,
+            queryParts,
+            activeFilter,
+            MAX_RESULTS,
+            signal,
+          );
+          if (!signal.aborted) {
+            setResults(fallbackResults);
+            setFiltersUnavailable(false);
+            setIsSearching(false);
+          }
+          return;
+        }
+
+        const indexRequired = metadataActive || (!trimmed && anyFilterActive);
+        setResults([]);
+        setFiltersUnavailable(indexRequired);
+        setIsSearching(false);
       } catch (err) {
         if (!signal.aborted) {
           console.error('Live search error:', err);
           setResults([]);
+          setFiltersUnavailable(false);
           setIsSearching(false);
         }
       }
@@ -384,10 +417,11 @@ export const useLiveSearch = (basePath: string) => {
     return () => {
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
+        debounceRef.current = null;
       }
       abortRef.current.aborted = true;
     };
-  }, [query, basePath, activeFilter]);
+  }, [query, basePath, activeFilter, filterExtensions, sizePreset, datePreset, scope]);
 
   // Group results by parent directory
   const groupedResults = useMemo((): GroupedResults[] => {
@@ -426,29 +460,34 @@ export const useLiveSearch = (basePath: string) => {
   }, []);
 
   const clearSearch = useCallback(() => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    abortRef.current.aborted = true;
+    contentAbortRef.current.aborted = true;
+
     setQuery('');
+    setActiveFilter('all');
+    setFilters(DEFAULT_METADATA_FILTERS);
     setResults([]);
     setIsSearching(false);
+    setFiltersUnavailable(false);
+    setDisplayLimit(DISPLAY_LIMIT);
     setContentResults([]);
     setIsContentSearching(false);
     setContentSearchTriggered(false);
   }, []);
 
-  // ── Content (grep) search ───────────────────────────────────────────────
-  const [contentResults, setContentResults] = useState<GrepSearchMatch[]>([]);
-  const [isContentSearching, setIsContentSearching] = useState(false);
-  const [contentSearchTriggered, setContentSearchTriggered] = useState(false);
-
-  // Reset content search when query changes
-  useEffect(() => {
-    setContentResults([]);
-    setIsContentSearching(false);
-    setContentSearchTriggered(false);
-  }, [query, activeFilter]);
-
   const triggerContentSearch = useCallback(async () => {
     const trimmed = query.trim();
-    if (!trimmed) return;
+    if (!trimmed || metadataFiltersActive || !isAbsolutePath(basePath) || scope !== 'folder') {
+      return;
+    }
+
+    contentAbortRef.current.aborted = true;
+    const signal = { aborted: false };
+    contentAbortRef.current = signal;
 
     setIsContentSearching(true);
     setContentSearchTriggered(true);
@@ -456,14 +495,20 @@ export const useLiveSearch = (basePath: string) => {
 
     try {
       const grepResults = await TauriAPI.grepSearch(trimmed, basePath, 500);
-      setContentResults(grepResults);
+      if (!signal.aborted) {
+        setContentResults(grepResults);
+      }
     } catch (err) {
-      console.error('Content search error:', err);
-      setContentResults([]);
+      if (!signal.aborted) {
+        console.error('Content search error:', err);
+        setContentResults([]);
+      }
     } finally {
-      setIsContentSearching(false);
+      if (!signal.aborted) {
+        setIsContentSearching(false);
+      }
     }
-  }, [query, basePath]);
+  }, [query, basePath, metadataFiltersActive, scope]);
 
   return {
     query,
@@ -476,6 +521,15 @@ export const useLiveSearch = (basePath: string) => {
     folderCount,
     activeFilter,
     setActiveFilter,
+    filters,
+    setFilters,
+    scope,
+    setScope,
+    canToggleScope,
+    hasActiveFilters,
+    hasMetadataFilters: metadataFiltersActive,
+    activeMetadataFilterCount,
+    filtersUnavailable,
     hasMore,
     showMore,
     displayLimit,

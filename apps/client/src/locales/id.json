@@ -2146,7 +2146,31 @@
     "aiProvider": "melalui {{provider}}",
     "aiNoProvider": "AI tidak tersedia, menggunakan pencarian teks",
     "aiSearchTerms": "Kata kunci pencarian",
-    "aiMatchedItems": "Cocok dari folder"
+    "aiMatchedItems": "Cocok dari folder",
+    "filters": {
+      "toggle": "Filter",
+      "clear": "Hapus filter",
+      "scopeLabel": "Cakupan pencarian",
+      "scopeFolder": "Folder ini",
+      "scopeEverywhere": "Di mana saja",
+      "extensions": "Ekstensi",
+      "extensionsPlaceholder": "mis. pdf, docx",
+      "size": "Ukuran",
+      "sizeAny": "Semua ukuran",
+      "sizeLt1mb": "< 1 MB",
+      "size1mbTo100mb": "1–100 MB",
+      "size100mbTo1gb": "100 MB–1 GB",
+      "sizeGt1gb": "> 1 GB",
+      "date": "Diubah",
+      "dateAny": "Kapan saja",
+      "dateToday": "Hari ini",
+      "dateLast7": "7 hari terakhir",
+      "dateLast30": "30 hari terakhir",
+      "dateThisYear": "Tahun ini",
+      "noMatchingFiles": "Tidak ada file yang cocok dengan filter aktif",
+      "unavailableTitle": "Filter memerlukan folder ini untuk diindeks",
+      "unavailableHint": "Tambahkan folder ini di Pengaturan > Pengindeksan untuk memfilter berdasarkan ekstensi, ukuran, atau tanggal."
+    }
   },
   "agentManager": {
     "sections": {
