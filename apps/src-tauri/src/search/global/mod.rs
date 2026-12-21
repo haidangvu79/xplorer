@@ -28,3 +28,6 @@ pub mod update;
 pub use manager::{global, GlobalIndex, GlobalIndexStatus};
 pub use query::{GlobalQuery, GlobalResult, GlobalSearchResponse};
 pub use settings::GlobalIndexSettings;
+
+#[cfg(all(test, target_os = "macos"))]
+mod volume_tests;
