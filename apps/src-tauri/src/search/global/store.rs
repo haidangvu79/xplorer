@@ -108,6 +108,10 @@ pub struct Segment {
     /// UUID of the volume the root was scanned on. `None`: unknown (the file
     /// system has none, or the index was written before this was recorded).
     pub volume_uuid: Option<String>,
+    /// The volume was seen by this process (scan), so a missing UUID is fine
+    /// until the disk goes away.
+    #[serde(skip)]
+    pub(crate) verified: bool,
     #[serde(skip)]
     ext_lookup: HashMap<String, u16>,
     /// Lazily built (parent, name) -> id lookup; see `update.rs`.
@@ -133,6 +137,7 @@ impl Segment {
             root_dev: None,
             updated_at: 0,
             volume_uuid: None,
+            verified: false,
             ext_lookup: HashMap::new(),
             child_index: None,
         }

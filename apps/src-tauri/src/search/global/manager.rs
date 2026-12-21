@@ -6,7 +6,7 @@
 // segment only; a full scan builds a new segment off-lock and swaps it in.
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock, RwLockReadGuard};
@@ -19,6 +19,7 @@ use super::query::{self, GlobalQuery, GlobalSearchResponse};
 use super::scanner::{self, ScanControl, ScanOutcome};
 use super::settings::{self, GlobalIndexSettings};
 use super::store::{RootState, ScanIssue, Segment};
+use super::volume::{self, Presence};
 
 /// Issues returned per root in the status (the segment keeps up to MAX_ISSUES).
 const STATUS_ISSUES_PER_ROOT: usize = 20;
@@ -84,7 +85,9 @@ pub struct GlobalIndex {
     index_path: PathBuf,
     persist_settings: bool,
     // -- live updates
-    live: Mutex<Option<LiveWatcher>>,
+    /// One watcher per root, so that a disk coming or going does not
+    /// interrupt the others.
+    live: Mutex<HashMap<String, LiveWatcher>>,
     pub(crate) dirty: AtomicBool,
     pub(crate) changes_applied: AtomicU64,
     pub(crate) last_change_at: AtomicU64,
@@ -130,7 +133,7 @@ impl GlobalIndex {
             last_error: Mutex::new(None),
             index_path,
             persist_settings,
-            live: Mutex::new(None),
+            live: Mutex::new(HashMap::new()),
             dirty: AtomicBool::new(false),
             changes_applied: AtomicU64::new(0),
             last_change_at: AtomicU64::new(0),
@@ -169,8 +172,10 @@ impl GlobalIndex {
             .name("global-index-init".into())
             .spawn(move || {
                 me.load_from_disk();
-                me.restart_live();
+                let mounts = me.known_mounts();
+                me.sync_live();
                 me.reconcile_all();
+                me.start_volume_monitor(mounts);
                 me.saver_loop();
             });
     }
@@ -185,6 +190,11 @@ impl GlobalIndex {
                     .map(|s| Arc::new(RwLock::new(s)))
                     .collect();
                 info!("[GlobalIndex] loaded {} roots", kept.len());
+                for seg in &kept {
+                    if !Self::is_on_network(std::path::Path::new(&read(seg).root)) {
+                        self.check_root(seg);
+                    }
+                }
                 *self.segments.write().unwrap_or_else(|e| e.into_inner()) = kept;
             }
             Ok(None) => {}
@@ -226,54 +236,58 @@ impl GlobalIndex {
             self.save();
         }
         if watch_changed {
-            self.restart_live();
+            self.sync_live();
         }
         Ok(())
     }
 
     // ----- live watcher -------------------------------------------------
 
-    /// (Re)start the watcher on the configured roots that have been indexed.
-    pub fn restart_live(self: &Arc<Self>) {
-        *lock(&self.live) = None; // stop the old one first
-        if !lock(&self.settings).enabled {
-            return;
-        }
-        let indexed: Vec<String> = self
-            .snapshot()
-            .iter()
-            .map(|s| read(s).root.clone())
-            .collect();
-        let roots: Vec<String> = self
-            .normalized_roots()
-            .into_iter()
-            .filter(|r| indexed.contains(r) && std::path::Path::new(r).is_dir())
-            .collect();
-        if roots.is_empty() {
-            return;
-        }
-        match live::start(roots, Arc::clone(self)) {
-            Ok((w, failed)) => {
-                if !failed.is_empty() {
-                    let list: Vec<String> =
-                        failed.iter().map(|(r, e)| format!("{r}: {e}")).collect();
-                    self.set_error(Some(format!("Not watching: {}", list.join("; "))));
+    /// Watch every indexed root that is connected, and only those. Watchers
+    /// that are already running are left alone.
+    pub fn sync_live(self: &Arc<Self>) {
+        let mut wanted: Vec<String> = Vec::new();
+        if lock(&self.settings).enabled {
+            for seg in self.snapshot() {
+                let s = read(&seg);
+                if s.state != RootState::Offline && !s.is_empty() {
+                    wanted.push(s.root.clone());
                 }
-                *lock(&self.live) = Some(w);
             }
-            Err(e) => self.set_error(Some(e)),
         }
+        wanted.retain(|r| !Self::is_on_network(std::path::Path::new(r)));
+
+        let mut failed = Vec::new();
+        {
+            let mut live = lock(&self.live);
+            live.retain(|root, _| wanted.contains(root));
+            for root in wanted {
+                if live.contains_key(&root) {
+                    continue;
+                }
+                match live::start(&root, Arc::clone(self)) {
+                    Ok(w) => {
+                        live.insert(root, w);
+                    }
+                    Err(e) => failed.push(format!("{root}: {e}")),
+                }
+            }
+        }
+        if !failed.is_empty() {
+            self.set_error(Some(format!("Not watching: {}", failed.join("; "))));
+        }
+    }
+
+    pub(crate) fn unwatch(&self, root: &str) {
+        lock(&self.live).remove(root);
     }
 
     pub fn stop_live(&self) {
-        *lock(&self.live) = None;
+        lock(&self.live).clear();
     }
 
-    fn watched_roots(&self) -> Vec<String> {
-        lock(&self.live)
-            .as_ref()
-            .map(|w| w.roots.clone())
-            .unwrap_or_default()
+    pub(crate) fn watched_roots(&self) -> Vec<String> {
+        lock(&self.live).keys().cloned().collect()
     }
 
     // ----- search -------------------------------------------------------
@@ -380,7 +394,7 @@ impl GlobalIndex {
                     only = Some(pending);
                 }
                 me.scanning.store(false, Ordering::SeqCst);
-                me.restart_live(); // new roots may have become watchable
+                me.sync_live(); // new roots may have become watchable
             });
         if let Err(e) = spawned {
             self.scanning.store(false, Ordering::SeqCst);
@@ -404,9 +418,27 @@ impl GlobalIndex {
             if self.ctl.cancel.load(Ordering::SeqCst) {
                 break;
             }
+            // Never replace the data of one disk by that of another.
+            if let Some(seg) = self.segment_for(&root) {
+                if self.check_root(&seg) == Presence::OtherVolume {
+                    self.set_error(Some(format!(
+                        "{root} is on a different disk now. Its index was kept; \
+                         remove the folder from the list and add it again to index this disk."
+                    )));
+                    continue;
+                }
+            }
             info!("[GlobalIndex] scanning {root}");
             *lock(&self.scanning_root) = Some(root.clone());
-            let outcome = scanner::scan_root(&root, &opts, &self.ctl);
+            let outcome = match scanner::scan_root(&root, &opts, &self.ctl) {
+                // Unplugged while scanning: what was read is not the whole disk.
+                ScanOutcome::Completed(s) | ScanOutcome::Denied(s)
+                    if volume::presence(&s) != Presence::Here =>
+                {
+                    ScanOutcome::Missing
+                }
+                other => other,
+            };
             match outcome {
                 ScanOutcome::Completed(seg) | ScanOutcome::Denied(seg) => {
                     info!(
@@ -422,7 +454,7 @@ impl GlobalIndex {
                 }
                 ScanOutcome::Missing => {
                     *lock(&self.scanning_root) = None;
-                    lock(&self.deferred).clear();
+                    self.drop_deferred(&root);
                     self.mark(&root, RootState::Offline);
                     self.save();
                 }

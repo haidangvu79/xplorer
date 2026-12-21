@@ -15,7 +15,7 @@ use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 use tracing::{info, warn};
 
@@ -37,7 +37,6 @@ pub struct ChangeBatch {
 pub struct LiveWatcher {
     // Dropping the watcher closes the channel, which ends the thread.
     _watcher: RecommendedWatcher,
-    pub roots: Vec<String>,
 }
 
 /// Root (from `roots`) that contains `path`, longest match first.
@@ -50,44 +49,27 @@ pub fn root_for<'a>(roots: &'a [String], path: &Path) -> Option<&'a str> {
         .map(|r| r.as_str())
 }
 
-/// Start watching `roots` (canonical paths). Returns the watcher and the
-/// roots that could not be watched, with the reason.
-pub fn start(
-    roots: Vec<String>,
-    index: Arc<GlobalIndex>,
-) -> Result<(LiveWatcher, Vec<(String, String)>), String> {
+/// Start watching `root` (canonical path) with a watcher of its own.
+pub fn start(root: &str, index: Arc<GlobalIndex>) -> Result<LiveWatcher, String> {
     let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
     let mut watcher = notify::recommended_watcher(move |res| {
         let _ = tx.send(res);
     })
     .map_err(|e| format!("cannot create file watcher: {e}"))?;
+    watcher
+        .watch(Path::new(root), RecursiveMode::Recursive)
+        .map_err(|e| e.to_string())?;
 
-    let mut watched = Vec::new();
-    let mut failed = Vec::new();
-    for r in &roots {
-        match watcher.watch(Path::new(r), RecursiveMode::Recursive) {
-            Ok(()) => watched.push(r.clone()),
-            Err(e) => {
-                warn!("[GlobalIndex] cannot watch {r}: {e}");
-                failed.push((r.clone(), e.to_string()));
-            }
-        }
-    }
-
-    let thread_roots = watched.clone();
+    let roots = vec![root.to_string()];
+    // The thread must not keep the index alive.
+    let index = Arc::downgrade(&index);
     std::thread::Builder::new()
         .name("global-index-live".into())
-        .spawn(move || event_loop(rx, thread_roots, index))
+        .spawn(move || event_loop(rx, roots, index))
         .map_err(|e| format!("cannot start watcher thread: {e}"))?;
 
-    info!("[GlobalIndex] watching {} roots", watched.len());
-    Ok((
-        LiveWatcher {
-            _watcher: watcher,
-            roots: watched,
-        },
-        failed,
-    ))
+    info!("[GlobalIndex] watching {root}");
+    Ok(LiveWatcher { _watcher: watcher })
 }
 
 pub(crate) fn add_event(
@@ -128,8 +110,13 @@ pub(crate) fn add_event(
 fn event_loop(
     rx: mpsc::Receiver<notify::Result<notify::Event>>,
     roots: Vec<String>,
-    index: Arc<GlobalIndex>,
+    index: Weak<GlobalIndex>,
 ) {
+    let apply = |batch| {
+        if let Some(index) = index.upgrade() {
+            index.apply_batch(batch);
+        }
+    };
     loop {
         let first = match rx.recv() {
             Ok(ev) => ev,
@@ -147,12 +134,12 @@ fn event_loop(
                 Ok(ev) => add_event(&mut batch, &roots, ev),
                 Err(RecvTimeoutError::Timeout) => break,
                 Err(RecvTimeoutError::Disconnected) => {
-                    index.apply_batch(batch);
+                    apply(batch);
                     return;
                 }
             }
         }
-        index.apply_batch(batch);
+        apply(batch);
     }
 }
 

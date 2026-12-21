@@ -7,10 +7,11 @@ use std::sync::Arc;
 use tracing::info;
 
 use super::live::{root_for, ChangeBatch};
-use super::manager::{lock, read, GlobalIndex};
+use super::manager::{lock, read, GlobalIndex, SharedSegment};
 use super::scanner::{self, is_ignored, observe_path, walk_into, ScanControl, ScanOptions};
 use super::store::{flags, EntryKind, Segment};
 use super::update::{split_parent, Applied};
+use super::volume::{self, Presence};
 
 /// Counts of what one batch did (for tests and logs).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -34,6 +35,11 @@ fn apply_one(seg: &mut Segment, path: &Path, opts: &ScanOptions) -> bool {
         Ok(o) => o,
         Err(_) => return false, // unreadable right now; a later scan will report it
     };
+    // Everything is "gone" once the disk is unplugged, so look again before
+    // believing it.
+    if observed.is_none() && volume::presence(seg) != Presence::Here {
+        return false;
+    }
     match seg.apply_path(&path_str, observed) {
         Applied::Nothing => false,
         Applied::Removed(_) | Applied::Updated | Applied::Added => true,
@@ -80,8 +86,12 @@ impl GlobalIndex {
                 "[GlobalIndex] events were dropped; rescanning {:?}",
                 batch.rescan_roots
             );
-            let roots: Vec<String> = batch.rescan_roots.into_iter().collect();
-            if self.start_scan(Some(roots.clone())).is_err() {
+            let roots: Vec<String> = batch
+                .rescan_roots
+                .into_iter()
+                .filter(|r| self.segment_for(r).is_none_or(|s| self.accepts_updates(&s)))
+                .collect();
+            if !roots.is_empty() && self.start_scan(Some(roots.clone())).is_err() {
                 lock(&self.pending_rescan).extend(roots);
             }
         }
@@ -122,6 +132,10 @@ impl GlobalIndex {
             let Some(seg_arc) = self.segment_for(&root) else {
                 continue;
             };
+            if !self.accepts_updates(&seg_arc) {
+                report.ignored += paths.len();
+                continue;
+            }
             // Parents first, so a new folder is scanned once and its
             // descendants' events become no-ops.
             paths.sort_by_key(|p| depth(p));
@@ -153,25 +167,34 @@ impl GlobalIndex {
         report
     }
 
+    /// Take the deferred events of one root; those of others stay.
+    fn take_deferred(&self, root: &str) -> Vec<PathBuf> {
+        let mut d = lock(&self.deferred);
+        let (mine, rest): (Vec<_>, Vec<_>) = d
+            .drain(..)
+            .partition(|p| super::store::strip_path_prefix(&p.to_string_lossy(), root).is_some());
+        *d = rest;
+        mine
+    }
+
+    pub(crate) fn drop_deferred(&self, root: &str) {
+        self.take_deferred(root);
+    }
+
     /// Replay events that arrived while `root` was being fully scanned.
     pub(crate) fn replay_deferred(&self, root: &str) {
-        let paths: Vec<PathBuf> = {
-            let mut d = lock(&self.deferred);
-            let (mine, rest): (Vec<_>, Vec<_>) = d.drain(..).partition(|p| {
-                super::store::strip_path_prefix(&p.to_string_lossy(), root).is_some()
-            });
-            *d = rest;
-            mine
-        };
+        let mut paths = self.take_deferred(root);
         if paths.is_empty() {
             return;
         }
         let Some(seg_arc) = self.segment_for(root) else {
             return;
         };
+        if !self.accepts_updates(&seg_arc) {
+            return;
+        }
         let opts = scanner::options_from(&self.settings());
         let mut seg = seg_arc.write().unwrap_or_else(|e| e.into_inner());
-        let mut paths = paths;
         paths.sort_by_key(|p| depth(p));
         paths.dedup();
         let mut changed = 0;
@@ -197,98 +220,146 @@ impl GlobalIndex {
         if self.is_scanning() {
             return 0;
         }
-        let opts = scanner::options_from(&self.settings());
-        let mut total = 0;
-        for seg_arc in self.snapshot() {
-            // 1. Collect folders (read lock), stat them (no lock).
-            let (root, dirs): (String, Vec<(u32, String, i64)>) = {
-                let seg = read(&seg_arc);
-                if seg.is_empty() || !Path::new(&seg.root).is_dir() {
-                    continue;
-                }
-                let dirs = seg
-                    .entries
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, e)| {
-                        e.kind == EntryKind::Dir
-                            && e.flags & (flags::DELETED | flags::NOT_DESCENDED) == 0
-                    })
-                    .map(|(i, e)| (i as u32, seg.path(i as u32), e.mtime))
-                    .collect();
-                (seg.root.clone(), dirs)
-            };
-            let changed: Vec<(u32, String, i64)> = dirs
-                .into_iter()
-                .filter_map(|(id, path, old)| {
-                    let m = std::fs::symlink_metadata(&path).ok()?; // gone: parent changed too
-                    let now = m
-                        .modified()
-                        .ok()
-                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map(|d| d.as_secs() as i64)
-                        .unwrap_or(0);
-                    (now != old).then_some((id, path, now))
-                })
-                .collect();
-            if changed.is_empty() {
-                continue;
-            }
+        self.snapshot()
+            .iter()
+            .map(|seg| self.reconcile_root(seg))
+            .sum()
+    }
 
-            // 2. Re-list changed folders and apply differences (write lock).
-            let mut seg = seg_arc.write().unwrap_or_else(|e| e.into_inner());
-            let mut n = 0;
-            for (id, path, mtime) in changed {
-                if seg.is_deleted(id) {
-                    continue; // removed while handling an ancestor
+    /// Reconcile one root. Does nothing when its disk is not connected.
+    pub(crate) fn reconcile_root(&self, seg_arc: &SharedSegment) -> usize {
+        let root = read(seg_arc).root.clone();
+        if Self::is_on_network(Path::new(&root)) || self.check_root(seg_arc) != Presence::Here {
+            return 0;
+        }
+        let opts = scanner::options_from(&self.settings());
+
+        // 1. Collect folders (read lock), stat them (no lock).
+        type Dirs = Vec<(String, i64, u8)>;
+        let (root_dev, dirs): (Option<u64>, Dirs) = {
+            let seg = read(seg_arc);
+            let dirs = seg
+                .entries
+                .iter()
+                .enumerate()
+                .filter(|(_, e)| e.kind == EntryKind::Dir && e.flags & flags::DELETED == 0)
+                .map(|(i, e)| (seg.path(i as u32), e.mtime, e.flags))
+                .collect();
+            (seg.root_dev, dirs)
+        };
+        let mut changed: Vec<(String, i64)> = Vec::new();
+        let mut enter: Vec<String> = Vec::new();
+        for (path, old, fl) in dirs {
+            // Gone folders are found through their parent, which changed too.
+            let Ok(Some(now)) = observe_path(Path::new(&path), &opts, root_dev) else {
+                continue;
+            };
+            if fl & flags::NOT_DESCENDED != 0 {
+                // Skipped earlier, but nothing speaks against it now. Older
+                // versions skipped folders created after the disk had been
+                // given a new device number.
+                if now.kind == EntryKind::Dir && now.flags & flags::NOT_DESCENDED == 0 {
+                    enter.push(path);
                 }
-                let Ok(read_dir) = std::fs::read_dir(&path) else {
-                    continue;
-                };
-                let on_disk: HashSet<String> = read_dir
-                    .filter_map(|e| e.ok())
-                    .map(|e| e.file_name().to_string_lossy().to_string())
-                    .collect();
-                for child in seg.children_of(id) {
-                    // Also drop children that are ignored now (e.g. a build
-                    // folder that got a CACHEDIR.TAG after it was indexed).
-                    if !on_disk.contains(seg.name(child))
-                        || is_ignored(&root, Path::new(&seg.path(child)), &opts)
-                    {
-                        n += seg.remove_subtree(child);
-                    }
-                }
-                for name in &on_disk {
-                    let p = Path::new(&path).join(name);
-                    if is_ignored(&root, &p, &opts) {
-                        continue;
-                    }
-                    let known = seg.resolve(&p.to_string_lossy()).is_some();
-                    if !known && apply_one(&mut seg, &p, &opts) {
-                        n += 1;
-                    }
-                }
-                seg.entries[id as usize].mtime = mtime;
+            } else if now.mtime != old || fl & flags::UNREADABLE != 0 {
+                changed.push((path, now.mtime));
             }
-            if n > 0 {
-                seg.updated_at = crate::utils::now_secs();
-                if seg.needs_compaction() {
-                    let compacted = seg.compact();
-                    *seg = compacted;
+        }
+
+        // 2. Apply differences (write lock). The watcher may have compacted the
+        // segment meanwhile, so entries are looked up again by path.
+        let write = || seg_arc.write().unwrap_or_else(|e| e.into_inner());
+        let mut n = 0;
+        for path in enter {
+            // One lock per folder: these can be large.
+            let mut seg = write();
+            if volume::presence(&seg) != Presence::Here {
+                break;
+            }
+            if let Some(id) = seg.resolve(&path) {
+                seg.entries[id as usize].flags &= !flags::NOT_DESCENDED;
+                walk_into(&mut seg, path.into(), id, &opts, &ScanControl::default());
+                n += 1;
+            }
+        }
+        if !changed.is_empty() {
+            let mut seg = write();
+            for (path, mtime) in changed {
+                let Some(id) = seg.resolve(&path) else {
+                    continue; // removed while handling an ancestor
+                };
+                match relist(&mut seg, &root, id, &path, &opts) {
+                    Relisted::Changes(k) => {
+                        n += k;
+                        let e = &mut seg.entries[id as usize];
+                        e.mtime = mtime;
+                        e.flags &= !flags::UNREADABLE;
+                    }
+                    Relisted::Unreadable => {}
+                    Relisted::DiskGone => break,
                 }
-                total += n;
+            }
+        }
+        if n > 0 {
+            let mut seg = write();
+            seg.updated_at = crate::utils::now_secs();
+            if seg.needs_compaction() {
+                let compacted = seg.compact();
+                *seg = compacted;
             }
         }
         self.last_reconcile_at
             .store(crate::utils::now_secs(), Ordering::Relaxed);
-        if total > 0 {
-            info!("[GlobalIndex] reconciled {total} changes made while closed");
+        if n > 0 {
+            info!("[GlobalIndex] {root}: reconciled {n} changes");
             self.dirty.store(true, Ordering::SeqCst);
-            self.changes_applied
-                .fetch_add(total as u64, Ordering::Relaxed);
+            self.changes_applied.fetch_add(n as u64, Ordering::Relaxed);
         }
-        total
+        n
     }
+}
+
+enum Relisted {
+    Changes(usize),
+    /// The folder could not be listed completely; nothing was changed.
+    Unreadable,
+    DiskGone,
+}
+
+/// List one indexed folder again and apply the differences.
+fn relist(seg: &mut Segment, root: &str, id: u32, path: &str, opts: &ScanOptions) -> Relisted {
+    // A partial listing would look like deleted files.
+    let listing: std::io::Result<HashSet<String>> = std::fs::read_dir(path).and_then(|dir| {
+        dir.map(|e| Ok(e?.file_name().to_string_lossy().to_string()))
+            .collect()
+    });
+    let Ok(on_disk) = listing else {
+        return Relisted::Unreadable;
+    };
+    // The listing may be that of an empty folder left behind by the disk.
+    if volume::presence(seg) != Presence::Here {
+        return Relisted::DiskGone;
+    }
+    let mut n = 0;
+    for child in seg.children_of(id) {
+        // Also drop children that are ignored now (e.g. a build folder that
+        // got a CACHEDIR.TAG after it was indexed).
+        if !on_disk.contains(seg.name(child)) || is_ignored(root, Path::new(&seg.path(child)), opts)
+        {
+            n += seg.remove_subtree(child);
+        }
+    }
+    for name in &on_disk {
+        let p = Path::new(path).join(name);
+        if is_ignored(root, &p, opts) {
+            continue;
+        }
+        let known = seg.resolve(&p.to_string_lossy()).is_some();
+        if !known && apply_one(seg, &p, opts) {
+            n += 1;
+        }
+    }
+    Relisted::Changes(n)
 }
 
 #[cfg(test)]
@@ -478,6 +549,40 @@ mod tests {
     }
 
     #[test]
+    fn folder_skipped_by_an_outdated_device_number_is_picked_up() {
+        let f = Fixture::new();
+        let seg = f.idx.snapshot()[0].clone();
+        seg.write().unwrap().root_dev = Some(1); // as after a remount
+        let p = f.root().join("New/inside.txt");
+        write(&p);
+        // What older versions did: the folder is known but was not entered.
+        let dir = f.root().join("New");
+        let opts = scanner::options_from(&f.idx.settings());
+        assert!(apply_one(&mut seg.write().unwrap(), &dir, &opts));
+        assert_eq!(f.hits("inside"), 0);
+        assert!(f.idx.reconcile_all() > 0);
+        assert_eq!(f.hits("inside"), 1);
+        assert_eq!(f.idx.reconcile_all(), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unreadable_folder_keeps_its_entries_and_is_read_once_allowed() {
+        use std::os::unix::fs::PermissionsExt;
+        let f = Fixture::new();
+        let docs = f.root().join("Docs");
+        let mode = |m| fs::set_permissions(&docs, fs::Permissions::from_mode(m)).unwrap();
+        std::thread::sleep(Duration::from_millis(1100));
+        write(&docs.join("later.txt"));
+        mode(0o000);
+        f.idx.reconcile_all();
+        assert_eq!(f.hits("a.txt"), 1);
+        mode(0o755);
+        f.idx.reconcile_all();
+        assert_eq!(f.hits("later"), 1);
+    }
+
+    #[test]
     fn incremental_changes_survive_restart() {
         let f = Fixture::new();
         let p = f.root().join("Docs/kept.txt");
@@ -500,7 +605,7 @@ mod tests {
     #[test]
     fn live_watcher_end_to_end() {
         let f = Fixture::new();
-        f.idx.restart_live();
+        f.idx.sync_live();
         assert!(f.idx.status().watching);
         std::thread::sleep(Duration::from_millis(300)); // let the watcher settle
         write(&f.root().join("Docs/watched file.md"));
@@ -626,7 +731,7 @@ mod tests {
         drop(w);
 
         // End to end through the app's watcher (batch window included).
-        idx.restart_live();
+        idx.sync_live();
         std::thread::sleep(Duration::from_millis(500));
         let t = Instant::now();
         fs::rename(root.join("Big2"), root.join("Big3")).unwrap();

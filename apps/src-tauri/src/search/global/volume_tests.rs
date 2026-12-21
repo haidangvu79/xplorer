@@ -265,3 +265,147 @@ fn r4_symlinked_root_survives_startup_without_the_disk() {
     again.load_from_disk();
     assert_eq!(hits(&again, "kept"), 1);
 }
+
+fn wait_until(what: &str, mut done: impl FnMut() -> bool) -> Duration {
+    let start = std::time::Instant::now();
+    while !done() {
+        assert!(start.elapsed() < Duration::from_secs(5), "too slow: {what}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    println!("{what}: {:.1} s", start.elapsed().as_secs_f64());
+    start.elapsed()
+}
+
+/// An index of the disk and of a normal folder, watched like in the app.
+fn live_index(s: &Setup) -> (Arc<GlobalIndex>, PathBuf) {
+    let home = s.base().join("home");
+    write(&home.join("own.txt"));
+    let settings = GlobalIndexSettings {
+        roots: [&home, &s.mnt]
+            .map(|p| p.to_string_lossy().to_string())
+            .to_vec(),
+        ..Default::default()
+    };
+    let idx = GlobalIndex::new(settings, s.base().join("live.bin"), false);
+    let idx = Arc::new(idx);
+    idx.run_scan(None);
+    idx.sync_live();
+    idx.start_volume_monitor(idx.known_mounts());
+    std::thread::sleep(Duration::from_millis(500)); // let the watchers settle
+    (idx, home)
+}
+
+// The acceptance criteria of phase 3, end to end.
+#[test]
+#[ignore]
+fn unplug_change_elsewhere_and_plug_in_again() {
+    let mut s = Setup::new();
+    write(&s.mnt.join("Docs/old name.txt"));
+    write(&s.mnt.join("Docs/to delete.txt"));
+    let (idx, home) = live_index(&s);
+    let state = |i: usize| idx.status().roots[i].state;
+    let entries = idx.status().roots[1].entries;
+
+    s.disk.detach();
+    wait_until("offline after unplugging", || {
+        state(1) == RootState::Offline
+    });
+    let st = idx.status().roots;
+    assert_eq!(st[1].entries, entries);
+    assert_eq!(st[0].state, RootState::Ready);
+    wait_until("watcher stopped", || !idx.status().roots[1].watching);
+    assert!(idx.status().roots[0].watching);
+
+    // "Another computer" changes the disk: mounted at a path we do not watch.
+    std::thread::sleep(Duration::from_millis(1100)); // mtimes are in seconds
+    let elsewhere = s.base().join("elsewhere");
+    s.disk.attach(&elsewhere);
+    write(&elsewhere.join("New/created.txt"));
+    fs::remove_file(elsewhere.join("Docs/to delete.txt")).unwrap();
+    fs::rename(
+        elsewhere.join("Docs/old name.txt"),
+        elsewhere.join("Docs/renamed.txt"),
+    )
+    .unwrap();
+    s.disk.detach();
+
+    // The other root misses nothing while disks come and go.
+    s.disk.attach(&s.mnt);
+    write(&home.join("meanwhile.txt"));
+    wait_until("live after plugging in", || {
+        let r = &idx.status().roots[1];
+        r.state == RootState::Ready && r.watching && hits(&idx, "created") == 1
+    });
+    assert_eq!(hits(&idx, "to delete"), 0);
+    assert_eq!(hits(&idx, "old name"), 0);
+    assert_eq!(hits(&idx, "renamed"), 1);
+    assert_eq!(hits(&idx, "kept"), 1);
+    wait_until("change in the other root", || hits(&idx, "meanwhile") == 1);
+
+    // The new watcher works.
+    std::thread::sleep(Duration::from_millis(500));
+    write(&s.mnt.join("New/after.txt"));
+    wait_until("change on the disk", || hits(&idx, "after") == 1);
+    idx.stop_live();
+}
+
+#[test]
+#[ignore]
+fn swapped_disk_stays_out_until_the_right_one_returns() {
+    let mut s = Setup::new();
+    let (idx, _home) = live_index(&s);
+    s.disk.detach();
+    let mut other = Disk::new(&s.base(), "b.dmg");
+    other.attach(&s.mnt);
+    write(&s.mnt.join("stranger.txt"));
+    wait_until("offline after swapping", || {
+        idx.status().roots[1].state == RootState::Offline
+    });
+    std::thread::sleep(Duration::from_secs(3)); // give it time to go wrong
+    assert_eq!(idx.status().roots[1].state, RootState::Offline);
+    assert_eq!(hits(&idx, "stranger"), 0);
+    assert_eq!(hits(&idx, "kept"), 1);
+    idx.run_scan(None);
+    assert!(idx.status().last_error.unwrap().contains("different disk"));
+    assert_eq!(hits(&idx, "kept"), 1);
+
+    other.detach();
+    s.disk.attach(&s.mnt);
+    wait_until("live with the right disk", || {
+        idx.status().roots[1].state == RootState::Ready
+    });
+    idx.stop_live();
+}
+
+// A disk pulled out in the middle of a scan must not leave half an index.
+#[test]
+#[ignore]
+fn unplugged_while_scanning_keeps_the_old_index() {
+    let mut s = Setup::new();
+    for i in 0..2000 {
+        write(&s.mnt.join(format!("Many/d{i}/f.txt")));
+    }
+    s.idx.run_scan(None);
+    let before = s.idx.status().roots[0].entries;
+    let scan = {
+        let idx = Arc::clone(&s.idx);
+        std::thread::spawn(move || idx.run_scan(None))
+    };
+    let scanned = || {
+        s.idx
+            .ctl
+            .dirs_scanned
+            .load(std::sync::atomic::Ordering::Relaxed)
+    };
+    while !(5..1000).contains(&scanned()) && !scan.is_finished() {
+        std::hint::spin_loop();
+    }
+    s.idx.set_paused(true);
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!scan.is_finished(), "the scan was too fast for this test");
+    s.disk.detach();
+    s.idx.set_paused(false);
+    scan.join().unwrap();
+    let r = &s.idx.status().roots[0];
+    assert_eq!((r.state, r.entries), (RootState::Offline, before));
+}
