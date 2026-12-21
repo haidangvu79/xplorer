@@ -100,6 +100,16 @@ pub fn save(path: &Path, segments: &[&Segment]) -> Result<u64, String> {
     Ok(bytes.len() as u64)
 }
 
+/// Decode what `bincode::serialize` wrote. Leftover bytes are an error: they
+/// mean the body does not have the layout its version number promises.
+fn decode<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, String> {
+    use bincode::Options;
+    bincode::DefaultOptions::new()
+        .with_fixint_encoding()
+        .deserialize(body)
+        .map_err(|e| e.to_string())
+}
+
 /// Load a snapshot. Returns `Ok(None)` when there is no file, `Err` when the
 /// file exists but is unreadable or from an unknown version (caller rescans).
 /// Version 2 files are converted; their volume is not known yet.
@@ -115,13 +125,8 @@ pub fn load(path: &Path) -> Result<Option<Vec<Segment>>, String> {
     let version = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
     let body = &bytes[12..];
     let mut segments = match version {
-        VERSION => {
-            bincode::deserialize::<Snapshot>(body)
-                .map_err(|e| e.to_string())?
-                .segments
-        }
-        2 => bincode::deserialize::<SnapshotV2>(body)
-            .map_err(|e| e.to_string())?
+        VERSION => decode::<Snapshot>(body)?.segments,
+        2 => decode::<SnapshotV2>(body)?
             .segments
             .into_iter()
             .map(Segment::from)
@@ -194,6 +199,20 @@ mod tests {
     }
 
     #[test]
+    fn body_that_does_not_match_its_version_is_rejected() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("idx.bin");
+        let mut s = Segment::new("/r");
+        s.push(NO_PARENT, "/r", EntryKind::Dir, 0, 0, 0);
+        s.volume_uuid = Some("U-1".into());
+        save(&path, &[&s]).unwrap();
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes[8] = 2; // claims to be version 2
+        std::fs::write(&path, bytes).unwrap();
+        assert!(load(&path).is_err());
+    }
+
+    #[test]
     fn missing_file_is_none_and_garbage_is_error() {
         let tmp = tempfile::tempdir().unwrap();
         assert!(load(&tmp.path().join("nope.bin")).unwrap().is_none());
@@ -209,6 +228,6 @@ mod tests {
         let mut bytes = MAGIC.to_vec();
         bytes.extend_from_slice(&(VERSION + 1).to_le_bytes());
         std::fs::write(&p, bytes).unwrap();
-        assert!(load(&p).is_err());
+        assert!(load(&p).unwrap_err().contains("index version"));
     }
 }

@@ -204,12 +204,16 @@ fn r3_empty_mount_folder_does_not_wipe_the_index() {
 fn r3_other_disk_at_the_same_path_does_not_replace_the_index() {
     let mut s = Setup::new();
     s.disk.detach();
+    std::thread::sleep(Duration::from_millis(1100)); // mtimes are in seconds
     let mut other = Disk::new(&s.base(), "b.dmg");
     other.attach(&s.mnt);
     write(&s.mnt.join("Else/stranger.txt"));
     s.idx.reconcile_all();
-    assert_eq!(hits(&s.idx, "kept"), 1);
-    assert_eq!(hits(&s.idx, "stranger"), 0);
+    assert_eq!(hits(&s.idx, "kept"), 1, "after reconcile");
+    assert_eq!(hits(&s.idx, "stranger"), 0, "after reconcile");
+    s.idx.run_scan(None);
+    assert_eq!(hits(&s.idx, "kept"), 1, "after scan");
+    assert_eq!(hits(&s.idx, "stranger"), 0, "after scan");
 }
 
 // R2: the same disk comes back with another device number.

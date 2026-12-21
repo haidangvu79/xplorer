@@ -136,18 +136,47 @@ pub fn tokenize(text: &str) -> Vec<String> {
     toks
 }
 
-/// True when one segment holds the whole scope folder and its contents.
-fn covers_scope(segments: &[&Segment], scope: Option<&str>) -> bool {
-    let usable = |s: &Segment| !s.is_empty() && s.state != RootState::Denied;
+/// How a query scope relates to one segment.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scope {
+    /// No scope, or the whole segment lies inside it.
+    Whole,
+    /// Only this entry and everything below it.
+    Within(u32),
+    /// Nothing in this segment is in scope.
+    Outside,
+}
+
+fn resolve_scope(seg: &Segment, scope: Option<&str>) -> Scope {
     let Some(scope) = scope.filter(|s| !s.is_empty()) else {
-        return segments.iter().any(|s| usable(s));
+        return Scope::Whole;
     };
-    segments
-        .iter()
-        .filter(|s| usable(s))
-        .filter(|s| super::store::strip_path_prefix(scope, &s.root).is_some())
-        .filter_map(|s| s.resolve_shared(scope).map(|id| &s.entries[id as usize]))
-        .any(|e| e.kind == EntryKind::Dir && e.flags & flags::NOT_DESCENDED == 0)
+    if super::store::strip_path_prefix(scope, &seg.root).is_some() {
+        // Inside this root; `None` means it is not indexed.
+        seg.resolve_shared(scope)
+            .map_or(Scope::Outside, Scope::Within)
+    } else if super::store::strip_path_prefix(&seg.root, scope).is_some() {
+        Scope::Whole
+    } else {
+        Scope::Outside
+    }
+}
+
+/// True when the segment knows everything below the scope folder.
+fn covers(seg: &Segment, scope: Scope, has_scope: bool) -> bool {
+    const PARTIAL: u8 = flags::NOT_DESCENDED | flags::UNREADABLE;
+    if seg.is_empty() || seg.state == RootState::Denied {
+        return false;
+    }
+    match scope {
+        Scope::Within(id) => {
+            let e = &seg.entries[id as usize];
+            e.kind == EntryKind::Dir && e.flags & PARTIAL == 0
+        }
+        // A scope above the root also holds folders that are not indexed.
+        Scope::Whole => !has_scope,
+        Scope::Outside => false,
+    }
 }
 
 /// Run a query across all segments.
@@ -157,7 +186,13 @@ pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
     let tokens = tokenize(&q.text);
     let whole = fold(q.text.trim());
     let entries_searched = segments.iter().map(|s| s.live_len()).sum();
-    let scope_indexed = covers_scope(segments, q.scope.as_deref());
+    let scope = q.scope.as_deref().filter(|s| !s.is_empty());
+    // Resolved once per segment: without a child index it is a linear search.
+    let scopes: Vec<Scope> = segments.iter().map(|s| resolve_scope(s, scope)).collect();
+    let scope_indexed = segments
+        .iter()
+        .zip(&scopes)
+        .any(|(seg, sc)| covers(seg, *sc, scope.is_some()));
 
     if tokens.is_empty() && !q.has_filters() {
         return GlobalSearchResponse {
@@ -171,7 +206,7 @@ pub fn search(segments: &[&Segment], q: &GlobalQuery) -> GlobalSearchResponse {
 
     let mut candidates: Vec<Candidate> = Vec::new();
     for (si, seg) in segments.iter().enumerate() {
-        search_segment(si, seg, q, &tokens, &whole, &mut candidates);
+        search_segment(si, seg, q, scopes[si], &tokens, &whole, &mut candidates);
     }
 
     let total_matches = candidates.len();
@@ -222,6 +257,7 @@ fn search_segment(
     si: usize,
     seg: &Segment,
     q: &GlobalQuery,
+    scope: Scope,
     tokens: &[String],
     whole: &str,
     out: &mut Vec<Candidate>,
@@ -232,20 +268,10 @@ fn search_segment(
     }
 
     // -- Scope: restrict to a subtree (ids are only valid within this segment).
-    let scope_id = match &q.scope {
-        Some(scope) if !scope.is_empty() => {
-            if super::store::strip_path_prefix(scope, &seg.root).is_some() {
-                match seg.resolve_shared(scope) {
-                    Some(id) => Some(id),
-                    None => return, // scope inside this root but not indexed
-                }
-            } else if super::store::strip_path_prefix(&seg.root, scope).is_some() {
-                None // whole segment is inside the scope
-            } else {
-                return; // unrelated root
-            }
-        }
-        _ => None,
+    let scope_id = match scope {
+        Scope::Whole => None,
+        Scope::Within(id) => Some(id),
+        Scope::Outside => return,
     };
 
     // -- Extension filter -> ids for this segment (unknown extension = no match).
@@ -568,15 +594,20 @@ mod tests {
 
     #[test]
     fn size_filters_match_files_only() {
-        let small = search(
-            &[&seg()],
-            &GlobalQuery {
-                size_max: Some(u64::MAX),
+        let mut s = seg();
+        s.push(0, "shortcut", EntryKind::Symlink, 0, 0, 0);
+        let files = s.entries.iter().filter(|e| e.kind == EntryKind::File);
+        let files = files.count();
+        for (size_min, size_max) in [(None, Some(u64::MAX)), (Some(0), None)] {
+            let query = GlobalQuery {
+                size_min,
+                size_max,
                 ..Default::default()
-            },
-        );
-        assert!(small.total_matches > 0);
-        assert!(small.results.iter().all(|r| !r.is_dir));
+            };
+            let r = search(&[&s], &query);
+            assert_eq!(r.total_matches, files);
+            assert!(r.results.iter().all(|r| !r.is_dir && !r.is_symlink));
+        }
     }
 
     #[test]
@@ -594,7 +625,9 @@ mod tests {
         assert!(scoped(&s, "/home/u/Pictures"));
         assert!(!scoped(&s, "/home/u/not-indexed"));
         assert!(!scoped(&s, "/elsewhere"));
-        // The index knows only a part of a folder above the root.
+        assert!(!scoped(&s, "/home/u/Documents/reportable.txt")); // a file
+        assert!(!scoped(&Segment::new("/home/u"), "/home/u")); // never scanned
+                                                               // The index knows only a part of a folder above the root.
         assert!(!scoped(&s, "/home"));
         // Packages and other volumes are listed but not descended into.
         let id = s.resolve_shared("/home/u/Pictures").unwrap();

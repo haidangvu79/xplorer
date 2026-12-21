@@ -298,6 +298,7 @@ pub fn walk_into(
                     kind: issue_kind(&e).into(),
                     message: e.to_string(),
                 });
+                seg.entries[dir_id as usize].flags |= flags::UNREADABLE;
                 if dir_id == start_id {
                     return WalkEnd::StartUnreadable;
                 }
@@ -434,6 +435,38 @@ mod tests {
             assert!(p.iter().any(|x| x.ends_with(n)), "missing {n}");
         }
         assert_eq!(seg.state, RootState::Ready);
+        #[cfg(target_os = "macos")]
+        assert_eq!(
+            seg.volume_uuid,
+            crate::search::global::volume::volume_uuid(t.path())
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unreadable_folder_is_not_reported_as_indexed() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = tempfile::tempdir().unwrap();
+        write(&t.path().join("Locked/secret.txt"));
+        write(&t.path().join("Open/a.txt"));
+        let locked = t.path().join("Locked");
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        let seg = completed(scan_root(
+            &t.path().to_string_lossy(),
+            &opts(&[]),
+            &ScanControl::default(),
+        ));
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        let indexed = |dir: &str| {
+            let q = GlobalQuery {
+                text: "secret".into(),
+                scope: Some(t.path().join(dir).to_string_lossy().to_string()),
+                ..Default::default()
+            };
+            search(&[&seg], &q).scope_indexed
+        };
+        assert!(indexed("Open"));
+        assert!(!indexed("Locked"));
     }
 
     #[test]

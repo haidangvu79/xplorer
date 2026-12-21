@@ -32,6 +32,9 @@ pub mod flags {
     pub const NOT_DESCENDED: u8 = 2;
     /// Entry removed by an incremental update (tombstone until compaction).
     pub const DELETED: u8 = 4;
+    /// Directory that could not be listed (e.g. macOS privacy protection), so
+    /// its contents are unknown. Cleared by the next full scan.
+    pub const UNREADABLE: u8 = 8;
 }
 
 /// One file-system object. ~40 bytes; no heap allocation of its own.
