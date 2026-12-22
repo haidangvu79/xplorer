@@ -53,12 +53,33 @@ vi.mock('@radix-ui/react-select', async () => {
 // Mock theme-registry
 vi.mock('@/lib/theme-registry', () => ({
   useAllThemes: vi.fn(() => ({
+    system: {
+      name: 'System',
+      primary: '#8f8f8f',
+      bg: '#ffffff',
+      surface: '#f7f7f7',
+      text: '#1a1a1a',
+    },
+    light: {
+      name: 'Light',
+      primary: '#e5e5e5',
+      bg: '#ffffff',
+      surface: '#f7f7f7',
+      text: '#1a1a1a',
+    },
+    dark: {
+      name: 'Dark',
+      primary: '#1f1f1f',
+      bg: '#1f1f1f',
+      surface: '#191919',
+      text: '#ededed',
+    },
     glass: {
       name: 'Xplorer Glass',
-      primary: '#7c3aed',
-      bg: '#0a0a1a',
-      surface: '#1a1a2e',
-      text: '#e2e8f0',
+      primary: '#6366f1',
+      bg: 'transparent',
+      surface: 'rgba(255,255,255,0.06)',
+      text: 'rgba(255,255,255,0.92)',
     },
     'tokyo-night': {
       name: 'Tokyo Night',
@@ -166,6 +187,7 @@ describe('Settings Page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    document.documentElement.classList.remove('color-icons');
   });
 
   describe('Page Layout', () => {
@@ -419,6 +441,51 @@ describe('Settings Page', () => {
       await waitFor(() => {
         expect(mainSection.getByText('theme')).toBeInTheDocument();
         expect(mainSection.getByText('themeDesc')).toBeInTheDocument();
+        expect(mainSection.getByRole('radio', { name: 'System' })).toHaveAttribute(
+          'aria-checked',
+          'true',
+        );
+        expect(mainSection.getByRole('radio', { name: 'Light' })).toBeInTheDocument();
+        expect(mainSection.getByRole('radio', { name: 'Dark' })).toBeInTheDocument();
+        expect(mainSection.getByRole('radio', { name: 'Xplorer Glass' })).toBeInTheDocument();
+        expect(mainSection.getByRole('radio', { name: 'Tokyo Night' })).toBeInTheDocument();
+      });
+    });
+
+    it('switches theme and persists it to UI state', async () => {
+      render(<Settings />);
+
+      const mainContent = document.querySelector('main')!;
+      const mainSection = within(mainContent);
+
+      const darkOption = await mainSection.findByRole('radio', { name: 'Dark' });
+      fireEvent.click(darkOption);
+
+      await waitFor(() => {
+        expect(darkOption).toHaveAttribute('aria-checked', 'true');
+        const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
+        expect(saved.theme).toBe('dark');
+      });
+    });
+
+    it('renders Coloured file icons toggle off by default and toggles html.color-icons', async () => {
+      render(<Settings />);
+
+      await waitFor(() => {
+        const iconToggle = document.getElementById('coloredFileIcons') as HTMLButtonElement;
+        expect(iconToggle).toBeInTheDocument();
+        expect(iconToggle.getAttribute('aria-checked')).toBe('false');
+      });
+      expect(document.documentElement.classList.contains('color-icons')).toBe(false);
+
+      const iconToggle = document.getElementById('coloredFileIcons') as HTMLButtonElement;
+      fireEvent.click(iconToggle);
+
+      await waitFor(() => {
+        expect(iconToggle.getAttribute('aria-checked')).toBe('true');
+        expect(document.documentElement.classList.contains('color-icons')).toBe(true);
+        const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
+        expect(saved.coloredFileIcons).toBe(true);
       });
     });
 

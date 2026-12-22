@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import {
   Palette,
+  FolderClosed,
+  Check,
   Globe,
   Type,
   Sparkles,
@@ -15,9 +17,14 @@ import {
 } from 'lucide-react';
 import { startTour, resetTourCompleted } from '@/hooks/use-tour';
 import { resetBetaWarning } from '@/components/dialogs/BetaWarningDialog';
-import { applyFontSize } from '@/lib/utils';
+import { applyFontSize, type ThemeDef } from '@/lib/utils';
 import { useAllThemes } from '@/lib/theme-registry';
-import { loadSavedTheme, saveTheme } from '@/lib/ui-state';
+import {
+  loadSavedTheme,
+  saveTheme,
+  loadColoredFileIcons,
+  saveColoredFileIcons,
+} from '@/lib/ui-state';
 import {
   Toggle,
   SelectField,
@@ -47,11 +54,17 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
   const { t, i18n } = useTranslation();
   const allThemes = useAllThemes();
   const [theme, setTheme] = useState(() => loadSavedTheme());
+  const [coloredIcons, setColoredIcons] = useState(() => loadColoredFileIcons());
 
-  const themes = Object.entries(allThemes).map(([key, th]) => ({
-    value: key,
-    label: th.name,
-  }));
+  const themeEntries = Object.entries(allThemes);
+
+  const getSwatchHalves = (key: string, th: ThemeDef): [string, string] => {
+    if (key === 'system') {
+      return [allThemes.light?.bg ?? th.bg, allThemes.dark?.bg ?? th.text];
+    }
+    const left = th.bg === 'transparent' ? th.primary : th.bg;
+    return [left, th.primary];
+  };
 
   const fontSizes = [
     { value: 'small', label: t('settings.general.small') },
@@ -69,20 +82,68 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
   return (
     <div className="space-y-1">
       <SectionTitle title={t('settings.general.appearance')} />
+      <div className="rounded-lg px-4 py-3">
+        <div className="mb-2.5 flex items-center gap-3">
+          <Palette size={18} className="shrink-0 text-xp-text-secondary" />
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-xp-text">{t('settings.general.theme')}</div>
+            <div className="mt-0.5 text-xs leading-relaxed text-xp-text-secondary">
+              {t('settings.general.themeDesc')}
+            </div>
+          </div>
+        </div>
+        <div
+          role="radiogroup"
+          aria-label={t('settings.general.theme')}
+          className="ml-[30px] grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          {themeEntries.map(([key, th]) => {
+            const isSelected = theme === key;
+            const [leftColor, rightColor] = getSwatchHalves(key, th);
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => {
+                  setTheme(key);
+                  saveTheme(key);
+                  updateSetting('theme', key);
+                }}
+                className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
+                  isSelected
+                    ? 'border-xp-focus bg-xp-selected font-medium text-xp-text'
+                    : 'border-xp-border bg-xp-surface/50 text-xp-text-secondary hover:border-xp-border-light hover:bg-xp-surface-light hover:text-xp-text'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-4 w-4 shrink-0 overflow-hidden rounded-full border border-xp-border-light"
+                >
+                  <span className="h-full w-1/2" style={{ backgroundColor: leftColor }} />
+                  <span className="h-full w-1/2" style={{ backgroundColor: rightColor }} />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{th.name}</span>
+                {isSelected && <Check size={13} className="shrink-0 text-xp-text" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <SettingRow
-        icon={Palette}
-        label={t('settings.general.theme')}
-        description={t('settings.general.themeDesc')}
+        icon={FolderClosed}
+        label={t('settings.general.coloredFileIcons')}
+        description={t('settings.general.coloredFileIconsDesc')}
       >
-        <SelectField
-          label={t('settings.general.theme')}
-          value={theme}
+        <Toggle
+          id="coloredFileIcons"
+          label={t('settings.general.coloredFileIcons')}
+          checked={coloredIcons}
           onChange={(v) => {
-            setTheme(v);
-            saveTheme(v);
-            updateSetting('theme', v);
+            setColoredIcons(v);
+            saveColoredFileIcons(v);
           }}
-          options={themes}
         />
       </SettingRow>
       <SettingRow
@@ -187,7 +248,7 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
             setLocation('/');
             setTimeout(() => startTour(), 300);
           }}
-          className="flex items-center gap-2 rounded-md bg-xp-blue px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          className="flex items-center gap-2 rounded-md bg-xp-fill px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >
           {t('settings.general.replayTour')}
         </button>
@@ -202,7 +263,7 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
             resetBetaWarning();
             setLocation('/');
           }}
-          className="flex items-center gap-2 rounded-md bg-amber-500 px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          className="flex items-center gap-2 rounded-md border border-xp-orange/40 bg-xp-orange/15 px-3 py-2 text-sm font-medium text-xp-orange transition-colors hover:bg-xp-orange/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >
           {t('settings.general.showWarning')}
         </button>
@@ -211,8 +272,14 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
       <Divider />
       <div className="px-4 pt-4">
         <button
-          onClick={() => setSettings(DEFAULT_SETTINGS)}
-          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-xp-red transition-colors hover:bg-xp-red/10"
+          onClick={() => {
+            setSettings(DEFAULT_SETTINGS);
+            setTheme(DEFAULT_SETTINGS.theme);
+            saveTheme(DEFAULT_SETTINGS.theme);
+            setColoredIcons(false);
+            saveColoredFileIcons(false);
+          }}
+          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-xp-red transition-colors hover:bg-xp-red/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >
           <RotateCcw size={14} />
           {t('settings.resetAll')}

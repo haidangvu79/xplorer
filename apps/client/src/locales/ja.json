@@ -267,6 +267,8 @@
       "appearance": "外観",
       "theme": "テーマ",
       "themeDesc": "アプリケーションの配色",
+      "coloredFileIcons": "カラーファイルアイコン",
+      "coloredFileIconsDesc": "ファイルとフォルダのアイコンを種類別に色分け表示",
       "language": "言語",
       "languageDesc": "お好みの言語を選択",
       "fontSize": "フォントサイズ",

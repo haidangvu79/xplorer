@@ -3,6 +3,7 @@ import { twMerge } from 'tailwind-merge';
 import { FileEntry, FolderSizeInfo } from '@/lib/tauri-api';
 import React from 'react';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { getFolderColorHex } from '@/lib/folder-colors';
 import {
   FolderClosed,
   FolderOpen,
@@ -91,24 +92,31 @@ export const cn = (...inputs: ClassValue[]) => {
 };
 
 // Helper to create a file icon element
-const icon = (Icon: LucideIcon, color: string): React.ReactNode =>
-  React.createElement(Icon, { size: '1em', className: `inline-block ${color}` });
+const icon = (Icon: LucideIcon, colorClass: string, inlineColor?: string | null): React.ReactNode =>
+  React.createElement(Icon, {
+    size: '1em',
+    className: `inline-block xp-file-icon ${colorClass}`,
+    style: inlineColor ? { color: inlineColor } : undefined,
+  });
 
 // File icon mapping utility
 export const getFileIcon = (fileEntry: FileEntry): React.ReactNode => {
-  if (fileEntry.is_dir) return icon(FolderClosed, 'text-xp-blue');
+  if (fileEntry.is_dir) {
+    const folderColor = fileEntry.path ? getFolderColorHex(fileEntry.path) : null;
+    return icon(FolderClosed, 'xp-file-icon-blue', folderColor);
+  }
 
   const ext = fileEntry.name.split('.').pop()?.toLowerCase();
   switch (ext) {
     case 'txt':
     case 'md':
     case 'log':
-      return icon(FileText, 'text-xp-text-muted');
+      return icon(FileText, 'xp-file-icon-muted');
     case 'js':
     case 'ts':
     case 'jsx':
     case 'tsx':
-      return icon(FileCode, 'text-xp-yellow');
+      return icon(FileCode, 'xp-file-icon-yellow');
     case 'py':
     case 'rb':
     case 'go':
@@ -117,18 +125,18 @@ export const getFileIcon = (fileEntry: FileEntry): React.ReactNode => {
     case 'c':
     case 'cpp':
     case 'cs':
-      return icon(FileCode, 'text-xp-green');
+      return icon(FileCode, 'xp-file-icon-green');
     case 'html':
     case 'css':
     case 'scss':
     case 'sass':
-      return icon(Globe, 'text-xp-orange');
+      return icon(Globe, 'xp-file-icon-orange');
     case 'json':
     case 'xml':
     case 'yaml':
     case 'yml':
     case 'toml':
-      return icon(FileJson, 'text-xp-green');
+      return icon(FileJson, 'xp-file-icon-green');
     case 'jpg':
     case 'jpeg':
     case 'png':
@@ -136,53 +144,53 @@ export const getFileIcon = (fileEntry: FileEntry): React.ReactNode => {
     case 'svg':
     case 'webp':
     case 'ico':
-      return icon(ImageIcon, 'text-xp-purple');
+      return icon(ImageIcon, 'xp-file-icon-purple');
     case 'mp4':
     case 'avi':
     case 'mkv':
     case 'mov':
     case 'webm':
-      return icon(Film, 'text-xp-red');
+      return icon(Film, 'xp-file-icon-red');
     case 'mp3':
     case 'wav':
     case 'flac':
     case 'ogg':
     case 'aac':
-      return icon(Music, 'text-xp-cyan');
+      return icon(Music, 'xp-file-icon-cyan');
     case 'pdf':
-      return icon(BookOpen, 'text-xp-red');
+      return icon(BookOpen, 'xp-file-icon-red');
     case 'doc':
     case 'docx':
-      return icon(FileText, 'text-xp-blue');
+      return icon(FileText, 'xp-file-icon-blue');
     case 'xls':
     case 'xlsx':
     case 'csv':
-      return icon(FileSpreadsheet, 'text-xp-green');
+      return icon(FileSpreadsheet, 'xp-file-icon-green');
     case 'ppt':
     case 'pptx':
-      return icon(Presentation, 'text-xp-orange');
+      return icon(Presentation, 'xp-file-icon-orange');
     case 'zip':
     case 'rar':
     case '7z':
     case 'tar':
     case 'gz':
     case 'bz2':
-      return icon(Package, 'text-xp-orange');
+      return icon(Package, 'xp-file-icon-orange');
     case 'exe':
     case 'msi':
     case 'dmg':
     case 'app':
-      return icon(Settings, 'text-xp-text-muted');
+      return icon(Settings, 'xp-file-icon-muted');
     case 'sh':
     case 'bash':
     case 'zsh':
     case 'bat':
     case 'cmd':
-      return icon(Zap, 'text-xp-yellow');
+      return icon(Zap, 'xp-file-icon-yellow');
     case 'chat':
-      return icon(MessageSquare, 'text-xp-purple');
+      return icon(MessageSquare, 'xp-file-icon-purple');
     default:
-      return icon(FileIcon, 'text-xp-text-muted');
+      return icon(FileIcon, 'xp-file-icon-muted');
   }
 };
 

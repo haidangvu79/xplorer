@@ -4,11 +4,12 @@ import { createRoot } from 'react-dom/client';
 import './i18n';
 import App from './App';
 import './index.css';
-import { migrateUiState, startTheme } from './lib/ui-state';
+import { migrateUiState, startTheme, startColoredFileIcons } from './lib/ui-state';
 
 // Before the first render, so the window never flashes another theme.
 migrateUiState();
 startTheme();
+startColoredFileIcons();
 
 // Once bundled, Prism starts before refractor can tell it not to highlight the
 // page by itself, and that pass overwrites code previews with "[object Object]".

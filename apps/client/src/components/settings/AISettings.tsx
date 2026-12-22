@@ -148,12 +148,12 @@ const AISettings = ({
 
       {/* ── Xplorer Cloud mode ── */}
       {(settings.aiServiceMode || 'cloud') === 'cloud' && (
-        <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+        <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
           <div className="mb-2 flex items-center gap-3">
-            <Brain size={18} className="text-xp-text-secondary shrink-0" />
+            <Brain size={18} className="shrink-0 text-xp-text-secondary" />
             <div>
-              <div className="text-xp-text text-sm font-medium">{t('settings.ai.cloudModel')}</div>
-              <div className="text-xp-text-secondary mt-0.5 text-xs">
+              <div className="text-sm font-medium text-xp-text">{t('settings.ai.cloudModel')}</div>
+              <div className="mt-0.5 text-xs text-xp-text-secondary">
                 {t('settings.ai.cloudModelDesc')}
               </div>
             </div>
@@ -164,9 +164,9 @@ const AISettings = ({
               value={settings.aiCloudModel || 'anthropic/claude-sonnet-4'}
               onChange={(e) => updateSetting('aiCloudModel', e.target.value)}
               placeholder="anthropic/claude-sonnet-4"
-              className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+              className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
             />
-            <div className="text-xp-text-secondary/60 mt-1 text-[10px]">
+            <div className="mt-1 text-[10px] text-xp-text-muted">
               {t('settings.ai.cloudModelHint')}
             </div>
           </div>
@@ -199,14 +199,14 @@ const AISettings = ({
           </SettingRow>
 
           {/* Custom model text input */}
-          <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+          <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
             <div className="mb-2 flex items-center gap-3">
-              <Brain size={18} className="text-xp-text-secondary shrink-0" />
+              <Brain size={18} className="shrink-0 text-xp-text-secondary" />
               <div>
-                <div className="text-xp-text text-sm font-medium">
+                <div className="text-sm font-medium text-xp-text">
                   {t('settings.ai.customModel')}
                 </div>
-                <div className="text-xp-text-secondary mt-0.5 text-xs">
+                <div className="mt-0.5 text-xs text-xp-text-secondary">
                   {t('settings.ai.customModelDesc')}
                 </div>
               </div>
@@ -226,21 +226,21 @@ const AISettings = ({
                     } as Record<string, string>
                   )[settings.aiCustomProvider] || 'llama3'
                 }
-                className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+                className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
               />
             </div>
           </div>
 
           {/* Custom API key — not shown for Ollama */}
           {settings.aiCustomProvider !== 'ollama' && (
-            <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+            <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
               <div className="mb-2 flex items-center gap-3">
-                <Key size={18} className="text-xp-text-secondary shrink-0" />
+                <Key size={18} className="shrink-0 text-xp-text-secondary" />
                 <div>
-                  <div className="text-xp-text text-sm font-medium">
+                  <div className="text-sm font-medium text-xp-text">
                     {t('settings.ai.customApiKey')}
                   </div>
-                  <div className="text-xp-text-secondary mt-0.5 text-xs">
+                  <div className="mt-0.5 text-xs text-xp-text-secondary">
                     {t('settings.ai.customApiKeyDesc')}
                   </div>
                 </div>
@@ -258,12 +258,12 @@ const AISettings = ({
                       } as Record<string, string>
                     )[settings.aiCustomProvider] || 'sk-...'
                   }
-                  className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 pr-16 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+                  className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 pr-16 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
                 />
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
-                  className="text-xp-text-secondary hover:text-xp-text hover:bg-xp-surface-light absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded px-2 py-1 text-xs transition-colors"
+                  className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded px-2 py-1 text-xs text-xp-text-secondary transition-colors hover:bg-xp-surface-light hover:text-xp-text"
                 >
                   {showApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
                   {showApiKey ? t('settings.ai.hideKey') : t('settings.ai.showKey')}
@@ -278,12 +278,12 @@ const AISettings = ({
       <SectionTitle title={t('settings.ai.agentAdvanced')} />
 
       {/* Anthropic API Key */}
-      <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+      <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
         <div className="mb-2 flex items-center gap-3">
-          <Key size={18} className="text-xp-text-secondary shrink-0" />
+          <Key size={18} className="shrink-0 text-xp-text-secondary" />
           <div>
-            <div className="text-xp-text text-sm font-medium">{t('settings.ai.apiKey')}</div>
-            <div className="text-xp-text-secondary mt-0.5 text-xs">
+            <div className="text-sm font-medium text-xp-text">{t('settings.ai.apiKey')}</div>
+            <div className="mt-0.5 text-xs text-xp-text-secondary">
               {t('settings.ai.apiKeyDesc')}
             </div>
           </div>
@@ -297,12 +297,12 @@ const AISettings = ({
             placeholder={
               agentSettings.has_api_key ? `••••••••  (${t('settings.ai.keyIsSet')})` : 'sk-ant-...'
             }
-            className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 pr-16 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+            className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 pr-16 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
           />
           <button
             type="button"
             onClick={() => setShowApiKey(!showApiKey)}
-            className="text-xp-text-secondary hover:text-xp-text hover:bg-xp-surface-light absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded px-2 py-1 text-xs transition-colors"
+            className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded px-2 py-1 text-xs text-xp-text-secondary transition-colors hover:bg-xp-surface-light hover:text-xp-text"
           >
             {showApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
             {showApiKey ? t('settings.ai.hideKey') : t('settings.ai.showKey')}
@@ -374,12 +374,12 @@ const AISettings = ({
 
       {/* Third-party API Key — shows when a non-Anthropic model is selected */}
       {isNonAnthropicModel && (
-        <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+        <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
           <div className="mb-2 flex items-center gap-3">
-            <Key size={18} className="text-xp-text-secondary shrink-0" />
+            <Key size={18} className="shrink-0 text-xp-text-secondary" />
             <div>
-              <div className="text-xp-text text-sm font-medium">{thirdPartyKeyLabel}</div>
-              <div className="text-xp-text-secondary mt-0.5 text-xs">{thirdPartyKeyDesc}</div>
+              <div className="text-sm font-medium text-xp-text">{thirdPartyKeyLabel}</div>
+              <div className="mt-0.5 text-xs text-xp-text-secondary">{thirdPartyKeyDesc}</div>
             </div>
           </div>
           <div className="relative ml-[30px]">
@@ -392,12 +392,12 @@ const AISettings = ({
                   ? `••••••••  (${t('settings.ai.keyIsSet')})`
                   : 'sk-...'
               }
-              className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 pr-16 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+              className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 pr-16 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
             />
             <button
               type="button"
               onClick={() => setShowOpenaiKey(!showOpenaiKey)}
-              className="text-xp-text-secondary hover:text-xp-text hover:bg-xp-surface-light absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded px-2 py-1 text-xs transition-colors"
+              className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded px-2 py-1 text-xs text-xp-text-secondary transition-colors hover:bg-xp-surface-light hover:text-xp-text"
             >
               {showOpenaiKey ? <EyeOff size={14} /> : <Eye size={14} />}
               {showOpenaiKey ? t('settings.ai.hideKey') : t('settings.ai.showKey')}
@@ -433,12 +433,12 @@ const AISettings = ({
       </SettingRow>
 
       {/* AI Search Model */}
-      <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+      <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
         <div className="mb-2 flex items-center gap-3">
-          <Brain size={18} className="text-xp-text-secondary shrink-0" />
+          <Brain size={18} className="shrink-0 text-xp-text-secondary" />
           <div>
-            <div className="text-xp-text text-sm font-medium">{t('settings.ai.searchModel')}</div>
-            <div className="text-xp-text-secondary mt-0.5 text-xs">
+            <div className="text-sm font-medium text-xp-text">{t('settings.ai.searchModel')}</div>
+            <div className="mt-0.5 text-xs text-xp-text-secondary">
               {t('settings.ai.searchModelDesc')}
             </div>
           </div>
@@ -449,21 +449,21 @@ const AISettings = ({
             value={settings.aiSearchModel || ''}
             onChange={(e) => updateSetting('aiSearchModel', e.target.value)}
             placeholder={searchModelPlaceholder}
-            className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+            className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
           />
         </div>
       </div>
 
       {/* AI Search API Key (for Claude/OpenAI) */}
       {settings.aiSearchProvider !== 'auto' && settings.aiSearchProvider !== 'ollama' && (
-        <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+        <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
           <div className="mb-2 flex items-center gap-3">
-            <Key size={18} className="text-xp-text-secondary shrink-0" />
+            <Key size={18} className="shrink-0 text-xp-text-secondary" />
             <div>
-              <div className="text-xp-text text-sm font-medium">
+              <div className="text-sm font-medium text-xp-text">
                 {t('settings.ai.searchApiKey')}
               </div>
-              <div className="text-xp-text-secondary mt-0.5 text-xs">
+              <div className="mt-0.5 text-xs text-xp-text-secondary">
                 {t('settings.ai.searchApiKeyDesc')}
               </div>
             </div>
@@ -478,21 +478,21 @@ const AISettings = ({
                   settings.aiSearchProvider
                 ] || 'sk-...'
               }
-              className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+              className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
             />
           </div>
         </div>
       )}
 
       {/* Ollama URL */}
-      <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+      <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
         <div className="mb-2 flex items-center gap-3">
-          <Cpu size={18} className="text-xp-text-secondary shrink-0" />
+          <Cpu size={18} className="shrink-0 text-xp-text-secondary" />
           <div>
-            <div className="text-xp-text text-sm font-medium">
+            <div className="text-sm font-medium text-xp-text">
               {t('settings.ai.ollamaEndpoint')}
             </div>
-            <div className="text-xp-text-secondary mt-0.5 text-xs">
+            <div className="mt-0.5 text-xs text-xp-text-secondary">
               {t('settings.ai.ollamaEndpointDesc')}
             </div>
           </div>
@@ -503,7 +503,7 @@ const AISettings = ({
             defaultValue={localStorage.getItem(STORAGE_KEYS.OLLAMA_URL) || 'http://localhost:11434'}
             onChange={(e) => localStorage.setItem(STORAGE_KEYS.OLLAMA_URL, e.target.value)}
             placeholder="http://localhost:11434"
-            className="border-xp-border bg-xp-bg text-xp-text hover:border-xp-text-secondary focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border px-3 font-mono text-sm transition-colors focus:outline-none focus:ring-1"
+            className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
           />
         </div>
       </div>
@@ -512,18 +512,18 @@ const AISettings = ({
       <SectionTitle title={t('settings.ai.agentSection')} />
 
       {/* Max Turns */}
-      <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+      <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <SlidersHorizontal size={18} className="text-xp-text-secondary shrink-0" />
+            <SlidersHorizontal size={18} className="shrink-0 text-xp-text-secondary" />
             <div>
-              <div className="text-xp-text text-sm font-medium">{t('settings.ai.maxTurns')}</div>
-              <div className="text-xp-text-secondary mt-0.5 text-xs">
+              <div className="text-sm font-medium text-xp-text">{t('settings.ai.maxTurns')}</div>
+              <div className="mt-0.5 text-xs text-xp-text-secondary">
                 {t('settings.ai.maxTurnsDesc')}
               </div>
             </div>
           </div>
-          <span className="text-xp-accent text-sm font-medium tabular-nums">
+          <span className="text-sm font-medium tabular-nums text-xp-text">
             {agentSettings.max_turns}
           </span>
         </div>
@@ -535,9 +535,9 @@ const AISettings = ({
             max={50}
             value={agentSettings.max_turns}
             onChange={(e) => updateAgentSetting('max_turns', Number(e.target.value))}
-            className="bg-xp-border accent-xp-accent [&::-webkit-slider-thumb]:bg-xp-accent h-1.5 w-full cursor-pointer appearance-none rounded-full [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:shadow-md"
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-xp-border accent-xp-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-xp-fill [&::-webkit-slider-thumb]:shadow-sm"
           />
-          <div className="text-xp-text-secondary/60 mt-1 flex justify-between text-[10px]">
+          <div className="mt-1 flex justify-between text-[10px] text-xp-text-muted">
             <span>5</span>
             <span>50</span>
           </div>
@@ -560,20 +560,20 @@ const AISettings = ({
 
       {/* Thinking Budget — conditional */}
       {agentSettings.thinking_enabled && (
-        <div className="hover:bg-xp-surface-light/50 rounded-lg px-4 py-3 transition-colors">
+        <div className="rounded-lg px-4 py-3 transition-colors hover:bg-xp-surface-light/50">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <SlidersHorizontal size={18} className="text-xp-text-secondary shrink-0" />
+              <SlidersHorizontal size={18} className="shrink-0 text-xp-text-secondary" />
               <div>
-                <div className="text-xp-text text-sm font-medium">
+                <div className="text-sm font-medium text-xp-text">
                   {t('settings.ai.thinkingBudget')}
                 </div>
-                <div className="text-xp-text-secondary mt-0.5 text-xs">
+                <div className="mt-0.5 text-xs text-xp-text-secondary">
                   {t('settings.ai.thinkingBudgetDesc')}
                 </div>
               </div>
             </div>
-            <span className="text-xp-accent text-sm font-medium tabular-nums">
+            <span className="text-sm font-medium tabular-nums text-xp-text">
               {agentSettings.thinking_budget.toLocaleString()}
             </span>
           </div>
@@ -585,9 +585,9 @@ const AISettings = ({
               step={5000}
               value={agentSettings.thinking_budget}
               onChange={(e) => updateAgentSetting('thinking_budget', Number(e.target.value))}
-              className="bg-xp-border accent-xp-accent [&::-webkit-slider-thumb]:bg-xp-accent h-1.5 w-full cursor-pointer appearance-none rounded-full [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:shadow-md"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-xp-border accent-xp-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-xp-fill [&::-webkit-slider-thumb]:shadow-sm"
             />
-            <div className="text-xp-text-secondary/60 mt-1 flex justify-between text-[10px]">
+            <div className="mt-1 flex justify-between text-[10px] text-xp-text-muted">
               <span>5K</span>
               <span>50K</span>
             </div>
@@ -610,7 +610,7 @@ const AISettings = ({
               thinking_budget: 10000,
             });
           }}
-          className="text-xp-text-secondary hover:text-xp-text hover:bg-xp-surface-light flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors"
+          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-xp-text-secondary transition-colors hover:bg-xp-surface-light hover:text-xp-text"
         >
           <RotateCcw size={14} />
           {t('settings.ai.resetAgent')}
