@@ -287,7 +287,7 @@ const HistoryEntry = ({
                   borderRadius: '4px',
                   padding: '2px 8px',
                   cursor: 'pointer',
-                  color: 'var(--xp-blue, #7aa2f7)',
+                  color: 'var(--xp-accent-text)',
                   fontSize: '10px',
                   display: 'flex',
                   alignItems: 'center',

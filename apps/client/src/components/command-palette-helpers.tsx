@@ -146,7 +146,7 @@ export const fuzzyScore = (query: string, target: string, matchIndices: number[]
 // ── Hoisted style objects (created once, never re-allocated) ────────────────
 
 export const highlightStyle: React.CSSProperties = {
-  color: 'var(--xp-blue, #7aa2f7)',
+  color: 'var(--xp-accent-text)',
   fontWeight: 600,
 };
 

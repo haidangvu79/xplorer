@@ -102,7 +102,21 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "还原",
-    "closeWindow": "关闭窗口"
+    "closeWindow": "关闭窗口",
+    "more": "更多操作",
+    "togglePreview": "显示或隐藏侧面板",
+    "bottomPanel": "终端和输出",
+    "settings": "设置",
+    "panels": {
+      "title": "面板",
+      "preview": "文件预览",
+      "contentSearch": "内容搜索",
+      "chat": "AI 聊天",
+      "agents": "智能体",
+      "performance": "性能",
+      "extensions": "扩展",
+      "marketplace": "扩展市场"
+    }
   },
   "statusBar": {
     "fileCount": "文件数量和选择",
@@ -713,11 +727,11 @@
     },
     "extensions": {
       "title": "扩展和面板",
-      "description": "从侧边栏访问文件预览面板、AI 聊天助手、扩展市场等。"
+      "description": "在此菜单的“面板”中打开文件预览、AI 聊天、扩展和扩展市场等。"
     },
     "terminal": {
       "title": "终端和输出",
-      "description": "在 Xplorer 内打开集成终端、查看输出日志和管理 Git 操作。点击此按钮或按 Ctrl+`。"
+      "description": "从此菜单打开终端、输出日志和 Git 面板，或按 Ctrl+`。"
     },
     "shortcuts": {
       "title": "键盘快捷键",
@@ -2178,7 +2192,8 @@
       "revealFailedTitle": "无法在文件夹中显示",
       "revealFailedDescription": "在文件管理器中显示失败：{{error}}",
       "revealFailedFallback": "无法在文件管理器中显示此项目。"
-    }
+    },
+    "options": "搜索选项"
   },
   "agentManager": {
     "sections": {

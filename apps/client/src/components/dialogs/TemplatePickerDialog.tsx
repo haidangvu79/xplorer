@@ -218,7 +218,7 @@ const s = {
   },
   footerLink: {
     fontSize: '12px',
-    color: 'var(--xp-blue)',
+    color: 'var(--xp-accent-text)',
     background: 'none',
     border: 'none',
     cursor: 'pointer',

@@ -21,6 +21,8 @@ import SidebarCollections from '@/components/explorer/sidebar/SidebarCollections
 import SidebarDrives from '@/components/explorer/sidebar/SidebarDrives';
 import SidebarFileTree from '@/components/explorer/sidebar/SidebarFileTree';
 
+const EXPLORER_TAB = '__explorer__';
+
 export interface LeftSidebarHandle {
   focusSearch: () => void;
 }
@@ -64,19 +66,16 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
 ) {
   const searchPanelRef = useRef<SearchResultsPanelHandle>(null);
 
-  useImperativeHandle(ref, () => ({
-    focusSearch: () => {
-      if (!searchPanelOpen && onToggleSearchPanel) {
-        onToggleSearchPanel();
-        setTimeout(() => searchPanelRef.current?.focus(), 100);
-      } else {
-        searchPanelRef.current?.focus();
-      }
-    },
-  }));
-
   // ─── Extension sidebar tabs ────────────────────────────────────────────
   const [activeExtensionTab, setActiveExtensionTab] = useState<string | null>(null);
+
+  useImperativeHandle(ref, () => ({
+    focusSearch: () => {
+      setActiveExtensionTab(null);
+      // After the render that brings the search box back from an extension tab
+      setTimeout(() => searchPanelRef.current?.focus(), 0);
+    },
+  }));
 
   const extRefreshKey = useSyncExternalStore(
     extensionHost.subscribe,
@@ -92,76 +91,50 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [extRefreshKey]);
 
-  let activeTabId: string;
-  if (activeExtensionTab) {
-    activeTabId = activeExtensionTab;
-  } else if (searchPanelOpen) {
-    activeTabId = '__search__';
-  } else {
-    activeTabId = '__explorer__';
-  }
-
-  const handleTabClick = (tabId: string) => {
-    if (tabId === '__explorer__') {
-      setActiveExtensionTab(null);
-      if (searchPanelOpen && onToggleSearchPanel) onToggleSearchPanel();
-    } else if (tabId === '__search__') {
-      setActiveExtensionTab(null);
-      if (!searchPanelOpen && onToggleSearchPanel) onToggleSearchPanel();
-    } else {
-      if (searchPanelOpen && onToggleSearchPanel) onToggleSearchPanel();
-      setActiveExtensionTab(tabId);
-    }
-  };
-
   // ─── Section collapsed state + resize ─────────────────────────────────
   const { sectionCollapsed, sectionHeights, toggleSection, onResizeStart } = useSidebarResize();
+
+  const renderExtensionTab = (tabId: string): React.ReactNode => {
+    const renderer = extensionHost.getSidebarTabRenderer(tabId);
+    if (renderer) return renderer({ currentPath, isActive: true });
+    return (
+      <div className="flex flex-1 items-center justify-center p-4 text-xs text-xp-text-muted">
+        Extension tab not available
+      </div>
+    );
+  };
 
   return (
     <nav
       data-tour={dataTour}
       role="navigation"
       aria-label="File explorer sidebar"
-      className="bg-xp-surface border-xp-border flex flex-shrink-0 flex-col border-r"
+      className="flex flex-shrink-0 flex-col border-r border-xp-border bg-xp-surface"
       style={{ width: width ?? 256, minHeight: 0, overflow: 'hidden' }}
     >
-      {/* Sidebar tab bar */}
-      {onToggleSearchPanel && (
+      {/* Only needed when an extension adds a tab */}
+      {extensionSidebarTabs.length > 0 && (
         <SidebarTabBar
-          activeTabId={activeTabId}
-          onTabClick={handleTabClick}
+          activeTabId={activeExtensionTab ?? EXPLORER_TAB}
+          onTabClick={(id) => setActiveExtensionTab(id === EXPLORER_TAB ? null : id)}
           extensionTabs={extensionSidebarTabs}
         />
       )}
 
-      {/* Search panel */}
-      {activeTabId === '__search__' && (
+      {activeExtensionTab ? (
+        renderExtensionTab(activeExtensionTab)
+      ) : (
         <SearchResultsPanel
           ref={searchPanelRef}
           basePath={currentPath}
           navigateToPath={navigateToPath}
           onFileSelect={handleFileClick}
           onFileOpen={handleFileOpen}
-        />
-      )}
-
-      {/* Extension sidebar tab content */}
-      {activeExtensionTab &&
-        (() => {
-          const renderer = extensionHost.getSidebarTabRenderer(activeExtensionTab);
-          if (!renderer) {
-            return (
-              <div className="text-xp-text-muted flex flex-1 items-center justify-center p-4 text-xs">
-                Extension tab not available
-              </div>
-            );
-          }
-          return renderer({ currentPath, isActive: true });
-        })()}
-
-      {/* Explorer content (default) */}
-      {activeTabId === '__explorer__' && (
-        <>
+          open={searchPanelOpen}
+          onOpenChange={(open) => {
+            if (open !== searchPanelOpen) onToggleSearchPanel?.();
+          }}
+        >
           <SidebarQuickAccess
             currentPath={currentPath}
             navigateToPath={navigateToPath}
@@ -219,7 +192,7 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
             collapsed={sectionCollapsed.fileTree}
             onToggleCollapsed={() => toggleSection('fileTree')}
           />
-        </>
+        </SearchResultsPanel>
       )}
     </nav>
   );

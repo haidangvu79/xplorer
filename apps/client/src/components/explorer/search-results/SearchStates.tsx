@@ -204,7 +204,7 @@ export const NoResultsState = ({
           style={{
             marginTop: '4px',
             fontSize: '11px',
-            color: 'var(--xp-blue)',
+            color: 'var(--xp-accent-text)',
             background: 'none',
             border: '1px solid var(--xp-border)',
             borderRadius: '4px',

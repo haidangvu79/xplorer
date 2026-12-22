@@ -2,10 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import LeftSidebar from '@/components/explorer/LeftSidebar';
+import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { FileEntry, TauriAPI } from '@/lib/tauri-api';
 
 // Mock constants
-vi.mock('@/lib/constants', () => ({
+vi.mock('@/lib/constants', async (original) => ({
+  ...(await original<typeof import('@/lib/constants')>()),
   isWindows: true,
   isMac: false,
   PATH_SEPARATOR: '\\',
@@ -211,7 +213,47 @@ describe('LeftSidebar', () => {
     });
   });
 
+  describe('Search and places', () => {
+    const lastPlaces = () => screen.queryByText('quickAccess');
+
+    it('shows the search box above the places', async () => {
+      render(<LeftSidebar {...mockProps} />);
+      expect(screen.getByRole('combobox')).toBeInTheDocument();
+      await waitFor(() => expect(lastPlaces()).toBeInTheDocument());
+    });
+
+    it('swaps the places for results while there is text to search', async () => {
+      render(<LeftSidebar {...mockProps} />);
+      const input = screen.getByRole('combobox');
+
+      fireEvent.change(input, { target: { value: 'report' } });
+      expect(lastPlaces()).not.toBeInTheDocument();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+      fireEvent.change(input, { target: { value: '' } });
+      expect(lastPlaces()).toBeInTheDocument();
+    });
+
+    it('asks for the search options with the button in the box', () => {
+      const onToggleSearchPanel = vi.fn();
+      render(<LeftSidebar {...mockProps} onToggleSearchPanel={onToggleSearchPanel} />);
+      fireEvent.click(screen.getByRole('button', { name: 'options' }));
+      expect(onToggleSearchPanel).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not take the focus when it first shows', async () => {
+      render(<LeftSidebar {...mockProps} />);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(screen.getByRole('combobox')).not.toHaveFocus();
+    });
+  });
+
   describe('Bookmarks Section', () => {
+    // Favorites start collapsed
+    beforeEach(() => {
+      localStorage.setItem(STORAGE_KEYS.SIDEBAR_SECTIONS, JSON.stringify({ favorites: false }));
+    });
+
     it('renders favorites header', async () => {
       render(<LeftSidebar {...mockProps} />);
 

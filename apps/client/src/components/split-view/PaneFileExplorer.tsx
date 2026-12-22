@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FileEntry } from '@/lib/tauri-api';
 import {
   getFileIcon,
@@ -13,7 +14,6 @@ import {
 import OperationBar from '@/components/explorer/OperationBar';
 import { useClipboardContext } from '@/contexts/ExplorerContext';
 import FileGrid from '@/components/explorer/FileGrid';
-import TokenizerStatusIndicator from '@/components/ui/TokenizerStatusIndicator';
 import { SizeDistributionChart } from '@/components/explorer/SizeDistributionChart';
 import FolderColorLegend from '@/components/explorer/FolderColorLegend';
 import { getAllFolderColors } from '@/lib/folder-colors';
@@ -96,6 +96,7 @@ const PaneFileExplorer = React.memo(
     onExtract,
     onProperties,
   }: PaneFileExplorerProps) => {
+    const { t } = useTranslation();
     const [showSizeBadges, setShowSizeBadges] = useState(false);
     const toggleSizeBadges = useCallback(() => setShowSizeBadges((prev) => !prev), []);
 
@@ -267,22 +268,15 @@ const PaneFileExplorer = React.memo(
           />
         </div>
 
-        <div className="bg-xp-surface border-xp-border text-xp-text-muted flex-shrink-0 border-t px-4 py-2 text-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <span>
-                {displayFiles.length} items{colorFilter ? ` (filtered)` : ''}
-              </span>
-              <span>{selectedFiles.size} selected</span>
-              {showSizeBadges && <SizeDistributionChart files={displayFiles} />}
-              <FolderColorLegend
-                files={sortedFiles}
-                onFilterByColor={handleColorFilter}
-                activeColorFilter={colorFilter}
-              />
-            </div>
-            <TokenizerStatusIndicator />
-          </div>
+        {/* Only for folder colours and the size map; counts are in the status bar */}
+        <div className="flex flex-shrink-0 items-center gap-4 border-t border-xp-border px-4 py-1.5 text-xs text-xp-text-muted empty:hidden">
+          {colorFilter && <span>{t('statusBar.items', { count: displayFiles.length })}</span>}
+          {showSizeBadges && <SizeDistributionChart files={displayFiles} />}
+          <FolderColorLegend
+            files={sortedFiles}
+            onFilterByColor={handleColorFilter}
+            activeColorFilter={colorFilter}
+          />
         </div>
       </>
     );

@@ -229,6 +229,12 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
     }
   }, [files, pendingSelectRef, setSelectedFile, setSelectedFiles]);
 
+  // The search box lives in the left sidebar, so show that first.
+  const focusSearch = () => {
+    setLeftSidebarCollapsed(false);
+    setTimeout(() => leftSidebarRef?.current?.focusSearch(), 0);
+  };
+
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
   useShortcuts(
     {
@@ -341,7 +347,7 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
         setCurrentPath('xplorer://home');
       },
       onGoToPath: () => {
-        leftSidebarRef?.current?.focusSearch();
+        focusSearch();
       },
       onToggleLeftSidebar: () => {
         setLeftSidebarCollapsed((prev) => !prev);
@@ -361,13 +367,13 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
         setBottomPanelTab('terminal');
       },
       onSearch: () => {
-        leftSidebarRef?.current?.focusSearch();
+        focusSearch();
       },
       onQuickSearch: () => {
         setCommandPaletteOpen(true);
       },
       onNaturalLanguageSearch: () => {
-        leftSidebarRef?.current?.focusSearch();
+        focusSearch();
       },
       onOpenSettings: () => {
         navigateWithHistory('xplorer://settings');

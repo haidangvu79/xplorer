@@ -242,7 +242,7 @@ const AgentResumeDialog = ({ sessions, onResume, onClose }: AgentResumeDialogPro
           }}
         >
           {allSelected ? (
-            <CheckSquare size={14} style={{ color: 'var(--xp-blue, #7aa2f7)' }} />
+            <CheckSquare size={14} style={{ color: 'var(--xp-accent-text)' }} />
           ) : (
             <Square size={14} />
           )}
@@ -280,7 +280,7 @@ const AgentResumeDialog = ({ sessions, onResume, onClose }: AgentResumeDialogPro
                 {/* Checkbox */}
                 <div style={{ paddingTop: '2px', flexShrink: 0 }}>
                   {isSelected ? (
-                    <CheckSquare size={14} style={{ color: 'var(--xp-blue, #7aa2f7)' }} />
+                    <CheckSquare size={14} style={{ color: 'var(--xp-accent-text)' }} />
                   ) : (
                     <Square size={14} style={{ color: 'var(--xp-text-muted)' }} />
                   )}

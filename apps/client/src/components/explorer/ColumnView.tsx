@@ -50,11 +50,11 @@ const ColumnFileRow = React.memo(
           fontSize: '13px',
           color: 'var(--xp-text)',
           backgroundColor: (() => {
-            if (isActive) return 'var(--xp-accent)';
-            if (isSelected) return 'rgba(var(--xp-blue-rgb), 0.2)';
+            if (isActive) return 'var(--xp-selected)';
+            if (isSelected) return 'var(--xp-surface-light)';
             return 'transparent';
           })(),
-          borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+          borderBottom: '1px solid var(--xp-border)',
           outline: 'none',
           height: `${COLUMN_ROW_HEIGHT}px`,
           boxSizing: 'border-box',
@@ -69,13 +69,12 @@ const ColumnFileRow = React.memo(
           if (!isActive && !isSelected) {
             (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
           } else if (isSelected && !isActive) {
-            (e.currentTarget as HTMLElement).style.backgroundColor =
-              'rgba(var(--xp-blue-rgb), 0.2)';
+            (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--xp-surface-light)';
           }
         }}
         onFocus={(e) => {
           if (!isActive) {
-            (e.currentTarget as HTMLElement).style.boxShadow = 'inset 0 0 0 1px var(--xp-accent)';
+            (e.currentTarget as HTMLElement).style.boxShadow = 'inset 0 0 0 1px var(--xp-focus)';
           }
         }}
         onBlur={(e) => {

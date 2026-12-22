@@ -39,6 +39,11 @@ interface SearchResultsPanelProps {
   onFileSelect: (file: FileEntry) => void;
   onFileOpen?: (file: FileEntry) => void;
   width?: number;
+  /** Shows the search mode and filters before anything is typed. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Shown under the search box while there is nothing to search for. */
+  children?: React.ReactNode;
 }
 
 export interface SearchResultsPanelHandle {
@@ -58,7 +63,19 @@ const getErrorMessage = (err: unknown): string => {
 // ── Main component ───────────────────────────────────────────────────────────
 
 const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResultsPanelProps>(
-  ({ basePath, navigateToPath, onFileSelect, onFileOpen, width }, ref) => {
+  (
+    {
+      basePath,
+      navigateToPath,
+      onFileSelect,
+      onFileOpen,
+      width,
+      open = true,
+      onOpenChange,
+      children,
+    },
+    ref,
+  ) => {
     const { t } = useTranslation();
     const [searchMode, setSearchMode] = useState<SearchMode>('local');
 
@@ -132,11 +149,12 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
     // Build a flat list of renderable items for virtualization (local mode):
     const flatItems = useMemo(() => flattenGroupedResults(groupedResults), [groupedResults]);
 
-    // Focus input on mount
+    // Focus the input when the panel opens
     useEffect(() => {
+      if (!open) return;
       const timer = setTimeout(() => inputRef.current?.focus(), 50);
       return () => clearTimeout(timer);
-    }, []);
+    }, [open]);
 
     const showOfflineToast = useCallback(() => {
       toast({
@@ -288,6 +306,10 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
       }
     }, [searchMode, clearLocalSearch, clearAiSearch, clearActiveIndex]);
 
+    const noQuery =
+      searchMode === 'local' ? !localQuery.trim() && !hasActiveFilters : !aiQuery.trim();
+    const isIdle = noQuery && !open;
+
     // Panel-wide Escape handler (also catches Escape bubbling from filter inputs)
     const handlePanelKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
@@ -295,9 +317,14 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         if (e.key === 'Escape') {
           e.preventDefault();
           clearSearch();
+          // A second Escape leaves search
+          if (noQuery) {
+            onOpenChange?.(false);
+            inputRef.current?.blur();
+          }
         }
       },
-      [clearSearch],
+      [clearSearch, noQuery, onOpenChange],
     );
 
     // Keyboard navigation inside the main search input
@@ -325,8 +352,6 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
       [searchMode, handleLocalKeyDown, aiResults, onAiResultSelect],
     );
 
-    const noQuery =
-      searchMode === 'local' ? !localQuery.trim() && !hasActiveFilters : !aiQuery.trim();
     const resultCount = searchMode === 'local' ? localResultCount : aiResults.length;
     const noResults = !noQuery && !isSearching && resultCount === 0;
 
@@ -576,7 +601,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
                         borderRadius: '4px',
                         padding: '4px 12px',
                         fontSize: '11px',
-                        color: 'var(--xp-blue)',
+                        color: 'var(--xp-accent-text)',
                         cursor: 'pointer',
                         transition: 'background 0.15s',
                       }}
@@ -658,9 +683,6 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
           overflow: 'hidden',
         }}
       >
-        {/* Search mode toggle */}
-        <SearchModeToggle searchMode={searchMode} setSearchMode={setSearchMode} />
-
         {/* Search input */}
         <SearchInput
           searchMode={searchMode}
@@ -673,56 +695,67 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
           listboxId={listboxId}
           isExpanded={showLocalList}
           activeDescendantId={activeDescendantId}
+          optionsOpen={!isIdle}
+          onToggleOptions={onOpenChange && noQuery ? () => onOpenChange(!open) : undefined}
         />
 
-        {/* Type chips, scope switch & collapsible metadata filters (local mode only) */}
-        {searchMode === 'local' && (
-          <SearchFilterBar
-            activeFilter={activeFilter}
-            setActiveFilter={setActiveFilter}
-            filters={filters}
-            onFiltersChange={setFilters}
-            activeMetadataFilterCount={activeMetadataFilterCount}
-            scope={scope}
-            setScope={setScope}
-            showScope={canToggleScope}
-            onClear={clearLocalSearch}
-            hasActiveFilters={hasActiveFilters}
-          />
-        )}
+        {isIdle ? (
+          children
+        ) : (
+          <>
+            {/* Search mode toggle */}
+            <SearchModeToggle searchMode={searchMode} setSearchMode={setSearchMode} />
 
-        {/* AI search info */}
-        {searchMode === 'ai' && !noQuery && (
-          <SearchStatusBar isSearching={isAiSearching} noResults={noResults} query={query}>
-            {renderAiStatus()}
-          </SearchStatusBar>
-        )}
+            {/* Type chips, scope switch & collapsible metadata filters (local mode only) */}
+            {searchMode === 'local' && (
+              <SearchFilterBar
+                activeFilter={activeFilter}
+                setActiveFilter={setActiveFilter}
+                filters={filters}
+                onFiltersChange={setFilters}
+                activeMetadataFilterCount={activeMetadataFilterCount}
+                scope={scope}
+                setScope={setScope}
+                showScope={canToggleScope}
+                onClear={clearLocalSearch}
+                hasActiveFilters={hasActiveFilters}
+              />
+            )}
 
-        {/* Result count / status (local mode) */}
-        {searchMode === 'local' && !noQuery && (
-          <SearchStatusBar
-            isSearching={isLocalSearching || isContentSearching}
-            noResults={noResults && !contentSearchTriggered && !filtersUnavailable}
-            query={query}
-          >
-            {renderLocalStatus()}
-          </SearchStatusBar>
-        )}
+            {/* AI search info */}
+            {searchMode === 'ai' && !noQuery && (
+              <SearchStatusBar isSearching={isAiSearching} noResults={noResults} query={query}>
+                {renderAiStatus()}
+              </SearchStatusBar>
+            )}
 
-        {/* Results list */}
-        <div
-          ref={scrollContainerRef}
-          id={listboxId}
-          style={{
-            flex: 1,
-            overflow: 'auto',
-            minHeight: 0,
-          }}
-          role="listbox"
-          aria-label="Search results"
-        >
-          {renderResultsBody()}
-        </div>
+            {/* Result count / status (local mode) */}
+            {searchMode === 'local' && !noQuery && (
+              <SearchStatusBar
+                isSearching={isLocalSearching || isContentSearching}
+                noResults={noResults && !contentSearchTriggered && !filtersUnavailable}
+                query={query}
+              >
+                {renderLocalStatus()}
+              </SearchStatusBar>
+            )}
+
+            {/* Results list */}
+            <div
+              ref={scrollContainerRef}
+              id={listboxId}
+              style={{
+                flex: 1,
+                overflow: 'auto',
+                minHeight: 0,
+              }}
+              role="listbox"
+              aria-label="Search results"
+            >
+              {renderResultsBody()}
+            </div>
+          </>
+        )}
       </div>
     );
   },

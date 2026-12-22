@@ -393,8 +393,10 @@ const CollapsedSection = ({ count, onExpand }: { count: number; onExpand: () => 
       }}
       title={`Click to expand ${count} unchanged lines`}
     >
-      <ChevronDown style={{ width: 12, height: 12, color: 'var(--xp-blue)', marginRight: 6 }} />
-      <span style={{ fontSize: 11, color: 'var(--xp-blue)', userSelect: 'none' }}>
+      <ChevronDown
+        style={{ width: 12, height: 12, color: 'var(--xp-accent-text)', marginRight: 6 }}
+      />
+      <span style={{ fontSize: 11, color: 'var(--xp-accent-text)', userSelect: 'none' }}>
         Show {count} unchanged line{count !== 1 ? 's' : ''}
       </span>
     </div>

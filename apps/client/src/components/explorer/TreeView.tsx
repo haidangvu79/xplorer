@@ -62,10 +62,10 @@ const TreeView = ({
         aria-label={`${file.name}${file.is_dir ? ', folder' : ', file'}`}
         tabIndex={0}
         data-drop-target={file.is_dir ? file.path : undefined}
-        className={`hover:bg-xp-surface-light flex min-w-0 cursor-pointer items-center overflow-hidden rounded px-2 py-1 transition-colors ${
+        className={`flex min-w-0 cursor-pointer items-center overflow-hidden rounded px-2 py-1 transition-colors hover:bg-xp-surface-light ${
           selectedFiles.has(file.path)
-            ? 'bg-xp-purple/20 border-xp-purple/40 border'
-            : 'text-xp-text border border-transparent'
+            ? 'border border-xp-border-light bg-xp-selected'
+            : 'border border-transparent text-xp-text'
         } `}
         style={{ paddingLeft: `${depth * 20 + 8}px` }}
         onClick={(e) => {
@@ -93,7 +93,7 @@ const TreeView = ({
         <div className="flex min-w-0 flex-1 items-center space-x-1">
           {file.is_dir && (
             <button
-              className="hover:bg-xp-surface-light flex-shrink-0 rounded p-0.5"
+              className="flex-shrink-0 rounded p-0.5 hover:bg-xp-surface-light"
               onClick={(e) => {
                 e.stopPropagation();
                 toggleFolder(file.path);
@@ -139,7 +139,7 @@ const TreeView = ({
               ?.map((childFile) => renderFileItem(childFile, depth + 1))
           ) : (
             <div
-              className="text-xp-text-muted flex items-center py-1 text-xs"
+              className="flex items-center py-1 text-xs text-xp-text-muted"
               style={{ paddingLeft: `${(depth + 1) * 20 + 8}px` }}
             >
               <svg className="mr-2 h-3 w-3 animate-spin" fill="currentColor" viewBox="0 0 20 20">

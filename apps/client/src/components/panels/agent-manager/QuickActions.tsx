@@ -122,7 +122,7 @@ const QuickActions = ({ onAction, disabled }: QuickActionsProps) => {
           >
             <span
               style={{
-                color: 'var(--xp-blue, #7aa2f7)',
+                color: 'var(--xp-accent-text)',
                 flexShrink: 0,
                 display: 'flex',
               }}

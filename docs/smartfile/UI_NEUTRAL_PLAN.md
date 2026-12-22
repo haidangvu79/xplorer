@@ -1,6 +1,6 @@
 # UI_NEUTRAL_PLAN — Giao diện trung tính và bố cục gọn
 
-Trạng thái: **bản v2, chờ người dùng duyệt, chưa code.** Làm trên nhánh mới cắt từ `smartfile-phase3` sau khi merge đợt 2, vì đợt 2 đã sửa các file tìm kiếm.
+Trạng thái: **đã xong U1 và U2 trên nhánh `claude/ui-neutral`, chờ người dùng xem trước khi làm U3–U5.** Làm trên nhánh mới cắt từ `smartfile-phase3` sau khi merge đợt 2, vì đợt 2 đã sửa các file tìm kiếm.
 
 ## Người dùng đã chọn
 

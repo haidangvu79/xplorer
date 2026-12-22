@@ -585,7 +585,7 @@ const Toolbar = ({
         borderRadius: '4px',
         border: 'none',
         cursor: canUndo && !actionInProgress ? 'pointer' : 'default',
-        color: canUndo ? 'var(--xp-blue)' : 'var(--xp-text-muted)',
+        color: canUndo ? 'var(--xp-accent-text)' : 'var(--xp-text-muted)',
         backgroundColor: canUndo ? 'rgba(var(--xp-blue-rgb, 96,165,250), 0.12)' : 'transparent',
         opacity: canUndo && !actionInProgress ? 1 : 0.5,
       }}

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TopBar from '@/components/explorer/TopBar';
+import { PaneSlots, TopBarSlot, TopBarSlotsProvider } from '@/contexts/TopBarSlotsContext';
 
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({
@@ -21,11 +22,6 @@ vi.mock('@/lib/constants', () => ({
 }));
 
 describe('TopBar', () => {
-  const mockTabs = [
-    { id: 'home', name: 'Home', path: 'xplorer://home', type: 'folder' as const },
-    { id: 'docs', name: 'Documents', path: 'C:\\Users\\Test\\Documents', type: 'folder' as const },
-  ];
-
   const mockProps = {
     leftSidebarCollapsed: false,
     setLeftSidebarCollapsed: vi.fn(),
@@ -36,34 +32,38 @@ describe('TopBar', () => {
     navigateForwardInHistory: vi.fn(),
     canNavigateBackInHistory: vi.fn(() => true),
     canNavigateForwardInHistory: vi.fn(() => false),
-    tabs: mockTabs,
-    activeTabId: 'home',
-    onSwitchTab: vi.fn(),
-    onCloseTab: vi.fn(),
     onAddTab: vi.fn(),
     onSplitRight: vi.fn(),
     onSplitDown: vi.fn(),
+    onToggleRightPanel: vi.fn(),
+    onOpenPanel: vi.fn(),
+    onToggleBottomPanel: vi.fn(),
   };
+
+  const renderBar = (props = {}, panes: React.ReactNode = null) =>
+    render(
+      <TopBarSlotsProvider>
+        <TopBar {...mockProps} {...props} />
+        {panes}
+      </TopBarSlotsProvider>,
+    );
+  const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'more' }));
+  const menuItem = (name: string) => screen.getByRole('menuitem', { name });
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   describe('Basic Rendering', () => {
-    it('renders the application title', () => {
-      render(<TopBar {...mockProps} />);
-      expect(screen.getByText('Xplorer')).toBeInTheDocument();
-    });
-
     it('renders the sidebar toggle button', () => {
-      render(<TopBar {...mockProps} />);
+      renderBar();
       expect(screen.getByRole('button', { name: 'toggleSidebar' })).toBeInTheDocument();
     });
   });
 
   describe('Sidebar Toggle', () => {
     it('calls setLeftSidebarCollapsed when toggle button is clicked', () => {
-      render(<TopBar {...mockProps} />);
+      renderBar();
       fireEvent.click(screen.getByRole('button', { name: 'toggleSidebar' }));
       expect(mockProps.setLeftSidebarCollapsed).toHaveBeenCalledWith(true);
     });
@@ -71,79 +71,101 @@ describe('TopBar', () => {
 
   describe('Navigation Controls', () => {
     it('renders history navigation buttons', () => {
-      render(<TopBar {...mockProps} />);
+      renderBar();
       expect(screen.getByTitle('goBack')).toBeInTheDocument();
       expect(screen.getByTitle('goForward')).toBeInTheDocument();
     });
 
     it('enables/disables history buttons correctly', () => {
-      render(<TopBar {...mockProps} />);
+      renderBar();
       expect(screen.getByTitle('goBack')).not.toBeDisabled();
       expect(screen.getByTitle('goForward')).toBeDisabled();
     });
 
     it('calls navigateBackInHistory when back button is clicked', () => {
-      render(<TopBar {...mockProps} />);
+      renderBar();
       fireEvent.click(screen.getByTitle('goBack'));
       expect(mockProps.navigateBackInHistory).toHaveBeenCalled();
     });
+  });
 
-    it('renders up and refresh buttons', () => {
-      render(<TopBar {...mockProps} />);
-      expect(screen.getByTitle('goUp')).toBeInTheDocument();
-      expect(screen.getByTitle('refresh')).toBeInTheDocument();
+  describe('More menu', () => {
+    it.each([
+      ['goUp', 'navigateUp'],
+      ['refresh', 'refetch'],
+      ['newTab', 'onAddTab'],
+      ['splitRight', 'onSplitRight'],
+      ['splitDown', 'onSplitDown'],
+    ] as const)('%s calls %s and closes the menu', (label, handler) => {
+      renderBar();
+      openMenu();
+      fireEvent.click(menuItem(label));
+      expect(mockProps[handler]).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
-    it('disables up button when at root', () => {
-      const rootProps = { ...mockProps, currentPath: 'C:\\' };
-      render(<TopBar {...rootProps} />);
-      expect(screen.getByTitle('goUp')).toBeDisabled();
+    it('disables going up at the root', () => {
+      renderBar({ currentPath: 'C:\\' });
+      openMenu();
+      expect(menuItem('goUp')).toBeDisabled();
+    });
+
+    it.each([
+      ['preview', 'preview'],
+      ['contentSearch', 'tokenizer'],
+      ['chat', 'chat'],
+      ['agents', 'agent-manager'],
+      ['performance', 'performance'],
+      ['extensions', 'extensions'],
+      ['marketplace', 'marketplace'],
+    ])('opens the %s panel', (label, id) => {
+      renderBar();
+      openMenu();
+      fireEvent.click(menuItem('title'));
+      fireEvent.click(menuItem(label));
+      expect(mockProps.onOpenPanel).toHaveBeenCalledWith(id);
+    });
+
+    it('shows whether the bottom panel is open', () => {
+      renderBar({ bottomPanelOpen: true });
+      openMenu();
+      const item = screen.getByRole('menuitemcheckbox', { name: 'bottomPanel' });
+      expect(item).toBeChecked();
+      fireEvent.click(item);
+      expect(mockProps.onToggleBottomPanel).toHaveBeenCalled();
+    });
+
+    it('closes on Escape and on a click outside', () => {
+      renderBar();
+      openMenu();
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      openMenu();
+      fireEvent.mouseDown(document.body);
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
   });
 
-  describe('Tabs', () => {
-    it('renders all tabs', () => {
-      render(<TopBar {...mockProps} />);
-      expect(screen.getByText('Home')).toBeInTheDocument();
-      expect(screen.getByText('Documents')).toBeInTheDocument();
-    });
-
-    it('calls onSwitchTab when tab is clicked', () => {
-      render(<TopBar {...mockProps} />);
-      fireEvent.click(screen.getByText('Documents'));
-      expect(mockProps.onSwitchTab).toHaveBeenCalledWith('docs');
-    });
-
-    it('shows close buttons when multiple tabs exist', () => {
-      render(<TopBar {...mockProps} />);
-      expect(screen.getByRole('button', { name: 'Close Documents' })).toBeInTheDocument();
-    });
-
-    it('calls onCloseTab when close button is clicked', () => {
-      render(<TopBar {...mockProps} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Close Documents' }));
-      expect(mockProps.onCloseTab).toHaveBeenCalledWith('docs');
-    });
+  it('toggles the side panel', () => {
+    renderBar();
+    fireEvent.click(screen.getByRole('button', { name: 'togglePreview' }));
+    expect(mockProps.onToggleRightPanel).toHaveBeenCalled();
   });
 
-  describe('Split/Tab Controls', () => {
-    it('calls onAddTab when new tab button is clicked', () => {
-      render(<TopBar {...mockProps} />);
-      fireEvent.click(screen.getByRole('button', { name: 'newTab' }));
-      expect(mockProps.onAddTab).toHaveBeenCalled();
-    });
-
-    it('calls onSplitRight when split right button is clicked', () => {
-      render(<TopBar {...mockProps} />);
-      fireEvent.click(screen.getByRole('button', { name: 'splitRight' }));
-      expect(mockProps.onSplitRight).toHaveBeenCalled();
-    });
-
-    it('calls onSplitDown when split down button is clicked', () => {
-      render(<TopBar {...mockProps} />);
-      fireEvent.click(screen.getByRole('button', { name: 'splitDown' }));
-      expect(mockProps.onSplitDown).toHaveBeenCalled();
-    });
+  it('shows the address of the active pane only', () => {
+    renderBar(
+      { 'data-tour': 'top-bar' },
+      <>
+        <PaneSlots isActive={false}>
+          <TopBarSlot name="address">left</TopBarSlot>
+        </PaneSlots>
+        <PaneSlots isActive>
+          <TopBarSlot name="address">right</TopBarSlot>
+        </PaneSlots>
+      </>,
+    );
+    expect(document.querySelector('[data-tour="top-bar"]')).toHaveTextContent('right');
+    expect(screen.queryByText('left')).not.toBeInTheDocument();
   });
 
   describe('Edge Cases', () => {

@@ -121,7 +121,7 @@ const ChatBranchTabs = ({
               if (!isEditing) onSwitchBranch(branch.id);
             }}
           >
-            <GitBranch size={10} style={{ flexShrink: 0, color: 'var(--xp-purple, #bb9af7)' }} />
+            <GitBranch size={10} style={{ flexShrink: 0, color: 'var(--xp-accent-text)' }} />
 
             {isEditing ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
@@ -313,7 +313,7 @@ export const BranchForkIndicator = ({ branchCount, onBranch }: BranchForkIndicat
       <span
         style={{
           fontSize: '10px',
-          color: 'var(--xp-purple, #bb9af7)',
+          color: 'var(--xp-accent-text)',
           display: 'inline-flex',
           alignItems: 'center',
           gap: '2px',

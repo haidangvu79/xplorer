@@ -140,7 +140,7 @@ const CostTracker = ({
               color: 'var(--xp-text-muted)',
             }}
           >
-            <ArrowDown size={8} style={{ color: 'var(--xp-blue, #7aa2f7)' }} />
+            <ArrowDown size={8} style={{ color: 'var(--xp-accent-text)' }} />
             {formatTokens(todayTotalTokensIn)} {t('agentManager.costTracker.tokensIn')}
           </div>
           <div

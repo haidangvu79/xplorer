@@ -495,7 +495,7 @@ const AgentManagerPanel = () => {
                   padding: '1px 6px',
                   borderRadius: '8px',
                   background: 'rgba(var(--xp-blue-rgb), 0.2)',
-                  color: 'var(--xp-blue)',
+                  color: 'var(--xp-accent-text)',
                 }}
               >
                 {enabledScheduleCount}

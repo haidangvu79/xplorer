@@ -180,7 +180,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
             style={{
               width: 24,
               height: 24,
-              color: 'var(--xp-blue)',
+              color: 'var(--xp-accent-text)',
               animation: 'spin 1s linear infinite',
             }}
           />

@@ -14,14 +14,14 @@ interface CategoryDef {
 }
 
 const CATEGORIES: Record<string, CategoryDef> = {
-  'file-operations': { label: 'File Operations', color: 'var(--xp-blue)' },
+  'file-operations': { label: 'File Operations', color: 'var(--xp-accent-text)' },
   navigation: { label: 'Navigation', color: 'var(--xp-green)' },
-  selection: { label: 'Selection', color: 'var(--xp-purple)' },
+  selection: { label: 'Selection', color: 'var(--xp-accent-text)' },
   search: { label: 'Search & Filter', color: 'var(--xp-yellow)' },
   view: { label: 'View & Layout', color: 'var(--xp-cyan, var(--xp-blue))' },
   application: { label: 'Application', color: 'var(--xp-orange, var(--xp-yellow))' },
   terminal: { label: 'Terminal', color: 'var(--xp-green)' },
-  extensions: { label: 'Extensions', color: 'var(--xp-purple)' },
+  extensions: { label: 'Extensions', color: 'var(--xp-accent-text)' },
 };
 
 const CATEGORY_ORDER = Object.keys(CATEGORIES);
@@ -208,7 +208,7 @@ const styles = {
   },
   settingsLink: {
     fontSize: '11px',
-    color: 'var(--xp-blue)',
+    color: 'var(--xp-accent-text)',
     border: 'none',
     backgroundColor: 'transparent',
     cursor: 'pointer',

@@ -129,6 +129,13 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
   const [isEditingPath, setIsEditingPath] = useState(false);
   const [editPathValue, setEditPathValue] = useState(currentPath);
   const pathInputRef = useRef<HTMLInputElement>(null);
+  const breadcrumbRef = useRef<HTMLElement>(null);
+
+  // The current folder is last, so show the end of a path that does not fit.
+  useEffect(() => {
+    const nav = breadcrumbRef.current;
+    if (nav) nav.scrollLeft = nav.scrollWidth;
+  }, [currentPath, isEditingPath]);
 
   // Autocomplete state
   const [suggestions, setSuggestions] = useState<AutocompleteSuggestion[]>([]);
@@ -421,9 +428,11 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
   }, [currentPath, t]);
 
   return (
-    <div className="bg-xp-surface border-xp-border border-b px-3 py-1">
+    <div className="min-w-0">
       <div
-        className="bg-xp-bg border-xp-border relative flex min-w-0 items-center rounded border px-2 py-0.5"
+        className={`relative flex min-w-0 items-center rounded-md border px-1.5 py-0.5 ${
+          isEditingPath ? 'border-xp-border bg-xp-field' : 'border-transparent'
+        }`}
         style={
           isEditingPath && validationBorderColor
             ? {
@@ -494,13 +503,13 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                       marginTop: 4,
                       maxHeight: MAX_VISIBLE_SUGGESTIONS * 30,
                       overflowY: 'auto',
-                      background: 'var(--xp-surface, rgba(30, 30, 46, 0.95))',
+                      background: 'var(--xp-popover)',
                       backdropFilter: 'blur(12px)',
                       WebkitBackdropFilter: 'blur(12px)',
                       border: '1px solid var(--xp-border, rgba(255,255,255,0.1))',
                       borderRadius: 6,
                       zIndex: 9999,
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+                      boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
                       padding: '4px 0',
                     }}
                   >
@@ -529,9 +538,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                               ? 'var(--xp-text, #e0e0e0)'
                               : 'var(--xp-text-muted, #a0a0a0)',
                           backgroundColor:
-                            idx === selectedIndex
-                              ? 'var(--xp-accent, rgba(100, 108, 255, 0.25))'
-                              : 'transparent',
+                            idx === selectedIndex ? 'var(--xp-selected)' : 'transparent',
                           borderRadius: 4,
                           margin: '0 4px',
                           transition: 'background-color 0.1s ease, color 0.1s ease',
@@ -544,7 +551,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                           size={14}
                           style={{
                             flexShrink: 0,
-                            color: 'var(--xp-accent, #646cff)',
+                            color: 'var(--xp-text-secondary)',
                             opacity: 0.8,
                           }}
                         />
@@ -586,6 +593,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
           }
           return (
             <nav
+              ref={breadcrumbRef}
               aria-label="Breadcrumb"
               className="scrollbar-none flex h-full cursor-text items-center gap-0.5 overflow-x-auto"
             >
@@ -613,7 +621,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                     {i > 0 && (
                       <ChevronRight
                         size={12}
-                        className="text-xp-text-muted flex-shrink-0 opacity-60"
+                        className="flex-shrink-0 text-xp-text-muted opacity-60"
                       />
                     )}
                     <button
@@ -621,9 +629,9 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                         e.stopPropagation();
                         navigateToPath?.(seg.fullPath);
                       }}
-                      className={`hover:bg-xp-surface-light max-w-[160px] flex-shrink-0 truncate rounded px-1.5 py-0.5 text-sm transition-colors ${
+                      className={`max-w-[160px] flex-shrink-0 truncate rounded px-1.5 py-0.5 text-sm transition-colors hover:bg-xp-surface-light ${
                         i === segments.length - 1
-                          ? 'text-xp-text font-semibold'
+                          ? 'font-semibold text-xp-text'
                           : 'text-xp-text-muted hover:text-xp-text'
                       }`}
                       title={seg.fullPath}
@@ -640,7 +648,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                   e.stopPropagation();
                   setIsEditingPath(true);
                 }}
-                className="hover:bg-xp-surface-light text-xp-text-muted hover:text-xp-text ml-1 flex-shrink-0 rounded p-0.5 opacity-60 transition-all hover:opacity-100"
+                className="ml-1 flex-shrink-0 rounded p-0.5 text-xp-text-muted opacity-60 transition-all hover:bg-xp-surface-light hover:text-xp-text hover:opacity-100"
                 title={t('navigation.editPath')}
                 aria-label={t('navigation.editPath')}
               >

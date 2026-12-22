@@ -20,7 +20,10 @@ export const highlightMatch = (text: string, query: string): React.ReactNode => 
       nodes.push(<span key={cursor}>{text.slice(cursor, start)}</span>);
     }
     nodes.push(
-      <span key={start} style={{ fontWeight: 700, color: 'var(--xp-blue)' }}>
+      <span
+        key={start}
+        style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: '2px' }}
+      >
         {text.slice(start, end)}
       </span>,
     );
@@ -238,7 +241,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
             padding: '1px 5px',
             borderRadius: '8px',
             backgroundColor: 'rgba(var(--xp-blue-rgb), 0.15)',
-            color: 'var(--xp-blue)',
+            color: 'var(--xp-accent-text)',
             fontWeight: 600,
           }}
         >

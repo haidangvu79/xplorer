@@ -138,7 +138,7 @@ const PinnedItem = React.memo(({ pin, onUnpin, onJump }: PinnedItemProps) => {
           fontWeight: 700,
           textTransform: 'uppercase',
           letterSpacing: '0.5px',
-          color: isAssistant ? 'var(--xp-purple)' : 'var(--xp-blue)',
+          color: isAssistant ? 'var(--xp-accent-text)' : 'var(--xp-blue)',
           marginTop: '2px',
         }}
       >

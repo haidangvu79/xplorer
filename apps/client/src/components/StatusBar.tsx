@@ -7,6 +7,7 @@ import { toast } from '@/hooks/use-toast';
 import type { TabItem } from '@/types/split-view';
 import type { VimModeState } from '@/hooks/use-vim-mode';
 import VimModeIndicator from '@/components/explorer/VimModeIndicator';
+import TokenizerStatusIndicator from '@/components/ui/TokenizerStatusIndicator';
 import { GitBranch } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -444,7 +445,7 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
           <>
             <button
               type="button"
-              className="flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-white/10 active:bg-white/15"
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-xp-surface-light"
               style={{
                 cursor: 'pointer',
                 border: 'none',
@@ -480,6 +481,8 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
             <Separator />
           </>
         )}
+
+        <TokenizerStatusIndicator />
 
         {/* Free disk space */}
         {freeSpace && (

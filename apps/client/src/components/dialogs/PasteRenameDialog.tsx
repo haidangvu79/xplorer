@@ -398,7 +398,8 @@ const PasteRenameDialog = React.memo(
                   gap: '5px',
                   cursor: 'pointer',
                   fontSize: '12px',
-                  color: sortStrategy === value ? 'var(--xp-blue)' : 'var(--xp-text-secondary)',
+                  color:
+                    sortStrategy === value ? 'var(--xp-accent-text)' : 'var(--xp-text-secondary)',
                 }}
               >
                 <input

@@ -114,6 +114,7 @@ import { useNavigation } from '@/hooks/use-navigation';
 import NavigationBar from '@/components/explorer/NavigationBar';
 import LeftSidebar from '@/components/explorer/LeftSidebar';
 import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
+import { STORAGE_KEYS } from '@/lib/storage-keys';
 
 describe('Navigation Integration', () => {
   beforeEach(() => {
@@ -449,8 +450,8 @@ describe('Navigation Integration', () => {
       const testPath = 'C:\\Users\\Test';
       render(<NavigationBar currentPath={testPath} navigateToPath={vi.fn()} />);
 
-      // The NavigationBar renders a .bg-xp-bg inner div that toggles edit mode on click
-      const barInner = document.querySelector('.bg-xp-bg');
+      // A click beside the breadcrumbs starts editing
+      const barInner = screen.getByRole('navigation', { name: 'Breadcrumb' }).parentElement;
       expect(barInner).toBeTruthy();
       fireEvent.click(barInner!);
 
@@ -464,7 +465,7 @@ describe('Navigation Integration', () => {
 
       render(<NavigationBar currentPath="C:\\Users\\Test" navigateToPath={navigateToPath} />);
 
-      const barInner = document.querySelector('.bg-xp-bg');
+      const barInner = screen.getByRole('navigation', { name: 'Breadcrumb' }).parentElement;
       fireEvent.click(barInner!);
 
       const input = screen.getByPlaceholderText('pathPlaceholder');
@@ -482,7 +483,7 @@ describe('Navigation Integration', () => {
 
       render(<NavigationBar currentPath="C:\\Users\\Test" navigateToPath={navigateToPath} />);
 
-      const barInner = document.querySelector('.bg-xp-bg');
+      const barInner = screen.getByRole('navigation', { name: 'Breadcrumb' }).parentElement;
       fireEvent.click(barInner!);
 
       const input = screen.getByPlaceholderText('pathPlaceholder');
@@ -495,6 +496,12 @@ describe('Navigation Integration', () => {
   });
 
   describe('Bookmark Navigation', () => {
+    // Favorites start collapsed
+    beforeEach(() => {
+      localStorage.setItem(STORAGE_KEYS.SIDEBAR_SECTIONS, JSON.stringify({ favorites: false }));
+    });
+    afterEach(() => localStorage.removeItem(STORAGE_KEYS.SIDEBAR_SECTIONS));
+
     it('renders bookmarks in the sidebar and navigates on click', async () => {
       mockGetBookmarks.mockResolvedValueOnce([
         { name: 'Project A', path: 'D:\\Projects\\ProjectA', is_dir: true },

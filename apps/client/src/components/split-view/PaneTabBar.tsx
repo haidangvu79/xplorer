@@ -423,7 +423,7 @@ const PaneTabBar = ({
     marginRight: 3,
     flexShrink: 0,
     transform: 'rotate(-45deg)',
-    color: 'var(--xp-blue)',
+    color: 'var(--xp-accent-text)',
   };
 
   // Drop indicator style
@@ -675,7 +675,7 @@ const PaneTabBar = ({
                 ? 'color-mix(in srgb, var(--xp-blue) 15%, transparent)'
                 : 'transparent',
               cursor: 'pointer',
-              color: paneSyncEnabled ? 'var(--xp-blue)' : 'var(--xp-text-muted)',
+              color: paneSyncEnabled ? 'var(--xp-accent-text)' : 'var(--xp-text-muted)',
               display: 'flex',
               alignItems: 'center',
               position: 'relative',
@@ -765,7 +765,7 @@ const PaneTabBar = ({
               border: 'none',
               background: 'transparent',
               cursor: 'pointer',
-              color: isMaximized ? 'var(--xp-blue)' : 'var(--xp-text-muted)',
+              color: isMaximized ? 'var(--xp-accent-text)' : 'var(--xp-text-muted)',
               display: 'flex',
               alignItems: 'center',
             }}

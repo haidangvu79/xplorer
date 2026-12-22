@@ -102,7 +102,21 @@
     "minimize": "Minimize",
     "maximize": "Maximize",
     "restore": "Restore",
-    "closeWindow": "Close window"
+    "closeWindow": "Close window",
+    "more": "More actions",
+    "togglePreview": "Show or hide the side panel",
+    "bottomPanel": "Terminal and output",
+    "settings": "Settings",
+    "panels": {
+      "title": "Panels",
+      "preview": "File preview",
+      "contentSearch": "Content search",
+      "chat": "AI chat",
+      "agents": "Agents",
+      "performance": "Performance",
+      "extensions": "Extensions",
+      "marketplace": "Marketplace"
+    }
   },
   "statusBar": {
     "fileCount": "File count and selection",
@@ -713,11 +727,11 @@
     },
     "extensions": {
       "title": "Extensions & Panels",
-      "description": "Access the file preview panel, AI chat assistant, extensions marketplace, and more from this side bar."
+      "description": "Open the file preview, AI chat, extensions, marketplace and more from this menu, under Panels."
     },
     "terminal": {
       "title": "Terminal & Output",
-      "description": "Open the integrated terminal, view output logs, and manage Git operations right inside Xplorer. Click this button or press Ctrl+`."
+      "description": "Open the terminal, output logs and Git panel from this menu, or press Ctrl+`."
     },
     "shortcuts": {
       "title": "Keyboard Shortcuts",
@@ -2178,7 +2192,8 @@
       "revealFailedTitle": "Could not show item in folder",
       "revealFailedDescription": "Failed to reveal in file manager: {{error}}",
       "revealFailedFallback": "Failed to reveal this item in the file manager."
-    }
+    },
+    "options": "Search options"
   },
   "agentManager": {
     "sections": {

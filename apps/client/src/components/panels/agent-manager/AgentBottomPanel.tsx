@@ -180,7 +180,7 @@ const CompactMessageView = ({
                 style={{
                   fontSize: '9px',
                   fontWeight: 600,
-                  color: isUser ? 'var(--xp-blue, #7aa2f7)' : 'var(--xp-green, #73daca)',
+                  color: isUser ? 'var(--xp-accent-text)' : 'var(--xp-green, #73daca)',
                   marginRight: '6px',
                 }}
               >

@@ -36,7 +36,20 @@ const XP_TOKENS = [
   'cyan',
   'yellow',
 ];
-const xpColors = Object.fromEntries(XP_TOKENS.map((t) => [`xp-${t}`, xpColor(t)]));
+// Other names the components use for the same colours.
+const XP_ALIASES = {
+  accent: 'accent-text',
+  primary: 'accent-text',
+  error: 'red',
+  muted: 'text-muted',
+  hover: 'surface-light',
+  'bg-hover': 'surface-light',
+  'surface-secondary': 'surface-light',
+};
+const xpColors = Object.fromEntries([
+  ...XP_TOKENS.map((t) => [`xp-${t}`, xpColor(t)]),
+  ...Object.entries(XP_ALIASES).map(([name, t]) => [`xp-${name}`, xpColor(t)]),
+]);
 
 export default {
   darkMode: ['class'],
@@ -46,6 +59,8 @@ export default {
       // Accent: solid backgrounds carry white text, tints and text do not.
       backgroundColor: {
         'xp-blue': xpColor('accent-text', 'fill'),
+        'xp-accent': xpColor('accent-text', 'fill'),
+        'xp-primary': xpColor('accent-text', 'fill'),
         'xp-blue-dark': xpColor('fill-hover'),
         'xp-purple': xpColor('purple', 'fill-alt'),
       },

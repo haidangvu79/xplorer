@@ -202,7 +202,7 @@ const compareToggleActiveStyle: React.CSSProperties = {
   ...compareToggleStyle,
   background: 'rgba(var(--xp-blue-rgb), 0.15)',
   borderColor: 'var(--xp-blue, #7aa2f7)',
-  color: 'var(--xp-blue, #7aa2f7)',
+  color: 'var(--xp-accent-text)',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────

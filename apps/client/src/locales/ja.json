@@ -102,7 +102,21 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "元に戻す",
-    "closeWindow": "ウィンドウを閉じる"
+    "closeWindow": "ウィンドウを閉じる",
+    "more": "その他の操作",
+    "togglePreview": "サイドパネルの表示/非表示",
+    "bottomPanel": "ターミナルと出力",
+    "settings": "設定",
+    "panels": {
+      "title": "パネル",
+      "preview": "ファイルプレビュー",
+      "contentSearch": "内容検索",
+      "chat": "AI チャット",
+      "agents": "エージェント",
+      "performance": "パフォーマンス",
+      "extensions": "拡張機能",
+      "marketplace": "マーケットプレイス"
+    }
   },
   "statusBar": {
     "fileCount": "ファイル数と選択",
@@ -713,11 +727,11 @@
     },
     "extensions": {
       "title": "拡張機能とパネル",
-      "description": "サイドバーからファイルプレビューパネル、AI チャットアシスタント、拡張機能マーケットプレイスなどにアクセスできます。"
+      "description": "このメニューの「パネル」から、プレビュー、AI チャット、拡張機能、マーケットプレイスなどを開けます。"
     },
     "terminal": {
       "title": "ターミナルと出力",
-      "description": "Xplorer 内で統合ターミナルを開き、出力ログを確認し、Git 操作を管理できます。このボタンをクリックするか Ctrl+` を押してください。"
+      "description": "このメニュー、または Ctrl+` でターミナル、出力ログ、Git パネルを開けます。"
     },
     "shortcuts": {
       "title": "キーボードショートカット",
@@ -2178,7 +2192,8 @@
       "revealFailedTitle": "フォルダで表示できませんでした",
       "revealFailedDescription": "ファイルマネージャーで表示できませんでした: {{error}}",
       "revealFailedFallback": "この項目をファイルマネージャーで表示できませんでした。"
-    }
+    },
+    "options": "検索オプション"
   },
   "agentManager": {
     "sections": {

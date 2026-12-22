@@ -78,7 +78,7 @@ const ChangeSummaryToast = React.memo(
     const iconStyle: React.CSSProperties = {
       width: 18,
       height: 18,
-      color: 'var(--xp-blue, #7aa2f7)',
+      color: 'var(--xp-accent-text)',
       flexShrink: 0,
     };
 

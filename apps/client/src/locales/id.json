@@ -102,7 +102,21 @@
     "minimize": "Minimalkan",
     "maximize": "Maksimalkan",
     "restore": "Pulihkan",
-    "closeWindow": "Tutup jendela"
+    "closeWindow": "Tutup jendela",
+    "more": "Tindakan lainnya",
+    "togglePreview": "Tampilkan/sembunyikan panel samping",
+    "bottomPanel": "Terminal dan keluaran",
+    "settings": "Pengaturan",
+    "panels": {
+      "title": "Panel",
+      "preview": "Pratinjau file",
+      "contentSearch": "Pencarian isi",
+      "chat": "Chat AI",
+      "agents": "Agen",
+      "performance": "Performa",
+      "extensions": "Ekstensi",
+      "marketplace": "Marketplace"
+    }
   },
   "statusBar": {
     "fileCount": "Jumlah file dan pilihan",
@@ -713,11 +727,11 @@
     },
     "extensions": {
       "title": "Ekstensi & Panel",
-      "description": "Akses panel pratinjau file, asisten chat AI, marketplace ekstensi, dan lainnya dari sidebar ini."
+      "description": "Buka pratinjau file, chat AI, ekstensi, marketplace, dan lainnya dari menu ini, di bagian Panel."
     },
     "terminal": {
       "title": "Terminal & Output",
-      "description": "Buka terminal terintegrasi, lihat log output, dan kelola operasi Git langsung di dalam Xplorer. Klik tombol ini atau tekan Ctrl+`."
+      "description": "Buka terminal, log keluaran, dan panel Git dari menu ini, atau tekan Ctrl+`."
     },
     "shortcuts": {
       "title": "Pintasan Keyboard",
@@ -2178,7 +2192,8 @@
       "revealFailedTitle": "Tidak dapat menampilkan item di folder",
       "revealFailedDescription": "Gagal menampilkan di pengelola file: {{error}}",
       "revealFailedFallback": "Gagal menampilkan item ini di pengelola file."
-    }
+    },
+    "options": "Opsi pencarian"
   },
   "agentManager": {
     "sections": {

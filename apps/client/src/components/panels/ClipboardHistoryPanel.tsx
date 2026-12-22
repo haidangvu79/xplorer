@@ -317,7 +317,7 @@ const ClipboardHistoryPanel = ({ onPaste }: ClipboardHistoryPanelProps) => {
                 padding: '3px 10px',
                 fontSize: 11,
                 fontWeight: 500,
-                color: 'var(--xp-blue, #7aa2f7)',
+                color: 'var(--xp-accent-text)',
                 backgroundColor: 'rgba(var(--xp-blue-rgb), 0.1)',
                 border: '1px solid rgba(var(--xp-blue-rgb), 0.2)',
                 borderRadius: 4,

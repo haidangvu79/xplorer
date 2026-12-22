@@ -1,5 +1,5 @@
 import React from 'react';
-import { FolderTree, Search } from 'lucide-react';
+import { FolderTree } from 'lucide-react';
 
 interface SidebarTab {
   id: string;
@@ -13,7 +13,7 @@ interface SidebarTabBarProps {
   extensionTabs: SidebarTab[];
 }
 
-const TAB_CLASS_ACTIVE = 'bg-xp-blue/15 text-xp-blue';
+const TAB_CLASS_ACTIVE = 'bg-xp-selected text-xp-text';
 const TAB_CLASS_INACTIVE = 'text-xp-text-muted hover:bg-xp-surface-light hover:text-xp-text';
 
 const SidebarTabBar = ({ activeTabId, onTabClick, extensionTabs }: SidebarTabBarProps) => {
@@ -24,7 +24,7 @@ const SidebarTabBar = ({ activeTabId, onTabClick, extensionTabs }: SidebarTabBar
 
   return (
     <div
-      className="border-xp-border border-b"
+      className="border-b border-xp-border"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -46,19 +46,6 @@ const SidebarTabBar = ({ activeTabId, onTabClick, extensionTabs }: SidebarTabBar
         title="File Explorer"
       >
         <FolderTree size={15} />
-      </button>
-
-      {/* Search tab */}
-      <button
-        role="tab"
-        onClick={() => onTabClick('__search__')}
-        className={tabClass('__search__')}
-        style={{ width: 28, height: 28, padding: 0 }}
-        aria-label="Search files (Ctrl+Shift+F)"
-        aria-selected={activeTabId === '__search__'}
-        title="Search (Ctrl+Shift+F)"
-      >
-        <Search size={15} />
       </button>
 
       {/* Extension-registered sidebar tabs */}

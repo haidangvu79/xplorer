@@ -80,7 +80,7 @@ export const useLayoutState = (): LayoutState => {
     loadUiState('leftSidebarCollapsed', false),
   );
   const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(() =>
-    loadUiState('rightSidebarCollapsed', false),
+    loadUiState('rightSidebarCollapsed', true),
   );
   const [bottomPanelCollapsed, setBottomPanelCollapsed] = useState(() =>
     loadUiState('bottomPanelCollapsed', true),

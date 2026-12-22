@@ -130,14 +130,14 @@ describe('FileGridItem', () => {
       render(<FileGridItem {...defaultProps} isSelected={true} />);
       const item = screen.getByRole('option');
       expect(item).toHaveAttribute('aria-selected', 'true');
-      expect(item.className).toContain('bg-xp-blue');
+      expect(item.className).toContain('bg-xp-selected');
     });
 
     it('does not apply selected styling when isSelected is false', () => {
       render(<FileGridItem {...defaultProps} isSelected={false} />);
       const item = screen.getByRole('option');
       expect(item).toHaveAttribute('aria-selected', 'false');
-      expect(item.className).not.toContain('bg-xp-blue/20');
+      expect(item.className).not.toContain('bg-xp-selected');
     });
   });
 

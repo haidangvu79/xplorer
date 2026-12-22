@@ -1,4 +1,6 @@
 import React from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Spinner } from './SearchResultItem';
 
 export type SearchMode = 'local' | 'ai';
@@ -31,7 +33,7 @@ export const SearchModeToggle = ({
         cursor: 'pointer',
         transition: 'all 0.15s',
         background: searchMode === 'local' ? 'rgba(var(--xp-blue-rgb), 0.15)' : 'transparent',
-        color: searchMode === 'local' ? 'var(--xp-blue)' : 'var(--xp-text-muted)',
+        color: searchMode === 'local' ? 'var(--xp-accent-text)' : 'var(--xp-text-muted)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -66,7 +68,7 @@ export const SearchModeToggle = ({
         cursor: 'pointer',
         transition: 'all 0.15s',
         background: searchMode === 'ai' ? 'rgba(var(--xp-blue-rgb), 0.15)' : 'transparent',
-        color: searchMode === 'ai' ? '#a855f7' : 'var(--xp-text-muted)',
+        color: searchMode === 'ai' ? 'var(--xp-text)' : 'var(--xp-text-muted)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -107,6 +109,8 @@ export const SearchInput = ({
   listboxId,
   isExpanded = false,
   activeDescendantId,
+  optionsOpen = false,
+  onToggleOptions,
 }: {
   searchMode: SearchMode;
   query: string;
@@ -118,17 +122,21 @@ export const SearchInput = ({
   listboxId?: string;
   isExpanded?: boolean;
   activeDescendantId?: string;
+  /** Whether the search mode and filters show before anything is typed. */
+  optionsOpen?: boolean;
+  onToggleOptions?: () => void;
 }) => {
+  const { t } = useTranslation();
   const isLocal = searchMode === 'local';
 
   return (
-    <div style={{ padding: '8px', borderBottom: '1px solid var(--xp-border)' }}>
+    <div style={{ padding: '8px', flexShrink: 0 }}>
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
-          background: 'var(--xp-surface-light)',
-          borderRadius: '6px',
+          background: 'var(--xp-field)',
+          borderRadius: '8px',
           padding: '0 8px',
           gap: '6px',
           border: `1px solid ${searchMode === 'ai' ? 'rgba(var(--xp-blue-rgb), 0.3)' : 'var(--xp-border)'}`,
@@ -155,7 +163,7 @@ export const SearchInput = ({
             height="14"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#a855f7"
+            stroke="var(--xp-text)"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -219,6 +227,20 @@ export const SearchInput = ({
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
+          </button>
+        )}
+        {onToggleOptions && (
+          <button
+            type="button"
+            onClick={onToggleOptions}
+            className={`flex rounded p-1 transition-colors hover:text-xp-text ${
+              optionsOpen ? 'bg-xp-selected text-xp-text' : 'text-xp-text-muted'
+            }`}
+            title={t('search.options')}
+            aria-label={t('search.options')}
+            aria-pressed={optionsOpen}
+          >
+            <SlidersHorizontal size={13} />
           </button>
         )}
       </div>

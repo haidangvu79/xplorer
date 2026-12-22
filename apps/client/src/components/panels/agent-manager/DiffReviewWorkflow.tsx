@@ -242,7 +242,7 @@ const DiffReviewWorkflow = ({
       >
         {/* Header */}
         <div style={headerStyle}>
-          <GitCommit size={16} style={{ color: 'var(--xp-blue, #7aa2f7)', flexShrink: 0 }} />
+          <GitCommit size={16} style={{ color: 'var(--xp-accent-text)', flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--xp-text)' }}>
               {t('agentManager.diffWorkflow.title')}

@@ -25,13 +25,12 @@ import type { ConflictResolution } from '@/components/dialogs/FileConflictDialog
 
 import TopBar, { TopBarHandle } from '@/components/explorer/TopBar';
 import LeftSidebar, { type LeftSidebarHandle } from '@/components/explorer/LeftSidebar';
-import VerticalExtensionsBar from '@/components/explorer/VerticalExtensionsBar';
+import { TopBarSlotsProvider } from '@/contexts/TopBarSlotsContext';
 import RightSidebar from '@/components/panels/RightSidebar';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import BottomPanel from '@/components/panels/BottomPanel';
 import ContextMenu, { type ContextMenuItem } from '@/components/ui/ContextMenu';
 import DialogsOverlay from '@/components/explorer/DialogsOverlay';
-import PanelToggleButtons from '@/components/explorer/PanelToggleButtons';
 import ResizeHandle from '@/components/ui/ResizeHandle';
 import StatusBar from '@/components/StatusBar';
 import SplitContainer from '@/components/split-view/SplitContainer';
@@ -457,310 +456,302 @@ const MainLayout = (props: MainLayoutProps) => {
   return (
     <DragDropProvider>
       <CrossTabSelectionProvider value={crossTabSelection}>
-        <div
-          className="text-xp-text"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            background: 'var(--xp-bg-gradient, var(--xp-bg, #1e1e2e))',
-          }}
-        >
-          {/* Top Bar */}
-          <TopBar
-            data-tour="top-bar"
-            ref={topBarRef}
-            leftSidebarCollapsed={leftSidebarCollapsed}
-            setLeftSidebarCollapsed={setLeftSidebarCollapsed}
-            currentPath={currentPath}
-            navigateUp={navigateUp}
-            refetch={refetch}
-            navigateBackInHistory={navigateBackInHistory}
-            navigateForwardInHistory={navigateForwardInHistory}
-            canNavigateBackInHistory={canNavigateBackInHistory}
-            canNavigateForwardInHistory={canNavigateForwardInHistory}
-            tabs={activeGroup.tabs}
-            activeTabId={activeGroup.activeTabId}
-            onSwitchTab={(tabId) => splitLayout.switchTab(activeGroup.id, tabId)}
-            onCloseTab={(tabId) => splitLayout.closeTab(activeGroup.id, tabId)}
-            onAddTab={() => {
-              const newTab: TabItem = {
-                id: `tab-${Date.now()}`,
-                name: 'Home',
-                path: 'xplorer://home',
-                type: 'folder',
-              };
-              splitLayout.addTab(activeGroup.id, newTab, true);
+        <TopBarSlotsProvider>
+          <div
+            className="text-xp-text"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              background: 'var(--xp-bg-gradient, var(--xp-bg))',
             }}
-            onSplitRight={() => splitLayout.splitGroup(activeGroup.id, 'horizontal')}
-            onSplitDown={() => splitLayout.splitGroup(activeGroup.id, 'vertical')}
-            crossTabTotalCount={crossTabSelection.totalSelectedCount}
-            crossTabTabCount={crossTabSelection.selectedTabCount}
-            hasMultiTabSelection={crossTabSelection.hasMultiTabSelection}
-            onOpenBatchActions={() => setCrossTabDialogOpen(true)}
-            onClearCrossTabSelection={crossTabSelection.clearAll}
-            activeCollectionFilter={activeCollectionFilter}
-            onToggleCollectionFilter={(col) => {
-              setActiveCollectionFilter((prev) => (prev?.id === col.id ? null : col));
-            }}
-            onClearCollectionFilter={() => setActiveCollectionFilter(null)}
-          />
+          >
+            {/* Top Bar */}
+            <TopBar
+              data-tour="top-bar"
+              ref={topBarRef}
+              leftSidebarCollapsed={leftSidebarCollapsed}
+              setLeftSidebarCollapsed={setLeftSidebarCollapsed}
+              currentPath={currentPath}
+              navigateUp={navigateUp}
+              refetch={refetch}
+              navigateBackInHistory={navigateBackInHistory}
+              navigateForwardInHistory={navigateForwardInHistory}
+              canNavigateBackInHistory={canNavigateBackInHistory}
+              canNavigateForwardInHistory={canNavigateForwardInHistory}
+              onAddTab={() => {
+                const newTab: TabItem = {
+                  id: `tab-${Date.now()}`,
+                  name: 'Home',
+                  path: 'xplorer://home',
+                  type: 'folder',
+                };
+                splitLayout.addTab(activeGroup.id, newTab, true);
+              }}
+              onSplitRight={() => splitLayout.splitGroup(activeGroup.id, 'horizontal')}
+              onSplitDown={() => splitLayout.splitGroup(activeGroup.id, 'vertical')}
+              crossTabTotalCount={crossTabSelection.totalSelectedCount}
+              crossTabTabCount={crossTabSelection.selectedTabCount}
+              hasMultiTabSelection={crossTabSelection.hasMultiTabSelection}
+              onOpenBatchActions={() => setCrossTabDialogOpen(true)}
+              onClearCrossTabSelection={crossTabSelection.clearAll}
+              activeCollectionFilter={activeCollectionFilter}
+              onToggleCollectionFilter={(col) => {
+                setActiveCollectionFilter((prev) => (prev?.id === col.id ? null : col));
+              }}
+              onClearCollectionFilter={() => setActiveCollectionFilter(null)}
+              rightPanelOpen={!rightSidebarCollapsed}
+              onToggleRightPanel={() => {
+                if (rightSidebarCollapsed) setRightPanelTab('preview');
+                setRightSidebarCollapsed(!rightSidebarCollapsed);
+              }}
+              onOpenPanel={(id) => {
+                setRightPanelTab(id);
+                setRightSidebarCollapsed(false);
+              }}
+              bottomPanelOpen={!bottomPanelCollapsed}
+              onToggleBottomPanel={() => setBottomPanelCollapsed((prev) => !prev)}
+            />
 
-          {/* Main Content Area */}
-          <div style={{ flex: '1 1 0%', display: 'flex', overflow: 'hidden', minHeight: 0 }}>
-            {/* Left Sidebar */}
-            {!leftSidebarCollapsed && (
-              <>
-                <LeftSidebar
-                  ref={leftSidebarRef}
-                  data-tour="sidebar"
-                  width={leftSidebarWidth}
-                  currentPath={currentPath}
-                  navigateToPath={navigateToPath}
-                  handleFileClick={handleFileClick}
-                  handleFileRightClick={ctxMenu.handleFileRightClick}
-                  handleFileOpen={handleFileDoubleClick}
-                  getFileIcon={getFileIcon}
-                  searchPanelOpen={searchPanelOpen}
-                  onToggleSearchPanel={() => setSearchPanelOpen((prev) => !prev)}
-                  onCreateCollection={() => {
-                    setEditingCollection(null);
-                    setCollectionEditorOpen(true);
-                  }}
-                  onEditCollection={(col) => {
-                    setEditingCollection(col);
-                    setCollectionEditorOpen(true);
-                  }}
-                  activeCollectionFilter={activeCollectionFilter}
-                  onToggleCollectionFilter={(col) => {
-                    setActiveCollectionFilter((prev) => (prev?.id === col.id ? null : col));
-                  }}
-                />
-                <ResizeHandle direction="horizontal" onResize={handleLeftResize} />
-              </>
-            )}
-
-            {/* Center Content -- Split Panes */}
-            <div
-              className="flex flex-1 flex-col overflow-hidden"
-              style={{ minHeight: 0, position: 'relative' }}
-              data-tour="file-grid"
-            >
-              <ErrorBoundary>
-                <ExplorerProvider value={explorerContextValue}>
-                  <SplitContainer
-                    node={layoutState.rootNode}
-                    groups={layoutState.groups}
-                    activeGroupId={layoutState.activeGroupId}
-                    path={[]}
+            {/* Main Content Area */}
+            <div style={{ flex: '1 1 0%', display: 'flex', overflow: 'hidden', minHeight: 0 }}>
+              {/* Left Sidebar */}
+              {!leftSidebarCollapsed && (
+                <>
+                  <LeftSidebar
+                    ref={leftSidebarRef}
+                    data-tour="sidebar"
+                    width={leftSidebarWidth}
+                    currentPath={currentPath}
+                    navigateToPath={navigateToPath}
+                    handleFileClick={handleFileClick}
+                    handleFileRightClick={ctxMenu.handleFileRightClick}
+                    handleFileOpen={handleFileDoubleClick}
+                    getFileIcon={getFileIcon}
+                    searchPanelOpen={searchPanelOpen}
+                    onToggleSearchPanel={() => setSearchPanelOpen((prev) => !prev)}
+                    onCreateCollection={() => {
+                      setEditingCollection(null);
+                      setCollectionEditorOpen(true);
+                    }}
+                    onEditCollection={(col) => {
+                      setEditingCollection(col);
+                      setCollectionEditorOpen(true);
+                    }}
+                    activeCollectionFilter={activeCollectionFilter}
+                    onToggleCollectionFilter={(col) => {
+                      setActiveCollectionFilter((prev) => (prev?.id === col.id ? null : col));
+                    }}
                   />
-                </ExplorerProvider>
-              </ErrorBoundary>
-
-              {/* Pane sync visual connector line */}
-              {paneSync.enabled && Object.keys(layoutState.groups).length > 1 && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    pointerEvents: 'none',
-                    zIndex: 50,
-                    border: '2px solid var(--xp-blue)',
-                    opacity: 0.3,
-                    borderRadius: 4,
-                  }}
-                />
+                  <ResizeHandle direction="horizontal" onResize={handleLeftResize} />
+                </>
               )}
+
+              {/* Center Content -- Split Panes */}
+              <div
+                className="flex flex-1 flex-col overflow-hidden"
+                style={{ minHeight: 0, position: 'relative' }}
+                data-tour="file-grid"
+              >
+                <ErrorBoundary>
+                  <ExplorerProvider value={explorerContextValue}>
+                    <SplitContainer
+                      node={layoutState.rootNode}
+                      groups={layoutState.groups}
+                      activeGroupId={layoutState.activeGroupId}
+                      path={[]}
+                    />
+                  </ExplorerProvider>
+                </ErrorBoundary>
+
+                {/* Pane sync visual connector line */}
+                {paneSync.enabled && Object.keys(layoutState.groups).length > 1 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      pointerEvents: 'none',
+                      zIndex: 50,
+                      border: '2px solid var(--xp-blue)',
+                      opacity: 0.3,
+                      borderRadius: 4,
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Right Sidebar */}
+              {!rightSidebarCollapsed && (
+                <ResizeHandle direction="horizontal" onResize={handleRightResize} />
+              )}
+              <ErrorBoundary>
+                <RightSidebar
+                  rightSidebarCollapsed={rightSidebarCollapsed}
+                  setRightSidebarCollapsed={setRightSidebarCollapsed}
+                  rightPanelTab={rightPanelTab}
+                  width={rightSidebarWidth}
+                  selectedFile={selectedFile}
+                  formatFileSize={formatFileSize}
+                  formatDate={formatDate}
+                  themes={themes}
+                  theme={theme}
+                  applyTheme={handleApplyTheme}
+                  allFiles={files}
+                  selectedFiles={selectedFiles}
+                  getFolderSize={getFolderSize}
+                  currentPath={currentPath}
+                  isCalculatingSize={isCalculatingSize}
+                  navigateToPath={navigateToPath}
+                />
+              </ErrorBoundary>
             </div>
 
-            {/* Vertical Extensions Bar */}
-            <VerticalExtensionsBar
-              data-tour="extensions-bar"
-              rightPanelTab={rightPanelTab}
-              setRightPanelTab={setRightPanelTab}
-              rightSidebarCollapsed={rightSidebarCollapsed}
-              setRightSidebarCollapsed={setRightSidebarCollapsed}
-            />
-
-            {/* Right Sidebar */}
-            {!rightSidebarCollapsed && (
-              <ResizeHandle direction="horizontal" onResize={handleRightResize} />
+            {/* Bottom Panel */}
+            {!bottomPanelCollapsed && (
+              <ResizeHandle direction="vertical" onResize={handleBottomResize} />
             )}
             <ErrorBoundary>
-              <RightSidebar
-                rightSidebarCollapsed={rightSidebarCollapsed}
-                setRightSidebarCollapsed={setRightSidebarCollapsed}
-                rightPanelTab={rightPanelTab}
-                width={rightSidebarWidth}
-                selectedFile={selectedFile}
-                formatFileSize={formatFileSize}
-                formatDate={formatDate}
+              <BottomPanel
+                bottomPanelCollapsed={bottomPanelCollapsed}
+                setBottomPanelCollapsed={setBottomPanelCollapsed}
+                bottomPanelTab={bottomPanelTab}
+                setBottomPanelTab={setBottomPanelTab}
+                height={bottomPanelHeight}
+                terminalHistory={terminal.terminalHistory}
+                terminalInput={terminal.terminalInput}
+                setTerminalInput={terminal.setTerminalInput}
+                terminalCwd={terminal.terminalCwd}
+                executeTerminalCommand={terminal.executeTerminalCommand}
+                files={files}
+                currentPath={currentPath}
                 themes={themes}
                 theme={theme}
-                applyTheme={handleApplyTheme}
-                allFiles={files}
                 selectedFiles={selectedFiles}
-                getFolderSize={getFolderSize}
-                currentPath={currentPath}
-                isCalculatingSize={isCalculatingSize}
-                navigateToPath={navigateToPath}
+                selectedFile={selectedFile}
+                outputMessages={terminal.outputMessages}
+                onNavigate={navigateWithHistory}
+                onPasteFromHistory={(entry) => {
+                  if (fileOps.contextMenuActions.pasteFromHistory) {
+                    fileOps.contextMenuActions.pasteFromHistory(currentPath, entry);
+                  }
+                }}
+                fileChanges={fileChanges}
+                onDismissChanges={handleDismissAllChanges}
+                propertiesFilePath={dialogManager.propertiesDialogFile || selectedFile?.path || ''}
               />
             </ErrorBoundary>
-          </div>
 
-          {/* Bottom Panel */}
-          {!bottomPanelCollapsed && (
-            <ResizeHandle direction="vertical" onResize={handleBottomResize} />
-          )}
-          <ErrorBoundary>
-            <BottomPanel
-              bottomPanelCollapsed={bottomPanelCollapsed}
-              setBottomPanelCollapsed={setBottomPanelCollapsed}
-              bottomPanelTab={bottomPanelTab}
-              setBottomPanelTab={setBottomPanelTab}
-              height={bottomPanelHeight}
-              terminalHistory={terminal.terminalHistory}
-              terminalInput={terminal.terminalInput}
-              setTerminalInput={terminal.setTerminalInput}
-              terminalCwd={terminal.terminalCwd}
-              executeTerminalCommand={terminal.executeTerminalCommand}
+            {/* Global Status Bar */}
+            <StatusBar
               files={files}
+              selectedFiles={selectedFiles}
               currentPath={currentPath}
-              themes={themes}
-              theme={theme}
+              activeTab={activeTabObj}
+              vimState={vimState}
+            />
+
+            {/* Context Menu */}
+            {ctxMenu.contextMenuVisible && ctxMenu.contextMenuPosition && (
+              <ContextMenu
+                isOpen={ctxMenu.contextMenuVisible}
+                x={ctxMenu.contextMenuPosition.x}
+                y={ctxMenu.contextMenuPosition.y}
+                items={ctxMenu.contextMenuItems}
+                file={ctxMenu.contextMenuFile || undefined}
+                selectedFiles={selectedFiles}
+                onClose={ctxMenu.closeContextMenu}
+              />
+            )}
+
+            {/* All dialogs, toasts, and overlays */}
+            <DialogsOverlay
+              dialogManager={dialogManager}
+              fileComparison={fileComparison}
+              fileConflict={fileConflict}
+              sortedFiles={filteredFiles}
               selectedFiles={selectedFiles}
-              selectedFile={selectedFile}
-              outputMessages={terminal.outputMessages}
-              onNavigate={navigateWithHistory}
-              onPasteFromHistory={(entry) => {
-                if (fileOps.contextMenuActions.pasteFromHistory) {
-                  fileOps.contextMenuActions.pasteFromHistory(currentPath, entry);
-                }
-              }}
+              setSelectedFiles={setSelectedFiles}
+              toast={toast}
+              refetch={refetch}
+              templatePickerOpen={templatePickerOpen}
+              onCloseTemplatePicker={handleCloseTemplatePicker}
+              onCreateFileFromTemplate={fileOps.createFileFromTemplate}
+              currentPath={currentPath}
+              folderCompareOpen={folderCompareOpen}
+              onCloseFolderCompare={handleCloseFolderCompare}
+              folderComparePaths={folderComparePaths}
+              currentFiles={files}
+              commandPaletteOpen={commandPaletteOpen}
+              onCloseCommandPalette={handleCloseCommandPalette}
+              commandPaletteCommands={commandPaletteCommands}
+              onCommandPaletteFileSelect={handleCommandPaletteFileSelect}
+              showChangeSummaryToast={showChangeSummaryToast}
               fileChanges={fileChanges}
-              onDismissChanges={handleDismissAllChanges}
-              propertiesFilePath={dialogManager.propertiesDialogFile || selectedFile?.path || ''}
+              onDismissChangesToast={handleDismissChangesToast}
+              onReviewChanges={handleReviewChanges}
+              quickLookFile={quickLookFile}
+              onCloseQuickLook={handleCloseQuickLook}
+              pathBookmarksDialogOpen={pathBookmarksDialogOpen}
+              onClosePathBookmarks={handleClosePathBookmarks}
+              onNavigate={navigateWithHistory}
+              workspaceLayoutDialogOpen={workspaceLayoutDialogOpen}
+              onCloseWorkspaceLayout={handleCloseWorkspaceLayout}
+              currentLayout={layoutState}
+              currentUiState={workspaceUiState}
+              onApplyLayout={handleApplyLayout}
+              crossTabDialogOpen={crossTabDialogOpen}
+              onCloseCrossTabDialog={handleCloseCrossTabDialog}
+              crossTabSelections={crossTabSelection.selections}
+              crossTabTotalSelectedCount={crossTabSelection.totalSelectedCount}
+              crossTabSelectedTabCount={crossTabSelection.selectedTabCount}
+              onCrossTabMoveAll={handleCrossTabMoveAll}
+              onCrossTabCopyAll={handleCrossTabCopyAll}
+              onCrossTabCompressAll={handleCrossTabCompressAll}
+              onCrossTabDeleteAll={handleCrossTabDeleteAll}
+              onCrossTabPickFolder={handleCrossTabPickFolder}
+              shortcutsDialogOpen={shortcutsDialogOpen}
+              onCloseShortcutsDialog={handleCloseShortcutsDialog}
+              onOpenSettings={handleOpenSettings}
+              collectionEditorOpen={collectionEditorOpen}
+              onCloseCollectionEditor={handleCloseCollectionEditor}
+              editingCollection={editingCollection}
             />
-          </ErrorBoundary>
 
-          {/* Global Status Bar */}
-          <StatusBar
-            files={files}
-            selectedFiles={selectedFiles}
-            currentPath={currentPath}
-            activeTab={activeTabObj}
-            vimState={vimState}
-          />
+            {/* Agent Launcher (Cmd+K) */}
+            {agentLauncherOpen && (
+              <React.Suspense fallback={null}>
+                <AgentLauncher
+                  isOpen={agentLauncherOpen}
+                  onClose={handleCloseAgentLauncher}
+                  currentPath={currentPath}
+                  selectedFileCount={selectedFiles.size}
+                />
+              </React.Suspense>
+            )}
 
-          {/* Panel Toggle Buttons */}
-          <PanelToggleButtons
-            rightSidebarCollapsed={rightSidebarCollapsed}
-            bottomPanelCollapsed={bottomPanelCollapsed}
-            onToggleRightSidebar={() => setRightSidebarCollapsed(false)}
-            onToggleBottomPanel={() => setBottomPanelCollapsed(false)}
-          />
-
-          {/* Context Menu */}
-          {ctxMenu.contextMenuVisible && ctxMenu.contextMenuPosition && (
-            <ContextMenu
-              isOpen={ctxMenu.contextMenuVisible}
-              x={ctxMenu.contextMenuPosition.x}
-              y={ctxMenu.contextMenuPosition.y}
-              items={ctxMenu.contextMenuItems}
-              file={ctxMenu.contextMenuFile || undefined}
-              selectedFiles={selectedFiles}
-              onClose={ctxMenu.closeContextMenu}
-            />
-          )}
-
-          {/* All dialogs, toasts, and overlays */}
-          <DialogsOverlay
-            dialogManager={dialogManager}
-            fileComparison={fileComparison}
-            fileConflict={fileConflict}
-            sortedFiles={filteredFiles}
-            selectedFiles={selectedFiles}
-            setSelectedFiles={setSelectedFiles}
-            toast={toast}
-            refetch={refetch}
-            templatePickerOpen={templatePickerOpen}
-            onCloseTemplatePicker={handleCloseTemplatePicker}
-            onCreateFileFromTemplate={fileOps.createFileFromTemplate}
-            currentPath={currentPath}
-            folderCompareOpen={folderCompareOpen}
-            onCloseFolderCompare={handleCloseFolderCompare}
-            folderComparePaths={folderComparePaths}
-            currentFiles={files}
-            commandPaletteOpen={commandPaletteOpen}
-            onCloseCommandPalette={handleCloseCommandPalette}
-            commandPaletteCommands={commandPaletteCommands}
-            onCommandPaletteFileSelect={handleCommandPaletteFileSelect}
-            showChangeSummaryToast={showChangeSummaryToast}
-            fileChanges={fileChanges}
-            onDismissChangesToast={handleDismissChangesToast}
-            onReviewChanges={handleReviewChanges}
-            quickLookFile={quickLookFile}
-            onCloseQuickLook={handleCloseQuickLook}
-            pathBookmarksDialogOpen={pathBookmarksDialogOpen}
-            onClosePathBookmarks={handleClosePathBookmarks}
-            onNavigate={navigateWithHistory}
-            workspaceLayoutDialogOpen={workspaceLayoutDialogOpen}
-            onCloseWorkspaceLayout={handleCloseWorkspaceLayout}
-            currentLayout={layoutState}
-            currentUiState={workspaceUiState}
-            onApplyLayout={handleApplyLayout}
-            crossTabDialogOpen={crossTabDialogOpen}
-            onCloseCrossTabDialog={handleCloseCrossTabDialog}
-            crossTabSelections={crossTabSelection.selections}
-            crossTabTotalSelectedCount={crossTabSelection.totalSelectedCount}
-            crossTabSelectedTabCount={crossTabSelection.selectedTabCount}
-            onCrossTabMoveAll={handleCrossTabMoveAll}
-            onCrossTabCopyAll={handleCrossTabCopyAll}
-            onCrossTabCompressAll={handleCrossTabCompressAll}
-            onCrossTabDeleteAll={handleCrossTabDeleteAll}
-            onCrossTabPickFolder={handleCrossTabPickFolder}
-            shortcutsDialogOpen={shortcutsDialogOpen}
-            onCloseShortcutsDialog={handleCloseShortcutsDialog}
-            onOpenSettings={handleOpenSettings}
-            collectionEditorOpen={collectionEditorOpen}
-            onCloseCollectionEditor={handleCloseCollectionEditor}
-            editingCollection={editingCollection}
-          />
-
-          {/* Agent Launcher (Cmd+K) */}
-          {agentLauncherOpen && (
-            <React.Suspense fallback={null}>
-              <AgentLauncher
-                isOpen={agentLauncherOpen}
-                onClose={handleCloseAgentLauncher}
-                currentPath={currentPath}
-                selectedFileCount={selectedFiles.size}
-              />
-            </React.Suspense>
-          )}
-
-          {/* Agent Workspace (Cmd+Shift+A) */}
-          {agentWorkspaceOpen && (
-            <React.Suspense fallback={null}>
-              <AgentWorkspace
-                isOpen={agentWorkspaceOpen}
-                onClose={handleCloseAgentWorkspace}
-                sessions={[]}
-                onStopSession={() => {}}
-                onRemoveSession={() => {}}
-                changesByAgent={new Map()}
-              />
-            </React.Suspense>
-          )}
-        </div>
+            {/* Agent Workspace (Cmd+Shift+A) */}
+            {agentWorkspaceOpen && (
+              <React.Suspense fallback={null}>
+                <AgentWorkspace
+                  isOpen={agentWorkspaceOpen}
+                  onClose={handleCloseAgentWorkspace}
+                  sessions={[]}
+                  onStopSession={() => {}}
+                  onRemoveSession={() => {}}
+                  changesByAgent={new Map()}
+                />
+              </React.Suspense>
+            )}
+          </div>
+        </TopBarSlotsProvider>
       </CrossTabSelectionProvider>
     </DragDropProvider>
   );

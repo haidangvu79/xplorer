@@ -324,7 +324,7 @@ export const FileActionCard = ({
               padding: '1px 6px',
               borderRadius: '4px',
               background: 'rgba(var(--xp-blue-rgb), 0.15)',
-              color: 'var(--xp-blue)',
+              color: 'var(--xp-accent-text)',
               marginLeft: 'auto',
             }}
           >
@@ -350,7 +350,7 @@ export const FileActionCard = ({
             color: 'var(--xp-text)',
           }}
         >
-          <FileText size={12} style={{ flexShrink: 0, color: 'var(--xp-blue)' }} />
+          <FileText size={12} style={{ flexShrink: 0, color: 'var(--xp-accent-text)' }} />
           <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>{fileName}</span>
         </div>
 
@@ -417,7 +417,7 @@ export const FileActionCard = ({
               color: 'var(--xp-text)',
             }}
           >
-            <Search size={12} style={{ flexShrink: 0, color: 'var(--xp-blue)' }} />
+            <Search size={12} style={{ flexShrink: 0, color: 'var(--xp-accent-text)' }} />
             <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>
               &quot;{action.query}&quot;
             </span>

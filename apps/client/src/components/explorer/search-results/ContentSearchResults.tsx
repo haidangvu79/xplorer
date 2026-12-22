@@ -78,7 +78,7 @@ export const ContentSearchResults = ({
               padding: '4px 8px',
               fontSize: '11px',
               fontWeight: 500,
-              color: 'var(--xp-blue)',
+              color: 'var(--xp-accent-text)',
               background: 'rgba(var(--xp-blue-rgb), 0.08)',
               border: 'none',
               borderBottom: '1px solid var(--xp-border)',

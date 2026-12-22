@@ -30,7 +30,7 @@ const chipStyle = (active: boolean): React.CSSProperties => ({
   border: '1px solid',
   borderColor: active ? 'var(--xp-blue)' : 'var(--xp-border)',
   background: active ? 'rgba(var(--xp-blue-rgb, 99, 102, 241), 0.15)' : 'transparent',
-  color: active ? 'var(--xp-blue)' : 'var(--xp-text-muted)',
+  color: active ? 'var(--xp-accent-text)' : 'var(--xp-text-muted)',
   cursor: 'pointer',
   transition: 'all 0.15s',
   fontWeight: active ? 600 : 400,

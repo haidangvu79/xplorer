@@ -180,14 +180,14 @@ describe('FileGrid', () => {
       render(<FileGrid {...selectedProps} />);
 
       const selectedFile = screen.getByText('document.txt').closest('[role="option"]');
-      expect(selectedFile?.className).toContain('bg-xp-blue');
+      expect(selectedFile?.className).toContain('bg-xp-selected');
     });
 
     it('does not highlight unselected files', () => {
       render(<FileGrid {...mockProps} />);
 
       const unselectedFile = screen.getByText('document.txt').closest('[role="option"]');
-      expect(unselectedFile?.className).not.toContain('bg-xp-blue');
+      expect(unselectedFile?.className).not.toContain('bg-xp-selected');
     });
   });
 

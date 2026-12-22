@@ -345,7 +345,7 @@ const DragOverlay = ({
         WebkitBackdropFilter: 'blur(12px)',
         background: isCopy ? 'rgba(52, 211, 153, 0.15)' : 'rgba(var(--xp-blue-rgb), 0.15)',
         border: `1px solid ${isCopy ? 'var(--xp-green)' : 'var(--xp-blue)'}`,
-        color: isCopy ? 'var(--xp-green)' : 'var(--xp-blue)',
+        color: isCopy ? 'var(--xp-green)' : 'var(--xp-accent-text)',
         boxShadow: isCopy
           ? '0 2px 12px rgba(52, 211, 153, 0.25)'
           : '0 2px 12px rgba(var(--xp-blue-rgb), 0.25)',

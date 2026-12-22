@@ -71,7 +71,8 @@ const RenamePatternForm = ({
                 activeTemplateLabel === tmpl.label
                   ? 'rgba(var(--xp-blue-rgb, 59, 130, 246), 0.15)'
                   : 'var(--xp-bg)',
-              color: activeTemplateLabel === tmpl.label ? 'var(--xp-blue)' : 'var(--xp-text)',
+              color:
+                activeTemplateLabel === tmpl.label ? 'var(--xp-accent-text)' : 'var(--xp-text)',
               cursor: renaming ? 'not-allowed' : 'pointer',
               opacity: renaming ? 0.5 : 1,
               fontSize: 12,

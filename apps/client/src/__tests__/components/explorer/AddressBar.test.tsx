@@ -35,14 +35,13 @@ describe('OperationBar', () => {
   it('renders the operation bar', () => {
     render(<OperationBar {...mockProps} />);
 
-    // Sort button shows the current sort option name
-    expect(screen.getByText('Name')).toBeInTheDocument();
+    expect(screen.getByTitle('sortBy')).toBeInTheDocument();
   });
 
   it('opens and closes sort dropdown', () => {
     render(<OperationBar {...mockProps} />);
 
-    const sortButton = screen.getByText('Name');
+    const sortButton = screen.getByTitle('sortBy');
     fireEvent.click(sortButton);
 
     expect(screen.getByText('Size')).toBeInTheDocument();
@@ -52,7 +51,7 @@ describe('OperationBar', () => {
   it('changes sort option when clicked', () => {
     render(<OperationBar {...mockProps} />);
 
-    const sortButton = screen.getByText('Name');
+    const sortButton = screen.getByTitle('sortBy');
     fireEvent.click(sortButton);
 
     const sizeOption = screen.getByText('Size');
@@ -64,7 +63,7 @@ describe('OperationBar', () => {
   it('toggles sort order when clicking same sort option', () => {
     render(<OperationBar {...mockProps} />);
 
-    const sortButton = screen.getByText('Name');
+    const sortButton = screen.getByTitle('sortBy');
     fireEvent.click(sortButton);
 
     // Get the dropdown option for Name (there will be two Name texts: button + dropdown)
@@ -79,7 +78,7 @@ describe('OperationBar', () => {
   it('opens and closes view mode dropdown', () => {
     render(<OperationBar {...mockProps} />);
 
-    const viewButton = screen.getByText('Medium Icons');
+    const viewButton = screen.getByTitle('viewMode');
     fireEvent.click(viewButton);
 
     expect(screen.getByText('Large Icons')).toBeInTheDocument();
@@ -89,7 +88,7 @@ describe('OperationBar', () => {
   it('changes view mode when option is clicked', () => {
     render(<OperationBar {...mockProps} />);
 
-    const viewButton = screen.getByText('Medium Icons');
+    const viewButton = screen.getByTitle('viewMode');
     fireEvent.click(viewButton);
 
     const largeOption = screen.getByText('Large Icons');
@@ -101,28 +100,27 @@ describe('OperationBar', () => {
   it('calls handleCreateFolder when create folder button is clicked', () => {
     render(<OperationBar {...mockProps} />);
 
-    const createButton = screen.getByTitle('createFolder');
+    const createButton = screen.getByRole('menuitem', { name: 'newFolder' });
     fireEvent.click(createButton);
 
     expect(mockProps.handleCreateFolder).toHaveBeenCalled();
   });
 
-  it('shows delete button when files are selected', () => {
+  it('enables delete when files are selected', () => {
     const propsWithSelection = {
       ...mockProps,
       selectedFiles: new Set(['C:\\Users\\Test\\file1.txt']),
     };
     render(<OperationBar {...propsWithSelection} />);
 
-    const deleteButton = screen.getByTitle('deleteItems');
-    expect(deleteButton).toBeInTheDocument();
+    const deleteButton = screen.getByRole('menuitem', { name: 'delete' });
+    expect(deleteButton).toBeEnabled();
   });
 
-  it('hides delete button when no files are selected', () => {
+  it('disables delete when no files are selected', () => {
     render(<OperationBar {...mockProps} />);
 
-    const deleteButton = screen.queryByTitle('deleteItems');
-    expect(deleteButton).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'delete' })).toBeDisabled();
   });
 
   it('calls handleDelete when delete button is clicked', () => {
@@ -132,7 +130,7 @@ describe('OperationBar', () => {
     };
     render(<OperationBar {...propsWithSelection} />);
 
-    const deleteButton = screen.getByTitle('deleteItems');
+    const deleteButton = screen.getByRole('menuitem', { name: 'delete' });
     fireEvent.click(deleteButton);
 
     expect(mockProps.handleDelete).toHaveBeenCalled();
@@ -141,7 +139,7 @@ describe('OperationBar', () => {
   it('opens terminal panel when terminal button is clicked', () => {
     render(<OperationBar {...mockProps} />);
 
-    const terminalButton = screen.getByTitle('openTerminal');
+    const terminalButton = screen.getByRole('menuitem', { name: 'openInTerminal' });
     fireEvent.click(terminalButton);
 
     expect(mockProps.setBottomPanelCollapsed).toHaveBeenCalledWith(false);
@@ -152,7 +150,7 @@ describe('OperationBar', () => {
     render(<OperationBar {...mockProps} />);
 
     // Open sort dropdown
-    const sortButton = screen.getByText('Name');
+    const sortButton = screen.getByTitle('sortBy');
     fireEvent.click(sortButton);
 
     expect(screen.getByText('Size')).toBeInTheDocument();
