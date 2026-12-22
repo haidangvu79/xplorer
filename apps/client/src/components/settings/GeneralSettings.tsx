@@ -19,6 +19,8 @@ import {
 import { startTour, resetTourCompleted } from '@/hooks/use-tour';
 import { resetBetaWarning } from '@/components/dialogs/BetaWarningDialog';
 import { applyFontSize, type ThemeDef } from '@/lib/utils';
+import AccessibilitySettings from './AccessibilitySettings';
+import BackupRestoreSettings from './BackupRestoreSettings';
 import { useAllThemes } from '@/lib/theme-registry';
 import {
   applyAccessibility,
@@ -237,8 +239,6 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
         />
       </SettingRow>
 
-      <Divider />
-      <SectionTitle title={t('settings.general.systemIntegration')} />
       <SystemIntegrationSettings />
 
       <Divider />
@@ -255,6 +255,12 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
           onChange={saveAdvancedFeatures}
         />
       </SettingRow>
+
+      <Divider />
+      <AccessibilitySettings settings={settings} updateSetting={updateSetting} />
+
+      <Divider />
+      <BackupRestoreSettings />
 
       <Divider />
       <SectionTitle title={t('settings.general.help')} />

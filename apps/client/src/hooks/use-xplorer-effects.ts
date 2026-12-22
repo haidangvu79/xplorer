@@ -374,6 +374,7 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
         setCommandPaletteOpen(true);
       },
       onNaturalLanguageSearch: () => {
+        if (!loadAdvancedFeatures()) return;
         focusSearch();
       },
       onOpenSettings: () => {

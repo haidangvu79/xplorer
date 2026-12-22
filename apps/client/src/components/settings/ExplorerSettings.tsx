@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { LayoutGrid, Eye, FileText, FolderOpen, Clock, Filter, FolderTree } from 'lucide-react';
 import { useSidebarOptionalSections } from '@/hooks/use-sidebar-optional-sections';
 import { saveSidebarOptionalSections, type SidebarOptionalSections } from '@/lib/ui-state';
+import FileAssociationsSettings from './FileAssociationsSettings';
 import { Toggle, SelectField, SettingRow, SectionTitle, Divider, type AppSettings } from './shared';
 
 interface ExplorerSettingsProps {
@@ -127,6 +128,9 @@ const ExplorerSettings = ({ settings, updateSetting }: ExplorerSettingsProps) =>
           onChange={(v) => updateSidebarSection('fileTree', v)}
         />
       </SettingRow>
+
+      <Divider />
+      <FileAssociationsSettings />
     </div>
   );
 };

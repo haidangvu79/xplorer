@@ -4,7 +4,9 @@ import {
   formatKeyComboForDisplay,
   getCategoryForAction,
   getLabelForAction,
+  isAdvancedAction,
 } from '@/lib/shortcut-utils';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 
 // ── Category definitions ──────────────────────────────────────────────────────
 
@@ -251,6 +253,7 @@ const KeyboardShortcutsDialog = ({
   onClose,
   onOpenSettings,
 }: KeyboardShortcutsDialogProps) => {
+  const advanced = useAdvancedFeatures();
   const [shortcuts, setShortcuts] = useState<ShortcutBinding[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -328,6 +331,7 @@ const KeyboardShortcutsDialog = ({
 
   const filtered = shortcuts.filter((s) => {
     if (!s.enabled) return false;
+    if (!advanced && isAdvancedAction(s.action)) return false;
     const combo = getKeyCombo(s);
     if (!combo) return false; // skip unbound shortcuts in the cheat sheet
     if (!query) return true;

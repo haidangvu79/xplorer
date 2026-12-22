@@ -1,6 +1,6 @@
 # UI_SIMPLE_PLAN — Giao diện đơn giản mặc định
 
-Trạng thái (22/12/2026): **S1–S3 xong trên nhánh `feature/ui-simple`** (S2 và S3 do Antigravity làm trên `feature/ui-simple-s2` và `-s3`, đã gộp vào). S4–S5 chưa làm.
+Trạng thái (22/12/2026): **S1–S4 xong trên nhánh `feature/ui-simple`** (S2 và S3 do Antigravity làm trên `feature/ui-simple-s2` và `-s3`, đã gộp vào). S5 đang làm: đã xem một phần trên Mac (phần 10), còn chờ người dùng xem.
 
 Mục tiêu: người mới mở app chỉ thấy những gì cần để tìm, mở và sắp xếp file, gần với Finder và File Explorer của Windows. Các tính năng khác vẫn còn và hiện lại khi bật một công tắc.
 
@@ -84,7 +84,7 @@ Chỉ báo Vim đã là tùy chọn riêng: chỉ hiện khi người dùng bậ
 | S1 | **Công tắc và phần nâng cao.**<br>• Cờ, hook, công tắc trong Settings → Chung.<br>• Ẩn theo cờ ở menu "…" (gom Chia khung thành một mục), khung phải, khung dưới, xem code, thanh trạng thái, phím tắt.<br>• Bỏ cảnh báo Beta và tour tự chạy.<br>• Kiểm `AIResultRow` trong `SearchResultItem.tsx` có hiện khi chưa cấu hình AI không; nếu có thì ẩn theo cờ. | Claude | — (**xong**, xem phần 9) |
 | S2 | **Home gọn:** tách khối chat AI ra component, chỉ hiện khi bật công tắc; bỏ lời chào | Antigravity | S1 (**xong**, `7e3f249`) |
 | S3 | **Sidebar:** gộp Vị trí; Gần đây, Bộ sưu tập, Cây thư mục thành tùy chọn, mặc định ẩn; thêm mục "Hiện trong sidebar" ở Settings → Trình duyệt file | Antigravity | S1 (**xong**, `4cb05a2`) |
-| S4 | **Settings:** gom còn 5 tab; ẩn 6 tab nâng cao khi công tắc tắt | Claude | S1, S3 |
+| S4 | **Settings:** gom còn 5 tab; ẩn 6 tab nâng cao khi công tắc tắt | Claude | S1, S3 (**xong**, xem phần 10) |
 | S5 | **Kiểm:** xem trên Mac ở cả hai trạng thái công tắc, đối chiếu danh sách chức năng, chạy test | Claude và người dùng | S1–S4 |
 
 S2 và S3 không sửa chung file nên chạy song song được, cách làm giống U3/U4. Mục "Hiện trong sidebar" chuyển từ S4 sang S3, để S3 làm trọn và kiểm được ngay:
@@ -165,8 +165,37 @@ U5 (xem trên Mac, pull request) → S1–S5 → đợt 3 của Phase 3.
 **Phát hiện thêm, chưa xử lý:**
 
 - **Menu "…" dài hơn đã đếm ở phần 1.** Khi đang ở một thư mục, khung đang chọn thêm thao tác file vào đầu menu (từ `OperationBar.tsx`). Sau khi bỏ 4 mục ở trên, còn 7: Thư mục mới, File mới, Nén, Giải nén, Sao chép đường dẫn, Bản đồ dung lượng, Thuộc tính. Menu vì vậy có khoảng 16 mục khi đang ở thư mục, không phải 9.
-- **Danh sách phím tắt trong Settings vẫn ghi phím của phần bị ẩn.** Để S4 xử lý.
-- **Khối chat AI trên Home vẫn hiện** cho tới S2.
-- **Tab Settings nâng cao vẫn hiện** cho tới S4.
 - **Mở file `.chat` đã có** vẫn vào màn hình chat. Để nguyên, vì người dùng chủ động mở file đó.
 
+## 10. Ghi chú sau khi làm S4
+
+**Tab cũ nằm ở đâu:**
+
+| Tab cũ | Chỗ mới | Khi nào thấy |
+|---|---|---|
+| Chung | Chung | Luôn |
+| Trình duyệt file | Trình duyệt file | Luôn |
+| Mở bằng | Cuối tab Trình duyệt file | Luôn |
+| Lập chỉ mục | Tìm kiếm (đổi tên) | Luôn |
+| Phím tắt | Phím tắt | Luôn |
+| Trợ năng | Mục "Trợ năng" trong Chung | Luôn |
+| Sao lưu | Mục "Sao lưu và khôi phục" trong Chung | Luôn |
+| Giới thiệu | Giới thiệu | Luôn |
+| Menu chuột phải, AI Agent, Quyền, Marketplace, Lịch sử thao tác, Phiên bản file | Nhóm "Nâng cao" dưới 5 tab chính | Khi bật công tắc |
+
+**Đã làm thêm:**
+
+- Danh sách phím tắt (Settings và hộp thoại phím tắt) không ghi "Mở Terminal" và "Tìm bằng AI" khi công tắc tắt. Phím "Tìm bằng AI" cũng không chạy.
+- Bỏ tiêu đề "Tích hợp hệ thống" trống trên macOS, vì phần này chỉ có trên Windows.
+- Trợ năng dùng bản dịch có sẵn thay cho chữ tiếng Anh viết cứng.
+- Mỗi tab mở từ đầu trang, không giữ vị trí cuộn của tab trước.
+
+**Khác với plan:** không chuyển mã tab cũ sang tab mới, vì không chỗ nào trong app mở thẳng tới một tab.
+
+**Sửa trước S4, tìm thấy khi xem trên Mac:**
+
+- Mở Settings bằng phím tắt, command palette hay thanh đường dẫn từng ra thư mục trống (`674f05c`).
+- Ô Ngôn ngữ trống khi máy dùng `en-US` (`674f05c`).
+- Cỡ chữ và ba tùy chọn trợ năng chỉ được áp dụng khi vào Settings. Medium giờ là 16px (`0e40045`).
+
+**Còn lại cho S5:** người dùng xem menu "…" và các mục nâng cao trong app thật.

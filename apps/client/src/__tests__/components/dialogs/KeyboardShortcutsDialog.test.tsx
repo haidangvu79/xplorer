@@ -5,7 +5,8 @@ import KeyboardShortcutsDialog from '@/components/dialogs/KeyboardShortcutsDialo
 import { TauriAPI, ShortcutBinding } from '@/lib/tauri-api';
 
 // Mock shortcut-utils
-vi.mock('@/lib/shortcut-utils', () => ({
+vi.mock('@/lib/shortcut-utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shortcut-utils')>()),
   formatKeyComboForDisplay: vi.fn((combo: string) => {
     if (!combo) return '';
     return combo

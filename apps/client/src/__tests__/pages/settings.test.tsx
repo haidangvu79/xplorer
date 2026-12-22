@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 // Mock wouter (already mocked globally, but we override for fine-grained control)
@@ -173,6 +173,7 @@ vi.mock('@/components/settings/ContextMenuRulesCard', () => ({
 }));
 
 import Settings from '@/pages/settings';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 import { applyFontSize } from '@/lib/utils';
 
 /** Helper to click a sidebar tab by label text */
@@ -183,6 +184,13 @@ const clickSidebarTab = (label: string) => {
   const tabButton = navSection.getByText(label).closest('button')!;
   fireEvent.click(tabButton);
 };
+
+/** AI, permissions and the other advanced tabs are hidden without this */
+const turnOnAdvanced = () =>
+  localStorage.setItem('xplorer:ui-state', JSON.stringify({ advancedFeatures: true }));
+
+const tabNames = () =>
+  [...document.querySelectorAll('nav button .text-sm')].map((el) => el.textContent);
 
 describe('Settings Page', () => {
   beforeEach(() => {
@@ -233,26 +241,47 @@ describe('Settings Page', () => {
   });
 
   describe('Navigation Sidebar', () => {
-    it('renders all settings tabs in the sidebar', async () => {
+    const BASIC = ['general', 'explorer', 'indexing', 'shortcuts', 'about'];
+    const ADVANCED = ['contextMenu', 'ai', 'permissions', 'marketplace', 'audit', 'versioning'];
+
+    it('shows only the five basic tabs by default', () => {
       render(<Settings />);
+      expect(tabNames()).toEqual(BASIC);
+    });
 
-      const nav = document.querySelector('nav')!;
-      const navSection = within(nav);
+    it('adds the advanced tabs after the basic ones when advanced features are on', () => {
+      turnOnAdvanced();
+      render(<Settings />);
+      expect(tabNames()).toEqual([...BASIC, ...ADVANCED]);
+    });
 
-      await waitFor(() => {
-        expect(navSection.getByText('general')).toBeInTheDocument();
-        expect(navSection.getByText('explorer')).toBeInTheDocument();
-        expect(navSection.getByText('contextMenu')).toBeInTheDocument();
-        expect(navSection.getByText('ai')).toBeInTheDocument();
-        expect(navSection.getByText('permissions')).toBeInTheDocument();
-        expect(navSection.getByText('indexing')).toBeInTheDocument();
-        expect(navSection.getByText('shortcuts')).toBeInTheDocument();
-        expect(navSection.getByText('marketplace')).toBeInTheDocument();
-        expect(navSection.getByText('accessibility')).toBeInTheDocument();
-        expect(navSection.getByText('backup')).toBeInTheDocument();
-        expect(navSection.getByText('audit')).toBeInTheDocument();
-        expect(navSection.getByText('versioning')).toBeInTheDocument();
-      });
+    it('shows and hides the advanced tabs as soon as the switch changes', () => {
+      render(<Settings />);
+      const toggle = document.getElementById('advancedFeatures') as HTMLButtonElement;
+      fireEvent.click(toggle);
+      expect(tabNames()).toEqual([...BASIC, ...ADVANCED]);
+      fireEvent.click(toggle);
+      expect(tabNames()).toEqual(BASIC);
+    });
+
+    it('opens every tab at the top', () => {
+      render(<Settings />);
+      document.querySelector('main')!.scrollTop = 300;
+      clickSidebarTab('explorer');
+      expect(document.querySelector('main')!.scrollTop).toBe(0);
+    });
+
+    it('returns to General when the switch is turned off while an advanced tab is open', () => {
+      turnOnAdvanced();
+      render(<Settings />);
+      clickSidebarTab('audit');
+      expect(screen.getByTestId('audit-log-settings')).toBeInTheDocument();
+
+      act(() => saveAdvancedFeatures(false));
+      expect(screen.queryByTestId('audit-log-settings')).not.toBeInTheDocument();
+      expect(
+        within(document.querySelector('main')!).getByRole('heading', { level: 2 }),
+      ).toHaveTextContent('general');
     });
 
     it('shows tab descriptions in the sidebar', async () => {
@@ -264,7 +293,7 @@ describe('Settings Page', () => {
       await waitFor(() => {
         expect(navSection.getByText('generalDesc')).toBeInTheDocument();
         expect(navSection.getByText('explorerDesc')).toBeInTheDocument();
-        expect(navSection.getByText('aiDesc')).toBeInTheDocument();
+        expect(navSection.getByText('indexingDesc')).toBeInTheDocument();
       });
     });
 
@@ -300,7 +329,14 @@ describe('Settings Page', () => {
       });
     });
 
+    it('shows file associations in the File Explorer tab', () => {
+      render(<Settings />);
+      clickSidebarTab('explorer');
+      expect(screen.getByText('noPreferences')).toBeInTheDocument();
+    });
+
     it('switches to AI Agent tab when clicked', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {
@@ -315,24 +351,6 @@ describe('Settings Page', () => {
       await waitFor(() => {
         expect(mainSection.getByText('enableAgent')).toBeInTheDocument();
         expect(mainSection.getByText('autoApprove')).toBeInTheDocument();
-      });
-    });
-
-    it('switches to Accessibility tab when clicked', async () => {
-      render(<Settings />);
-
-      await waitFor(() => {
-        expect(document.querySelector('nav')).toBeInTheDocument();
-      });
-
-      clickSidebarTab('accessibility');
-
-      const mainContent = document.querySelector('main')!;
-      const mainSection = within(mainContent);
-
-      await waitFor(() => {
-        expect(mainSection.getByText('Reduce Motion')).toBeInTheDocument();
-        expect(mainSection.getByText('Enhanced Focus Indicators')).toBeInTheDocument();
       });
     });
 
@@ -366,6 +384,7 @@ describe('Settings Page', () => {
     });
 
     it('switches to Marketplace tab when clicked', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {
@@ -380,6 +399,7 @@ describe('Settings Page', () => {
     });
 
     it('switches to Context Menu tab when clicked', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {
@@ -393,21 +413,8 @@ describe('Settings Page', () => {
       });
     });
 
-    it('switches to Backup tab and shows BackupRestoreSettings', async () => {
-      render(<Settings />);
-
-      await waitFor(() => {
-        expect(document.querySelector('nav')).toBeInTheDocument();
-      });
-
-      clickSidebarTab('backup');
-
-      await waitFor(() => {
-        expect(screen.getByTestId('backup-restore-settings')).toBeInTheDocument();
-      });
-    });
-
     it('switches to Audit Log tab and shows AuditLogSettings', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {
@@ -422,6 +429,7 @@ describe('Settings Page', () => {
     });
 
     it('switches to Versioning tab and shows VersioningSettings', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {
@@ -767,7 +775,7 @@ describe('Settings Page', () => {
     });
   });
 
-  describe('Accessibility Tab', () => {
+  describe('General Tab - Accessibility and Backup', () => {
     it('renders accessibility settings', async () => {
       render(<Settings />);
 
@@ -775,15 +783,18 @@ describe('Settings Page', () => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
 
-      clickSidebarTab('accessibility');
-
       const mainContent = document.querySelector('main')!;
       const mainSection = within(mainContent);
 
       await waitFor(() => {
-        expect(mainSection.getByText('Reduce Motion')).toBeInTheDocument();
-        expect(mainSection.getByText('Enhanced Focus Indicators')).toBeInTheDocument();
+        expect(mainSection.getByText('reduceMotion')).toBeInTheDocument();
+        expect(mainSection.getByText('enhancedFocus')).toBeInTheDocument();
       });
+    });
+
+    it('renders backup and restore', () => {
+      render(<Settings />);
+      expect(screen.getByTestId('backup-restore-settings')).toBeInTheDocument();
     });
 
     it('toggles Reduce Motion setting', async () => {
@@ -792,8 +803,6 @@ describe('Settings Page', () => {
       await waitFor(() => {
         expect(document.querySelector('nav')).toBeInTheDocument();
       });
-
-      clickSidebarTab('accessibility');
 
       await waitFor(() => {
         const toggle = document.getElementById('reducedMotion') as HTMLButtonElement;
@@ -814,6 +823,7 @@ describe('Settings Page', () => {
 
   describe('Permissions Tab', () => {
     it('renders permissions settings with tool listings', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {
@@ -833,6 +843,7 @@ describe('Settings Page', () => {
     });
 
     it('lists individual read tools', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {
@@ -852,6 +863,7 @@ describe('Settings Page', () => {
     });
 
     it('lists individual write tools', async () => {
+      turnOnAdvanced();
       render(<Settings />);
 
       await waitFor(() => {

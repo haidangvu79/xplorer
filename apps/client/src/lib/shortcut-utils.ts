@@ -102,6 +102,12 @@ export const formatKeyComboForDisplay = (keyCombination: string): string => {
     .join(' + ');
 };
 
+/** Actions that do nothing while advanced features are off. */
+const ADVANCED_ACTIONS: ReadonlySet<string> = new Set(['OpenTerminal', 'NaturalLanguageSearch']);
+
+export const isAdvancedAction = (action: unknown): boolean =>
+  typeof action === 'string' && ADVANCED_ACTIONS.has(action);
+
 /** Map action string → category id */
 export const ACTION_CATEGORIES: Record<string, string> = {
   Copy: 'file-operations',

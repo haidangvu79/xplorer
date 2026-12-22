@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { TauriAPI } from '@/lib/tauri-api';
 import { isMac } from '@/lib/constants';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,17 +10,14 @@ import {
   FolderOpen,
   Bot,
   Search,
-  Accessibility,
   Shield,
   Keyboard,
   Store,
-  HardDrive,
   ClipboardList,
   History,
   MousePointerClick,
   Settings2,
   ChevronRight,
-  FileCode,
   RefreshCw,
   Heart,
   Github,
@@ -34,7 +32,6 @@ import {
 } from '@/lib/agent-service';
 import TokenizerSettings from '@/components/TokenizerSettings';
 import GlobalIndexSettings from '@/components/GlobalIndexSettings';
-import BackupRestoreSettings from '@/components/settings/BackupRestoreSettings';
 import AuditLogSettings from '@/components/settings/AuditLogSettings';
 import VersioningSettings from '@/components/settings/VersioningSettings';
 import ContextMenuRulesCard from '@/components/settings/ContextMenuRulesCard';
@@ -43,8 +40,6 @@ import GeneralSettings from '@/components/settings/GeneralSettings';
 import ExplorerSettings from '@/components/settings/ExplorerSettings';
 import AISettings from '@/components/settings/AISettings';
 import PermissionsSettings from '@/components/settings/PermissionsSettings';
-import AccessibilitySettings from '@/components/settings/AccessibilitySettings';
-import FileAssociationsSettings from '@/components/settings/FileAssociationsSettings';
 import {
   AppSettings,
   DEFAULT_SETTINGS,
@@ -56,18 +51,25 @@ import {
 type SettingsTab =
   | 'general'
   | 'explorer'
-  | 'file-associations'
   | 'context-menu'
   | 'ai'
   | 'permissions'
   | 'indexing'
   | 'shortcuts'
-  | 'accessibility'
   | 'marketplace'
-  | 'backup'
   | 'audit'
   | 'versioning'
   | 'about';
+
+/** Shown only while advanced features are on. */
+const ADVANCED_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>([
+  'context-menu',
+  'ai',
+  'permissions',
+  'marketplace',
+  'audit',
+  'versioning',
+]);
 
 type TabDef = { id: SettingsTab; label: string; icon: React.ElementType; description: string };
 
@@ -83,12 +85,6 @@ const buildTabs = (t: (key: string) => string): TabDef[] => [
     label: t('settings.tabs.explorer'),
     icon: FolderOpen,
     description: t('settings.tabs.explorerDesc'),
-  },
-  {
-    id: 'file-associations',
-    label: t('settings.tabs.fileAssociations'),
-    icon: FileCode,
-    description: t('settings.tabs.fileAssociationsDesc'),
   },
   {
     id: 'context-menu',
@@ -125,18 +121,6 @@ const buildTabs = (t: (key: string) => string): TabDef[] => [
     label: t('settings.tabs.marketplace'),
     icon: Store,
     description: t('settings.tabs.marketplaceDesc'),
-  },
-  {
-    id: 'accessibility',
-    label: t('settings.tabs.accessibility'),
-    icon: Accessibility,
-    description: t('settings.tabs.accessibilityDesc'),
-  },
-  {
-    id: 'backup',
-    label: t('settings.tabs.backup'),
-    icon: HardDrive,
-    description: t('settings.tabs.backupDesc'),
   },
   {
     id: 'audit',
@@ -191,8 +175,14 @@ const MarketplaceSettings = ({
 const Settings = () => {
   const [, setLocation] = useLocation();
   const { t } = useTranslation();
-  const tabs = buildTabs(t);
-  const [activeTab, setActiveTab] = useState<SettingsTab>('general');
+  const advanced = useAdvancedFeatures();
+  const allTabs = buildTabs(t);
+  const basicTabs = allTabs.filter((tab) => !ADVANCED_TABS.has(tab.id));
+  const advancedTabs = advanced ? allTabs.filter((tab) => ADVANCED_TABS.has(tab.id)) : [];
+  const [selectedTab, setSelectedTab] = useState<SettingsTab>('general');
+  // The switch can be turned off from another window while an advanced tab is open
+  const activeTab = advanced || !ADVANCED_TABS.has(selectedTab) ? selectedTab : 'general';
+  const activeTabDef = allTabs.find((tab) => tab.id === activeTab);
 
   const [settings, setSettings] = useState<AppSettings>(() => {
     try {
@@ -323,6 +313,31 @@ const Settings = () => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
+  const renderTabButton = (tab: TabDef) => {
+    const Icon = tab.icon;
+    const isActive = activeTab === tab.id;
+    return (
+      <button
+        key={tab.id}
+        onClick={() => setSelectedTab(tab.id)}
+        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
+          isActive
+            ? 'bg-xp-selected text-xp-text'
+            : 'text-xp-text-secondary hover:bg-xp-surface-light hover:text-xp-text'
+        }`}
+      >
+        <Icon size={18} className={isActive ? 'text-xp-text' : ''} />
+        <div className="min-w-0 flex-1">
+          <div className={`truncate text-sm font-medium ${isActive ? 'text-xp-text' : ''}`}>
+            {tab.label}
+          </div>
+          <div className="truncate text-[10px] text-xp-text-muted">{tab.description}</div>
+        </div>
+        {isActive && <ChevronRight size={14} className="shrink-0 text-xp-text-secondary" />}
+      </button>
+    );
+  };
+
   const renderTabContent = () => {
     switch (activeTab) {
       case 'general':
@@ -335,8 +350,6 @@ const Settings = () => {
         );
       case 'explorer':
         return <ExplorerSettings settings={settings} updateSetting={updateSetting} />;
-      case 'file-associations':
-        return <FileAssociationsSettings />;
       case 'context-menu':
         return <ContextMenuRulesCard />;
       case 'ai':
@@ -378,10 +391,6 @@ const Settings = () => {
             t={t}
           />
         );
-      case 'accessibility':
-        return <AccessibilitySettings settings={settings} updateSetting={updateSetting} />;
-      case 'backup':
-        return <BackupRestoreSettings />;
       case 'audit':
         return <AuditLogSettings />;
       case 'versioning':
@@ -479,50 +488,26 @@ const Settings = () => {
           {/* Sidebar */}
           <nav className="w-56 shrink-0 overflow-y-auto border-r border-xp-border/50 px-3 py-4">
             <div className="space-y-1">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
-                      isActive
-                        ? 'bg-xp-selected text-xp-text'
-                        : 'text-xp-text-secondary hover:bg-xp-surface-light hover:text-xp-text'
-                    }`}
-                  >
-                    <Icon size={18} className={isActive ? 'text-xp-text' : ''} />
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className={`truncate text-sm font-medium ${isActive ? 'text-xp-text' : ''}`}
-                      >
-                        {tab.label}
-                      </div>
-                      <div className="truncate text-[10px] text-xp-text-muted">
-                        {tab.description}
-                      </div>
-                    </div>
-                    {isActive && (
-                      <ChevronRight size={14} className="shrink-0 text-xp-text-secondary" />
-                    )}
-                  </button>
-                );
-              })}
+              {basicTabs.map(renderTabButton)}
+              {advancedTabs.length > 0 && (
+                <>
+                  <h2 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-xp-text-secondary">
+                    {t('settings.general.advanced')}
+                  </h2>
+                  {advancedTabs.map(renderTabButton)}
+                </>
+              )}
             </div>
           </nav>
 
           {/* Content */}
-          <main className="flex-1 overflow-y-auto px-2 py-4">
+          {/* The key gives every tab its own scroll position, starting at the top */}
+          <main key={activeTab} className="flex-1 overflow-y-auto px-2 py-4">
             <div className="max-w-2xl">
               {/* Tab heading */}
               <div className="mb-4 px-4">
-                <h2 className="text-xl font-semibold text-xp-text">
-                  {tabs.find((t) => t.id === activeTab)?.label}
-                </h2>
-                <p className="mt-0.5 text-sm text-xp-text-secondary">
-                  {tabs.find((t) => t.id === activeTab)?.description}
-                </p>
+                <h2 className="text-xl font-semibold text-xp-text">{activeTabDef?.label}</h2>
+                <p className="mt-0.5 text-sm text-xp-text-secondary">{activeTabDef?.description}</p>
               </div>
 
               {/* Settings content */}

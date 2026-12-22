@@ -5,7 +5,9 @@ import {
   formatKeyComboForDisplay,
   getCategoryForAction,
   getLabelForAction,
+  isAdvancedAction,
 } from '@/lib/shortcut-utils';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import {
   Search,
   FileText,
@@ -40,6 +42,7 @@ const CATEGORIES: Record<string, CategoryDef> = {
 };
 
 const KeyboardShortcutsSettings = () => {
+  const advanced = useAdvancedFeatures();
   const [shortcuts, setShortcuts] = useState<ShortcutBinding[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -160,6 +163,7 @@ const KeyboardShortcutsSettings = () => {
 
   const query = searchQuery.toLowerCase();
   const filtered = shortcuts.filter((s) => {
+    if (!advanced && isAdvancedAction(s.action)) return false;
     if (!query) return true;
     const desc = (s.description || '').toLowerCase();
     const id = s.id.toLowerCase();

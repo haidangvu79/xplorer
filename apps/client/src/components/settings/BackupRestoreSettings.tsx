@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Upload, Clock, CheckCircle, AlertTriangle, FileJson } from 'lucide-react';
-import { SectionTitle, SettingRow, Divider } from './shared';
+import { SectionTitle, SettingRow } from './shared';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 
 const EXPORT_VERSION = '0.4.0';
@@ -239,10 +239,7 @@ const BackupRestoreSettings = () => {
 
   return (
     <div className="space-y-1">
-      <SectionTitle
-        title={t('settings.backup.exportSection')}
-        description={t('settings.backup.exportSectionDesc')}
-      />
+      <SectionTitle title={t('settings.tabs.backup')} />
 
       <SettingRow
         icon={Download}
@@ -264,12 +261,6 @@ const BackupRestoreSettings = () => {
           <span>{t('settings.backup.lastExported', { date: formatDate(lastExportDate) })}</span>
         </div>
       )}
-
-      <Divider />
-      <SectionTitle
-        title={t('settings.backup.importSection')}
-        description={t('settings.backup.importSectionDesc')}
-      />
 
       <SettingRow
         icon={Upload}

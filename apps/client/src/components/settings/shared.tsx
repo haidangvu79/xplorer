@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { Monitor, FolderOpen, AlertTriangle } from 'lucide-react';
 import {
@@ -154,6 +155,7 @@ export const PermToggle = ({ enabled, onChange }: { enabled: boolean; onChange: 
 
 /** Windows-only system integration settings (default/context-menu handler). */
 export const SystemIntegrationSettings = () => {
+  const { t } = useTranslation();
   const [isDefaultHandler, setIsDefaultHandler] = useState(false);
   const [contextMenuInstalled, setContextMenuInstalled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -174,10 +176,24 @@ export const SystemIntegrationSettings = () => {
   }, [isWindows]);
 
   if (!isWindows) return null;
-  if (loading) return <div className="px-4 py-2 text-sm text-xp-text-muted">Loading...</div>;
+  const title = (
+    <>
+      <Divider />
+      <SectionTitle title={t('settings.general.systemIntegration')} />
+    </>
+  );
+  if (loading) {
+    return (
+      <>
+        {title}
+        <div className="px-4 py-2 text-sm text-xp-text-muted">Loading...</div>
+      </>
+    );
+  }
 
   return (
     <>
+      {title}
       <SettingRow
         icon={Monitor}
         label="Default File Explorer"
