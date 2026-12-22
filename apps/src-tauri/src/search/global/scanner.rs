@@ -135,6 +135,7 @@ pub fn scan_root(root: &str, opts: &ScanOptions, ctl: &ScanControl) -> ScanOutco
     let mut seg = Segment::new(root);
     seg.root_dev = root_dev;
     seg.volume_uuid = super::volume::volume_uuid(&root_path);
+    seg.verified = true;
     let root_id = seg.push(
         NO_PARENT,
         root,
@@ -312,6 +313,7 @@ pub fn walk_into(
                 Ok(i) => i,
                 Err(e) => {
                     ctl.issues_found.fetch_add(1, Ordering::Relaxed);
+                    seg.entries[dir_id as usize].flags |= flags::UNREADABLE; // incomplete
                     seg.record_issue(ScanIssue {
                         path: dir.to_string_lossy().to_string(),
                         kind: issue_kind(&e).into(),

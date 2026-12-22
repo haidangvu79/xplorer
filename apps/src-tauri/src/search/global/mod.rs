@@ -11,6 +11,7 @@
 //   query     — parallel scan of folded names, exact metadata filters
 //   persist   — atomic on-disk snapshot
 //   volume    — identity of the volume a root lives on
+//   monitor   — disks being unplugged, plugged in again or swapped
 //   manager   — singleton: scan thread, status, publish/save
 //   commands  — Tauri commands
 
@@ -18,6 +19,7 @@ pub mod commands;
 pub mod fold;
 pub mod live;
 pub mod manager;
+mod monitor;
 pub mod persist;
 pub mod query;
 pub mod scanner;

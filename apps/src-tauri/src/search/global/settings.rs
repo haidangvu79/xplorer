@@ -61,6 +61,34 @@ pub fn expand_tilde(p: &str) -> PathBuf {
     PathBuf::from(p)
 }
 
+/// Follow symlinks in a path whose end does not exist (a disk that is not
+/// connected), so that it is spelled as when it was indexed.
+fn resolve_links(path: &Path) -> PathBuf {
+    let mut todo: Vec<std::ffi::OsString> = path.iter().rev().map(|c| c.to_owned()).collect();
+    let mut done = PathBuf::new();
+    let mut links_left = 40; // a loop of links ends here
+    while let Some(part) = todo.pop() {
+        if part == "." {
+            continue;
+        }
+        if part == ".." {
+            done.pop();
+            continue;
+        }
+        let next = done.join(&part);
+        match std::fs::read_link(&next) {
+            Ok(_) if links_left == 0 => return path.to_path_buf(),
+            // Relative targets start at `done`; absolute ones reset it below.
+            Ok(target) => {
+                links_left -= 1;
+                todo.extend(target.iter().rev().map(|c| c.to_owned()));
+            }
+            Err(_) => done = next,
+        }
+    }
+    done
+}
+
 /// Normalize configured roots: expand `~`, canonicalize when the path exists,
 /// drop duplicates and roots nested inside another root.
 /// Returns (roots to scan, roots dropped because another root covers them).
@@ -72,7 +100,7 @@ pub fn normalize_roots(roots: &[String]) -> (Vec<String>, Vec<String>) {
             continue;
         }
         let p = expand_tilde(r);
-        let p = std::fs::canonicalize(&p).unwrap_or(p);
+        let p = std::fs::canonicalize(&p).unwrap_or_else(|_| resolve_links(&p));
         let s = p.to_string_lossy().to_string();
         if !paths.contains(&s) {
             paths.push(s);
@@ -254,5 +282,28 @@ mod tests {
         assert_eq!(s.roots, vec!["/x".to_string()]);
         assert!(s.enabled);
         assert!(!s.package_extensions.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn link_to_a_missing_disk_is_still_resolved() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = std::fs::canonicalize(tmp.path()).unwrap();
+        let link = |to: &str, name: &str| {
+            std::os::unix::fs::symlink(to, tmp.path().join(name)).unwrap();
+        };
+        let gone = base.join("gone").to_string_lossy().to_string();
+        link(&gone, "absolute");
+        link("absolute/Docs", "relative");
+        link("./absolute/Docs", "dotted");
+        link("loop", "loop");
+        let at = |name: &str| {
+            let p = tmp.path().join(name).to_string_lossy().to_string();
+            normalize_roots(&[p]).0.remove(0)
+        };
+        assert_eq!(at("absolute"), gone);
+        assert_eq!(at("relative"), format!("{gone}/Docs"));
+        assert_eq!(at("dotted"), format!("{gone}/Docs"));
+        assert!(at("loop").ends_with("loop"));
     }
 }
