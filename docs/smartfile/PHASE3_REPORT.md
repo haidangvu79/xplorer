@@ -61,7 +61,7 @@ Từ đợt 2: 10.000 file đổi cùng lúc mất 138 ms để cập nhật (Ph
 | Rust toàn bộ | 763 pass, **2 fail có từ trước** |
 | tsc, eslint, clippy | Không lỗi ở phần đã sửa |
 
-**2 test Rust fail có từ trước:** `test_sanitize_rejects_non_whitelisted_command` và `test_sanitize_env_and_find_removed_from_allowlist` trong `system_ops.rs`. Test đòi chặn lệnh terminal không có trong danh sách cho phép, còn code cho chạy. Đợt này không sửa file đó. Cần quyết định sửa test hay siết lại code.
+**2 test Rust fail có từ trước:** `test_sanitize_rejects_non_whitelisted_command` và `test_sanitize_env_and_find_removed_from_allowlist` trong `system_ops.rs`. Test đòi chặn lệnh terminal không có trong danh sách cho phép, còn upstream đã bỏ danh sách đó có chủ ý (`efd81755`). **Đã sửa sau đợt 3:** test theo đúng cách hoạt động hiện tại, toàn bộ 765 test Rust qua. Cùng lúc, nút Allow all trong chat AI không còn chạy lệnh terminal; mỗi lệnh phải duyệt riêng.
 
 Test `ColumnView` thỉnh thoảng báo lỗi vì jsdom không có `scrollTo`. Đã sửa trong test.
 

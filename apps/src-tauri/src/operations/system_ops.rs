@@ -343,135 +343,12 @@ pub struct FileSearchMatch {
     pub content: String,
 }
 
-/// Allowlist of commands considered safe to run without full path restrictions.
-/// NOTE: `env` and `find` were intentionally removed — `env` can execute arbitrary
-/// commands (e.g. `env /bin/sh -c …`), and `find` can execute via `-exec`.
-const SAFE_COMMANDS: &[&str] = &[
-    // Shell basics
-    "ls",
-    "dir",
-    "cat",
-    "head",
-    "tail",
-    "echo",
-    "pwd",
-    "cd",
-    "whoami",
-    "hostname",
-    "uname",
-    "date",
-    "which",
-    "where",
-    "type",
-    "grep",
-    "wc",
-    "sort",
-    "uniq",
-    "file",
-    "stat",
-    "df",
-    "du",
-    "printenv",
-    "set",
-    "mkdir",
-    "cp",
-    "mv",
-    "rm",
-    "touch",
-    "chmod",
-    "chown",
-    "ln",
-    "basename",
-    "dirname",
-    "realpath",
-    "readlink",
-    "tr",
-    "cut",
-    "sed",
-    "awk",
-    "diff",
-    "patch",
-    "tar",
-    "zip",
-    "unzip",
-    "gzip",
-    "gunzip",
-    "curl",
-    "wget",
-    // Dev tools (user-approved via AI chat permission card)
-    "git",
-    "npm",
-    "npx",
-    "pnpm",
-    "yarn",
-    "bun",
-    "bunx",
-    "node",
-    "deno",
-    "python",
-    "python3",
-    "pip",
-    "pip3",
-    "uv",
-    "uvx",
-    "cargo",
-    "rustc",
-    "rustup",
-    "rustfmt",
-    "go",
-    "make",
-    "cmake",
-    "gcc",
-    "g++",
-    "clang",
-    "docker",
-    "docker-compose",
-    "kubectl",
-    "ssh",
-    "scp",
-    "rsync",
-    "java",
-    "javac",
-    "mvn",
-    "gradle",
-    "ruby",
-    "gem",
-    "bundle",
-    "swift",
-    "xcodebuild",
-    "dotnet",
-    "nuget",
-    "terraform",
-    "ansible",
-    "gh",
-    "jq",
-    "yq",
-    "tree",
-    "bat",
-    "rg",
-    "fd",
-    "fzf",
-    "htop",
-    "top",
-    "ps",
-    "kill",
-    "open",
-    "xdg-open",
-    "start",
-];
-
 /// Shell metacharacters that indicate chaining, piping, or injection.
-/// These are ALWAYS rejected, even for allowlisted commands.
+/// These are ALWAYS rejected, whatever the command.
 const SHELL_METACHARACTERS: &[char] = &['`', ';', '|', '&', '$', '>', '<', '\n'];
 
-/// Validate a command string before passing it to a shell.
-///
-/// Security invariant: shell metacharacter checks ALWAYS run first,
-/// regardless of whether the command is on the allowlist. The allowlist
-/// only controls whether a command binary that is not on the list is
-/// permitted — it does NOT skip safety checks.
-/// Regex that matches safe stderr/stdout redirect patterns like
-/// `2>/dev/null`, `2>&1`, `>/dev/null`, `1>/dev/null`.
+/// Remove safe stderr/stdout redirects like `2>/dev/null`, `2>&1`,
+/// `>/dev/null`, `1>/dev/null`.
 /// These are stripped before the metacharacter check so they don't
 /// trigger false positives.
 fn strip_safe_redirects(command: &str) -> String {
@@ -503,18 +380,18 @@ fn strip_safe_redirects(command: &str) -> String {
     result
 }
 
+/// Validate a command string before passing it to a shell.
+///
+/// Any program may be named: the user types the command or approves it in the
+/// AI chat before it gets here. What is rejected is everything that would run
+/// more than the one command that was shown (chaining, pipes, substitution).
 fn sanitize_command(command: &str) -> Result<(), String> {
     let trimmed = command.trim();
     if trimmed.is_empty() {
         return Err("Empty command".to_string());
     }
 
-    // Extract the first token (the binary name) — kept for future allowlist use
-    let _first_token = trimmed.split_whitespace().next().unwrap_or("");
-
-    // ── STEP 1: ALWAYS reject shell metacharacters ──────────────────────
-    // This check must run unconditionally — even for allowlisted commands
-    // — to prevent shell chaining attacks like `ls ; rm -rf /`.
+    // Prevent shell chaining attacks like `ls ; rm -rf /`.
     // Strip safe redirect patterns (2>/dev/null, 2>&1, etc.) first so
     // they don't trigger false positives on '>' and '&'.
     let cleaned = strip_safe_redirects(trimmed);
@@ -526,10 +403,6 @@ fn sanitize_command(command: &str) -> Result<(), String> {
             ));
         }
     }
-
-    // Allowlist removed — authorization is handled by the frontend's
-    // AI chat permission card before this function is ever called.
-    // The metacharacter check above is still enforced for injection safety.
 
     Ok(())
 }
@@ -717,7 +590,7 @@ pub async fn execute_command(
         return Err("Working directory does not exist or is not a directory".to_string());
     }
 
-    // Validate command against allowlist / metacharacter rules
+    // Validate command against the metacharacter rules
     sanitize_command(&command)?;
 
     let output = build_shell_command(&command)
@@ -759,7 +632,7 @@ mod tests {
     // ─── sanitize_command tests ──────────────────────────────────────────
 
     #[test]
-    fn test_sanitize_allows_whitelisted_commands() {
+    fn test_sanitize_allows_common_commands() {
         assert!(sanitize_command("ls -la").is_ok());
         assert!(sanitize_command("dir").is_ok());
         assert!(sanitize_command("cat file.txt").is_ok());
@@ -788,7 +661,6 @@ mod tests {
 
     #[test]
     fn test_sanitize_rejects_shell_metacharacters_on_unknown_commands() {
-        // Non-whitelisted commands with metacharacters should be rejected
         assert!(sanitize_command("unknown_cmd ; rm -rf /").is_err());
         assert!(sanitize_command("unknown_cmd | cat /etc/passwd").is_err());
         assert!(sanitize_command("unknown_cmd & background").is_err());
@@ -800,8 +672,8 @@ mod tests {
     }
 
     #[test]
-    fn test_sanitize_rejects_metacharacters_even_for_allowlisted_commands() {
-        // MED-01 fix: metacharacter checks ALWAYS run, even for allowlisted commands.
+    fn test_sanitize_rejects_metacharacters_even_for_common_commands() {
+        // MED-01 fix: metacharacter checks ALWAYS run, whatever the command.
         // This prevents shell chaining attacks like `ls ; rm -rf /`.
         assert!(sanitize_command("echo hello | grep h").is_err());
         assert!(sanitize_command("ls > output.txt").is_err());
@@ -820,23 +692,22 @@ mod tests {
     }
 
     #[test]
-    fn test_sanitize_rejects_non_whitelisted_command() {
-        // Non-allowlisted commands are now blocked to prevent execution of arbitrary binaries
-        assert!(sanitize_command("mycustomtool --version").is_err());
-        assert!(sanitize_command("cargo build").is_err());
-        assert!(sanitize_command("npm install").is_err());
+    fn test_sanitize_allows_any_single_command() {
+        // The user types these or approves them in the AI chat first
+        assert!(sanitize_command("mycustomtool --version").is_ok());
+        assert!(sanitize_command("cargo build").is_ok());
+        assert!(sanitize_command("code \"/Users/u/notes.md\"").is_ok());
     }
 
     #[test]
-    fn test_sanitize_strips_path_prefix_from_binary_name() {
-        // Even if the whitelisted command is given with a full path
+    fn test_sanitize_allows_commands_with_a_full_path() {
         assert!(sanitize_command("/usr/bin/ls -la").is_ok());
         assert!(sanitize_command("/bin/cat file.txt").is_ok());
     }
 
     #[cfg(windows)]
     #[test]
-    fn test_sanitize_strips_exe_suffix_on_windows() {
+    fn test_sanitize_allows_exe_names_on_windows() {
         assert!(sanitize_command("whoami.exe").is_ok());
         assert!(sanitize_command("C:\\Windows\\System32\\whoami.exe").is_ok());
     }
@@ -847,19 +718,12 @@ mod tests {
     }
 
     #[test]
-    fn test_sanitize_env_and_find_removed_from_allowlist() {
-        // S-8 fix: `env` and `find` were removed from the safe command allowlist
-        // because they can be abused for arbitrary command execution.
-        //
-        // Without metacharacters they still pass through (needed for terminal),
-        // but the critical fix is that they can no longer bypass metacharacter
-        // checks. Previously, `find . -exec rm {} ; echo pwned` would pass
-        // because `find` was on the allowlist and the allowlist skipped ALL
-        // metacharacter checks. Now the semicolon is always caught.
-        assert!(sanitize_command("find . -name test").is_err()); // not on allowlist
-        assert!(sanitize_command("env HOME=/tmp myapp").is_err()); // not on allowlist
+    fn test_sanitize_find_and_env_cannot_chain_commands() {
+        // They can start other programs, so they are approved like any command...
+        assert!(sanitize_command("find . -name test").is_ok());
+        assert!(sanitize_command("env HOME=/tmp myapp").is_ok());
 
-        // Shell chaining via find/env is now blocked:
+        // ...but cannot smuggle in a second one:
         assert!(sanitize_command("find . -exec rm {} ;").is_err()); // contains ';'
         assert!(sanitize_command("find . -name '*.txt' | xargs rm").is_err()); // contains '|'
         assert!(sanitize_command("env VAR=val sh -c 'cmd' && evil").is_err()); // contains '&'
