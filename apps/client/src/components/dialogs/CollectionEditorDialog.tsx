@@ -108,7 +108,7 @@ const S = {
     borderRadius: '8px',
     border: selected ? '2px solid var(--xp-blue)' : '1px solid var(--xp-border)',
     backgroundColor: selected
-      ? 'var(--xp-blue-alpha, rgba(122, 162, 247, 0.15))'
+      ? 'var(--xp-blue-alpha, rgba(var(--xp-blue-rgb), 0.15))'
       : 'var(--xp-surface)',
     cursor: 'pointer',
     transition: 'all 120ms ease',
@@ -208,7 +208,7 @@ const S = {
     padding: '8px 20px',
     borderRadius: '8px',
     border: 'none',
-    backgroundColor: 'var(--xp-blue)',
+    backgroundColor: 'var(--xp-fill)',
     color: '#fff',
     cursor: 'pointer',
     fontSize: '13px',

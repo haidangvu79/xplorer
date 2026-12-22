@@ -559,7 +559,7 @@ const BatchMetadataDialog = React.memo(
                   style={{
                     width: `${progress}%`,
                     height: '100%',
-                    backgroundColor: 'var(--xp-blue)',
+                    backgroundColor: 'var(--xp-fill)',
                     borderRadius: '2px',
                     transition: 'width 0.3s ease',
                   }}

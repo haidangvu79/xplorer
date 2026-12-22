@@ -60,15 +60,22 @@ pub async fn list_drives() -> Result<Vec<DriveInfo>, String> {
 
     #[cfg(target_os = "macos")]
     {
-        let mut drives = Vec::new();
-        // Root volume
-        drives.push(DriveInfo {
-            letter: String::new(),
-            label: "Macintosh HD".to_string(),
-            path: "/".to_string(),
-            total_space: 0,
-            free_space: 0,
-        });
+        use crate::search::global::volume::{mount_of, mounts};
+        // The kernel's cached table: a network share that stopped answering
+        // cannot block the drive list.
+        let table = mounts();
+        let drive = |label: String, path: String| {
+            let (total_space, free_space) =
+                mount_of(&table, &path).map_or((0, 0), |m| (m.total_bytes, m.free_bytes));
+            DriveInfo {
+                letter: String::new(),
+                label,
+                path,
+                total_space,
+                free_space,
+            }
+        };
+        let mut drives = vec![drive("Macintosh HD".to_string(), "/".to_string())];
         // List /Volumes for external drives
         if let Ok(entries) = std::fs::read_dir("/Volumes") {
             for entry in entries.flatten() {
@@ -76,14 +83,7 @@ pub async fn list_drives() -> Result<Vec<DriveInfo>, String> {
                 if name == "Macintosh HD" {
                     continue;
                 }
-                let path = entry.path().to_string_lossy().to_string();
-                drives.push(DriveInfo {
-                    letter: String::new(),
-                    label: name,
-                    path,
-                    total_space: 0,
-                    free_space: 0,
-                });
+                drives.push(drive(name, entry.path().to_string_lossy().to_string()));
             }
         }
         Ok(drives)

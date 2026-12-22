@@ -115,7 +115,7 @@ const s = {
     fontWeight: 500,
     borderRadius: '6px',
     border: 'none',
-    backgroundColor: 'var(--xp-blue)',
+    backgroundColor: 'var(--xp-fill)',
     color: '#fff',
     cursor: 'pointer',
     transition: 'opacity 150ms',

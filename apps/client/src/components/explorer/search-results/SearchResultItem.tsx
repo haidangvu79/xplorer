@@ -86,7 +86,7 @@ export const ResultRow = React.memo(
           background: isActive ? 'rgba(var(--xp-blue-rgb, 99, 102, 241), 0.16)' : undefined,
           boxShadow: isActive ? 'inset 2px 0 0 var(--xp-blue)' : undefined,
         }}
-        className={isActive ? 'text-xp-text' : 'hover:bg-xp-surface-light text-xp-text'}
+        className={isActive ? 'text-xp-text' : 'text-xp-text hover:bg-xp-surface-light'}
         onMouseDown={(e) => {
           e.preventDefault();
         }}
@@ -195,7 +195,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
         borderBottom: '1px solid var(--xp-border)',
         transition: 'background 0.1s',
       }}
-      className="hover:bg-xp-surface-light text-xp-text"
+      className="text-xp-text hover:bg-xp-surface-light"
       onClick={() => onSelect(result)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -237,7 +237,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
             fontSize: '9px',
             padding: '1px 5px',
             borderRadius: '8px',
-            backgroundColor: 'rgba(99, 102, 241, 0.15)',
+            backgroundColor: 'rgba(var(--xp-blue-rgb), 0.15)',
             color: 'var(--xp-blue)',
             fontWeight: 600,
           }}

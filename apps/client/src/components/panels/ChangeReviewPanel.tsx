@@ -177,7 +177,7 @@ const ChangeReviewPanel = React.memo(
       borderRadius: 4,
       border: 'none',
       cursor: 'pointer',
-      background: 'var(--xp-blue, #7aa2f7)',
+      background: 'var(--xp-fill)',
       color: '#fff',
       transition: 'opacity 0.15s',
     };

@@ -269,7 +269,7 @@ const ChatWelcome = ({
                     gap: '4px',
                     padding: '2px 8px',
                     borderRadius: '10px',
-                    background: 'rgba(122, 162, 247, 0.1)',
+                    background: 'rgba(var(--xp-blue-rgb), 0.1)',
                     color: 'var(--xp-blue)',
                     fontSize: '11px',
                   }}

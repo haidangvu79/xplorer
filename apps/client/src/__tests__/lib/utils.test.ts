@@ -53,6 +53,7 @@ beforeEach(() => {
         remove: vi.fn((cls: string) => classList.delete(cls)),
         forEach: vi.fn((fn: (cls: string) => void) => classList.forEach(fn)),
         contains: vi.fn((cls: string) => classList.has(cls)),
+        [Symbol.iterator]: () => classList.values(),
       },
       style: {
         setProperty: vi.fn(),
@@ -523,24 +524,26 @@ describe('applyTheme', () => {
     expect(document.documentElement.classList.add).toHaveBeenCalledWith('theme-glass');
   });
 
-  it('sets CSS custom properties for built-in themes', () => {
+  it('replaces the previous theme class', () => {
     applyTheme('glass');
-    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
-      '--xp-bg',
-      themes.glass.bg,
-    );
-    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
-      '--xp-text',
-      themes.glass.text,
-    );
+    applyTheme('dracula');
+    expect(document.documentElement.classList.contains('theme-dracula')).toBe(true);
+    expect(document.documentElement.classList.contains('theme-glass')).toBe(false);
   });
 
-  it('adds theme class for extension themes without setting CSS vars', () => {
-    applyTheme('dracula');
-    expect(document.documentElement.classList.add).toHaveBeenCalledWith('theme-dracula');
+  it('leaves colours to the class and clears inline ones from older versions', () => {
+    applyTheme('glass');
     expect(document.documentElement.style.setProperty).not.toHaveBeenCalled();
-    // Inline overrides from a built-in theme are cleared so the class variables apply
     expect(document.documentElement.style.removeProperty).toHaveBeenCalledWith('--xp-bg');
+  });
+
+  it.each([
+    [true, 'theme-dark'],
+    [false, 'theme-light'],
+  ])('system theme follows macOS (dark: %s)', (matches, expected) => {
+    vi.stubGlobal('matchMedia', () => ({ matches }));
+    applyTheme('system');
+    expect(document.documentElement.classList.add).toHaveBeenCalledWith(expected);
   });
 });
 

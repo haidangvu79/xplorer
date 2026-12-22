@@ -137,7 +137,7 @@ const OrganizerTabContent = React.memo(
             style={{
               ...smallBtnStyle,
               opacity: loading ? 0.5 : 1,
-              background: 'var(--xp-blue, #3b82f6)',
+              background: 'var(--xp-fill)',
               color: '#fff',
               border: 'none',
             }}
@@ -511,7 +511,7 @@ const SuggestionsSection = ({
                   ...smallBtnStyle,
                   flex: 1,
                   textAlign: 'center',
-                  background: 'var(--xp-blue, #3b82f6)',
+                  background: 'var(--xp-fill)',
                   color: '#fff',
                   border: 'none',
                   opacity: selectedSuggestions.size === 0 || organizing ? 0.4 : 1,

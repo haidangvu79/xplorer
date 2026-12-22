@@ -177,7 +177,7 @@ const ChatModelPicker = ({ currentModel, onModelChange }: ChatModelPickerProps) 
                   width: '100%',
                   padding: '6px 8px',
                   fontSize: '12px',
-                  background: selected ? 'rgba(122, 162, 247, 0.12)' : 'transparent',
+                  background: selected ? 'rgba(var(--xp-blue-rgb), 0.12)' : 'transparent',
                   border: 'none',
                   borderRadius: '4px',
                   color: 'var(--xp-text)',
@@ -272,7 +272,7 @@ const ChatModelPicker = ({ currentModel, onModelChange }: ChatModelPickerProps) 
                 style={{
                   padding: '4px 8px',
                   fontSize: '11px',
-                  background: customInput.trim() ? 'var(--xp-blue)' : 'var(--xp-surface-light)',
+                  background: customInput.trim() ? 'var(--xp-fill)' : 'var(--xp-surface-light)',
                   color: customInput.trim() ? '#fff' : 'var(--xp-text-muted)',
                   border: 'none',
                   borderRadius: '4px',

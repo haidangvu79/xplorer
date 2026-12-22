@@ -133,7 +133,7 @@ const btnPrimary: React.CSSProperties = {
   padding: '6px 16px',
   border: 'none',
   borderRadius: 6,
-  backgroundColor: 'var(--xp-blue)',
+  backgroundColor: 'var(--xp-fill)',
   color: '#fff',
   cursor: 'pointer',
   fontSize: 13,
@@ -491,7 +491,7 @@ const FolderCompareDialog = ({
 
   const filterBtnStyle = (mode: FilterMode): React.CSSProperties => ({
     ...btnSecondary,
-    backgroundColor: filter === mode ? 'var(--xp-blue)' : 'transparent',
+    backgroundColor: filter === mode ? 'var(--xp-fill)' : 'transparent',
     color: filter === mode ? '#fff' : 'var(--xp-text-muted)',
     borderColor: filter === mode ? 'var(--xp-blue)' : 'var(--xp-border)',
     fontSize: 12,

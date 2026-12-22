@@ -119,7 +119,7 @@ const styles = {
     color: 'var(--xp-text-secondary)',
   },
   numberBadgeActive: {
-    backgroundColor: 'var(--xp-blue)',
+    backgroundColor: 'var(--xp-fill)',
     borderColor: 'var(--xp-blue)',
     color: '#fff',
   },

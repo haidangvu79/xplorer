@@ -190,7 +190,7 @@ export const DiffToolbar = ({
   };
   const btnActiveStyle: React.CSSProperties = {
     ...btnStyle,
-    backgroundColor: 'var(--xp-blue)',
+    backgroundColor: 'var(--xp-fill)',
     color: '#fff',
     borderColor: 'var(--xp-blue)',
   };

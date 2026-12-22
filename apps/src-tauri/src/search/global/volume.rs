@@ -123,6 +123,9 @@ pub struct Mount {
     pub from: String,
     pub device: u64,
     pub local: bool,
+    pub total_bytes: u64,
+    /// Free for this user, as Finder and `df` count it.
+    pub free_bytes: u64,
 }
 
 /// Mounted file systems, from the kernel's cached table: this never waits for
@@ -160,6 +163,8 @@ pub fn mounts() -> Vec<Mount> {
             // SAFETY: `fsid_t` is two 32-bit integers with private names.
             device: unsafe { std::mem::transmute::<libc::fsid_t, [u32; 2]>(m.f_fsid) }[0] as u64,
             local: m.f_flags & libc::MNT_LOCAL as u32 != 0,
+            total_bytes: m.f_blocks * u64::from(m.f_bsize),
+            free_bytes: m.f_bavail * u64::from(m.f_bsize),
         })
         .collect()
 }
@@ -195,11 +200,16 @@ mod tests {
     fn mount_table_has_the_startup_disk_and_picks_the_deepest_mount() {
         let real = mounts();
         assert!(mount_of(&real, "/Applications").is_some_and(|m| m.local));
+        assert!(
+            mount_of(&real, "/").is_some_and(|m| m.free_bytes > 0 && m.free_bytes <= m.total_bytes)
+        );
         let m = |on: &str| Mount {
             on: on.into(),
             from: String::new(),
             device: 1,
             local: true,
+            total_bytes: 0,
+            free_bytes: 0,
         };
         let table = [m("/"), m("/Volumes/USB"), m("/Volumes/USB 2")];
         let at = |p: &str| mount_of(&table, p).unwrap().on.clone();

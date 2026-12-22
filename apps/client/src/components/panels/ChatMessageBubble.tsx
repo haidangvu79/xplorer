@@ -213,7 +213,7 @@ const ChatMessageBubble = ({
                 gap: '3px',
                 padding: '2px 6px',
                 borderRadius: '4px',
-                background: 'rgba(122, 162, 247, 0.15)',
+                background: 'rgba(var(--xp-blue-rgb), 0.15)',
                 color: 'var(--xp-blue)',
                 fontSize: '10px',
               }}

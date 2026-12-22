@@ -30,7 +30,7 @@ export const SearchModeToggle = ({
         border: 'none',
         cursor: 'pointer',
         transition: 'all 0.15s',
-        background: searchMode === 'local' ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
+        background: searchMode === 'local' ? 'rgba(var(--xp-blue-rgb), 0.15)' : 'transparent',
         color: searchMode === 'local' ? 'var(--xp-blue)' : 'var(--xp-text-muted)',
         display: 'flex',
         alignItems: 'center',
@@ -65,7 +65,7 @@ export const SearchModeToggle = ({
         border: 'none',
         cursor: 'pointer',
         transition: 'all 0.15s',
-        background: searchMode === 'ai' ? 'rgba(168, 85, 247, 0.15)' : 'transparent',
+        background: searchMode === 'ai' ? 'rgba(var(--xp-blue-rgb), 0.15)' : 'transparent',
         color: searchMode === 'ai' ? '#a855f7' : 'var(--xp-text-muted)',
         display: 'flex',
         alignItems: 'center',
@@ -131,7 +131,7 @@ export const SearchInput = ({
           borderRadius: '6px',
           padding: '0 8px',
           gap: '6px',
-          border: `1px solid ${searchMode === 'ai' ? 'rgba(168, 85, 247, 0.3)' : 'var(--xp-border)'}`,
+          border: `1px solid ${searchMode === 'ai' ? 'rgba(var(--xp-blue-rgb), 0.3)' : 'var(--xp-border)'}`,
         }}
       >
         {isLocal ? (

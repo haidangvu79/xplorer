@@ -1,16 +1,65 @@
 import type { Config } from 'tailwindcss';
 
+// The --xp-* tokens hold whole colours, so opacity goes through color-mix.
+type ColorArgs = { opacityValue?: string };
+const xpColor =
+  (token: string, solidToken = token) =>
+  ({ opacityValue }: ColorArgs) => {
+    if (opacityValue === undefined) return `var(--xp-${solidToken})`;
+    // Plain classes pass `var(--tw-bg-opacity, 1)`; `/20` passes a number.
+    const used = opacityValue.startsWith('var(') ? solidToken : token;
+    return `color-mix(in srgb, var(--xp-${used}) calc(${opacityValue} * 100%), transparent)`;
+  };
+
+const XP_TOKENS = [
+  'bg',
+  'surface',
+  'surface-light',
+  'popover',
+  'selected',
+  'field',
+  'text',
+  'text-muted',
+  'text-secondary',
+  'border',
+  'border-light',
+  'focus',
+  'fill',
+  'fill-hover',
+  'blue',
+  'blue-dark',
+  'purple',
+  'green',
+  'red',
+  'orange',
+  'pink',
+  'cyan',
+  'yellow',
+];
+const xpColors = Object.fromEntries(XP_TOKENS.map((t) => [`xp-${t}`, xpColor(t)]));
+
 export default {
   darkMode: ['class'],
   content: ['./apps/client/index.html', './apps/client/src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
+      // Accent: solid backgrounds carry white text, tints and text do not.
+      backgroundColor: {
+        'xp-blue': xpColor('accent-text', 'fill'),
+        'xp-blue-dark': xpColor('fill-hover'),
+        'xp-purple': xpColor('purple', 'fill-alt'),
+      },
+      textColor: {
+        'xp-blue': xpColor('accent-text'),
+        'xp-blue-dark': xpColor('accent-text'),
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
       colors: {
+        ...xpColors,
         background: 'var(--background)',
         foreground: 'var(--foreground)',
         card: {

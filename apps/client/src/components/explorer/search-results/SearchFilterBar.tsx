@@ -162,7 +162,7 @@ export const SearchFilterBar = ({
                 borderRadius: '7px',
                 fontSize: '9px',
                 fontWeight: 700,
-                background: 'var(--xp-blue)',
+                background: 'var(--xp-fill)',
                 color: 'var(--xp-bg)',
                 lineHeight: 1,
               }}

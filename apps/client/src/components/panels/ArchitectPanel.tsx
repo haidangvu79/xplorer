@@ -202,7 +202,7 @@ Return this exact JSON structure:
             padding: '6px 10px',
             borderRadius: '6px',
             border: 'none',
-            background: 'var(--xp-blue)',
+            background: 'var(--xp-fill)',
             color: 'white',
             fontSize: '11px',
             fontWeight: 500,

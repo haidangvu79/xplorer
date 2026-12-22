@@ -159,7 +159,7 @@ const AgentSettingsBar = ({ modelOverride }: AgentSettingsBarProps) => {
             padding: '4px 6px',
             borderRadius: '4px',
             border: '1px solid var(--xp-border)',
-            background: proactiveEnabled ? 'var(--xp-blue, #7aa2f7)' : 'var(--xp-surface)',
+            background: proactiveEnabled ? 'var(--xp-fill)' : 'var(--xp-surface)',
             color: proactiveEnabled ? '#fff' : 'var(--xp-text-muted)',
             cursor: 'pointer',
             fontSize: '10px',

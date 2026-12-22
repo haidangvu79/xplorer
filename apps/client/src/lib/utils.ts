@@ -519,7 +519,8 @@ export const groupFilesByDate = (files: FileEntry[]): FileGroup[] => {
   }));
 };
 
-// Built-in theme configurations (glass + light only, others via extensions)
+// Built-in themes. The colours here only feed the swatches in theme pickers;
+// what the app shows comes from index.css.
 export interface ThemeDef {
   name: string;
   primary: string;
@@ -528,20 +529,36 @@ export interface ThemeDef {
   text: string;
 }
 
+export const DEFAULT_THEME = 'system';
+
 export const themes: Record<string, ThemeDef> = {
+  system: {
+    name: 'System',
+    primary: '#8f8f8f',
+    bg: '#ffffff',
+    surface: '#f7f7f7',
+    text: '#1a1a1a',
+  },
+  light: {
+    name: 'Light',
+    primary: '#e5e5e5',
+    bg: '#ffffff',
+    surface: '#f7f7f7',
+    text: '#1a1a1a',
+  },
+  dark: {
+    name: 'Dark',
+    primary: '#1f1f1f',
+    bg: '#1f1f1f',
+    surface: '#191919',
+    text: '#ededed',
+  },
   glass: {
     name: 'Xplorer Glass',
     primary: '#6366f1',
     bg: 'transparent',
     surface: 'rgba(255,255,255,0.06)',
     text: 'rgba(255,255,255,0.92)',
-  },
-  light: {
-    name: 'Light',
-    primary: '#3b82f6',
-    bg: '#ffffff',
-    surface: '#f8fafc',
-    text: '#1e293b',
   },
 };
 
@@ -659,29 +676,34 @@ export const applyCustomThemeVars = (theme: CustomThemeColors): void => {
   root.style.setProperty('--xp-red', theme.error);
 };
 
-// Theme utility function — works for both built-in and extension-provided themes
-export const applyTheme = (themeKey: string) => {
-  // Remove all theme-* classes from root element
-  const root = document.documentElement;
-  root.classList.forEach((cls) => {
-    if (cls.startsWith('theme-')) root.classList.remove(cls);
-  });
-  // Add the active theme class (extension themes inject their own .theme-{id} CSS)
-  root.classList.add(`theme-${themeKey}`);
+const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-  // Set inline style properties for built-in themes (backward compat)
-  const themeData = themes[themeKey];
-  if (themeData) {
-    root.style.setProperty('--xp-bg', themeData.bg);
-    root.style.setProperty('--xp-surface', themeData.surface);
-    root.style.setProperty('--xp-text', themeData.text);
-    root.style.setProperty('--xp-blue', themeData.primary);
-  } else {
-    // Extension theme — clear inline overrides so CSS class variables take effect
-    root.style.removeProperty('--xp-bg');
-    root.style.removeProperty('--xp-bg-gradient');
-    root.style.removeProperty('--xp-surface');
-    root.style.removeProperty('--xp-text');
-    root.style.removeProperty('--xp-blue');
-  }
+const systemPrefersDark = (): boolean =>
+  typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
+
+/** The theme class to use for a theme key: `system` becomes `light` or `dark`. */
+export const resolveTheme = (themeKey: string): string => {
+  if (themeKey !== DEFAULT_THEME) return themeKey;
+  return systemPrefersDark() ? 'dark' : 'light';
+};
+
+/** Calls `onChange` when macOS switches between light and dark. */
+export const watchSystemTheme = (onChange: () => void): (() => void) => {
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+
+const INLINE_THEME_VARS = ['--xp-bg', '--xp-bg-gradient', '--xp-surface', '--xp-text', '--xp-blue'];
+
+// Works for built-in and extension themes: colours come from the .theme-{key} class.
+export const applyTheme = (themeKey: string) => {
+  const root = document.documentElement;
+  [...root.classList]
+    .filter((cls) => cls.startsWith('theme-'))
+    .forEach((cls) => root.classList.remove(cls));
+  root.classList.add(`theme-${resolveTheme(themeKey)}`);
+  // Older versions set these inline, where they would win over the class.
+  INLINE_THEME_VARS.forEach((name) => root.style.removeProperty(name));
 };

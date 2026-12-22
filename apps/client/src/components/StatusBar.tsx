@@ -53,6 +53,20 @@ const detectEncoding = (bytes: Uint8Array): string => {
   return 'UTF-8';
 };
 
+type DriveInfo = Awaited<ReturnType<typeof TauriAPI.listDrives>>[number];
+
+/** The drive that holds `path`: the deepest drive path above it. */
+const driveOf = (drives: DriveInfo[], path: string): DriveInfo | undefined => {
+  const normalise = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  const target = normalise(path);
+  return drives
+    .filter((d) => {
+      const root = normalise(d.path);
+      return target === root || target.startsWith(`${root}/`);
+    })
+    .sort((a, b) => b.path.length - a.path.length)[0];
+};
+
 /** Detect line endings from text content. */
 const detectLineEndings = (text: string): 'CRLF' | 'LF' | 'CR' | null => {
   const crlfCount = (text.match(/\r\n/g) || []).length;
@@ -233,18 +247,10 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
       try {
         const drives = await TauriAPI.listDrives();
         if (cancelled) return;
-        const normalised = currentPath.replace(/\\/g, '/').toLowerCase();
-        let match = drives[0];
-        for (const d of drives) {
-          const dp = d.path.replace(/\\/g, '/').toLowerCase();
-          if (normalised.startsWith(dp)) {
-            match = d;
-            break;
-          }
-        }
-        if (match && !cancelled) {
-          setFreeSpace(formatFileSize(match.free_space));
-        }
+        const drive = driveOf(drives, currentPath);
+        // Drives that report no size at all are unknown, not full.
+        const known = drive && (drive.free_space > 0 || drive.total_space > 0);
+        setFreeSpace(known ? formatFileSize(drive.free_space) : null);
       } catch {
         if (!cancelled) setFreeSpace(null);
       }
@@ -361,7 +367,7 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
     <div
       role="status"
       aria-live="polite"
-      className="bg-xp-surface border-xp-border text-xp-text-secondary flex flex-shrink-0 select-none items-center justify-between border-t px-3 text-xs"
+      className="flex flex-shrink-0 select-none items-center justify-between border-t border-xp-border bg-xp-surface px-3 text-xs text-xp-text-secondary"
       style={{ minHeight: '24px', height: '24px' }}
     >
       {/* Left section */}

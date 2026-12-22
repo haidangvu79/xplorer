@@ -1,0 +1,60 @@
+import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { applyTheme, watchSystemTheme, DEFAULT_THEME } from '@/lib/utils';
+
+/** Raise when stored UI state needs a one-time change; see `migrateUiState`. */
+const UI_STATE_VERSION = 2;
+
+type UiState = Record<string, unknown>;
+
+const readUiState = (): UiState => {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEYS.UI_STATE) ?? '{}');
+    return typeof parsed === 'object' && parsed !== null ? (parsed as UiState) : {};
+  } catch {
+    return {};
+  }
+};
+
+const patchUiState = (patch: UiState): void => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.UI_STATE, JSON.stringify({ ...readUiState(), ...patch }));
+  } catch (e) {
+    console.warn('Failed to save UI state:', e);
+  }
+};
+
+export const loadSavedTheme = (): string => {
+  const { theme } = readUiState();
+  return typeof theme === 'string' && theme !== '' ? theme : DEFAULT_THEME;
+};
+
+export const saveTheme = (theme: string): void => {
+  patchUiState({ theme });
+  applyTheme(theme);
+};
+
+/** Applies the saved theme and keeps following macOS while it is `system`. */
+export const startTheme = (): void => {
+  applyTheme(loadSavedTheme());
+  watchSystemTheme(() => applyTheme(loadSavedTheme()));
+};
+
+/**
+ * Moves state saved by the old layout to the new defaults, once. Glass and an
+ * open right panel used to be saved automatically, so they were not choices.
+ */
+export const migrateUiState = (): void => {
+  const state = readUiState();
+  if (typeof state.version === 'number' && state.version >= UI_STATE_VERSION) return;
+  patchUiState({
+    version: UI_STATE_VERSION,
+    rightSidebarCollapsed: true,
+    ...(state.theme === 'glass' ? { theme: DEFAULT_THEME } : {}),
+  });
+  try {
+    localStorage.removeItem(STORAGE_KEYS.SIDEBAR_SECTIONS);
+    localStorage.removeItem(STORAGE_KEYS.SIDEBAR_HEIGHTS);
+  } catch {
+    /* storage unavailable: defaults apply anyway */
+  }
+};

@@ -598,7 +598,7 @@ const PasteRenameDialog = React.memo(
                             backgroundColor: (() => {
                               if (hasError) return 'rgba(248, 113, 113, 0.08)';
                               if (hasWarning) return 'rgba(251, 191, 36, 0.06)';
-                              if (isDragOver) return 'rgba(99, 102, 241, 0.1)';
+                              if (isDragOver) return 'rgba(var(--xp-blue-rgb), 0.1)';
                               return 'transparent';
                             })(),
                             transition: 'background-color 0.15s',
@@ -805,7 +805,7 @@ const PasteRenameDialog = React.memo(
                   padding: '7px 20px',
                   borderRadius: '6px',
                   border: 'none',
-                  backgroundColor: canApply ? 'var(--xp-blue)' : 'var(--xp-surface-light)',
+                  backgroundColor: canApply ? 'var(--xp-fill)' : 'var(--xp-surface-light)',
                   color: canApply ? '#fff' : 'var(--xp-text-muted)',
                   fontSize: '12px',
                   fontWeight: 600,

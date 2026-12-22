@@ -13,68 +13,204 @@ body {
   overflow: hidden;
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+   Neutral by default: colour appears only where it means something.
+   --xp-blue / --xp-purple are the historic accent names, kept because
+   components and extensions use them; in the neutral themes they are grey.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Derived tokens. A theme that only sets the historic names (Glass, themes
+   from extensions) gets these from its own accent. */
 :root {
-  /* Glass theme defaults (boots glassmorphic before JS loads) */
-  --background: transparent;
-  --foreground: rgba(255, 255, 255, 0.92);
-  --muted: rgba(255, 255, 255, 0.06);
-  --muted-foreground: rgba(255, 255, 255, 0.6);
-  --popover: rgba(15, 15, 35, 0.85);
-  --popover-foreground: rgba(255, 255, 255, 0.92);
-  --card: rgba(255, 255, 255, 0.06);
-  --card-foreground: rgba(255, 255, 255, 0.92);
-  --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.1);
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --secondary: rgba(255, 255, 255, 0.06);
-  --secondary-foreground: rgba(255, 255, 255, 0.92);
-  --accent: rgba(255, 255, 255, 0.06);
-  --accent-foreground: rgba(255, 255, 255, 0.92);
-  --destructive: #f87171;
-  --destructive-foreground: #ffffff;
-  --ring: #6366f1;
+  --xp-fill: var(--xp-blue);
+  --xp-fill-hover: var(--xp-blue-dark, var(--xp-blue));
+  --xp-fill-alt: var(--xp-purple);
+  --xp-accent-text: var(--xp-blue);
+  --xp-selected: var(--xp-surface-light);
+  --xp-focus: var(--xp-blue);
+  --xp-blue-rgb: 122, 162, 247;
+  --xp-field: var(--xp-bg);
+  --xp-code-keyword: var(--xp-purple);
+  --xp-code-function: var(--xp-blue);
   --radius: 0.5rem;
-
-  /* Glass theme — gradient bg, solid surfaces */
-  --xp-bg: transparent;
-  --xp-bg-gradient: linear-gradient(
-    135deg,
-    #0a0a1a 0%,
-    #0f0f2e 25%,
-    #1a0a2e 50%,
-    #0a1a2e 75%,
-    #0a0a1a 100%
-  );
-  --xp-surface: #111122;
-  --xp-surface-light: #161630;
-  --xp-blue: #6366f1;
-  --xp-blue-dark: #4f46e5;
-  --xp-purple: #a78bfa;
-  --xp-pink: #f472b6;
-  --xp-green: #34d399;
-  --xp-orange: #fb923c;
-  --xp-yellow: #fbbf24;
-  --xp-red: #f87171;
-  --xp-cyan: #22d3ee;
-  --xp-text: rgba(255, 255, 255, 0.92);
-  --xp-text-secondary: rgba(255, 255, 255, 0.6);
-  --xp-text-muted: rgba(255, 255, 255, 0.4);
-  --xp-border: rgba(255, 255, 255, 0.1);
-  --xp-border-light: rgba(255, 255, 255, 0.12);
-
-  /* Opaque popover/dropdown bg */
-  --xp-popover: #1a1b2e;
-
-  /* Glow Effects */
-  --glow-blue: 0 0 8px rgba(99, 102, 241, 0.3);
-  --glow-purple: 0 0 8px rgba(167, 139, 250, 0.3);
-  --glow-pink: 0 0 8px rgba(244, 114, 182, 0.3);
-  --glow-green: 0 0 8px rgba(52, 211, 153, 0.3);
 }
 
-/* Theme Classes */
+/* Light is also the default before JS runs, see the media query below. */
+:root:not([class*="theme-"]),
+.theme-light {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #1a1a1a;
+  --muted: #eeeeee;
+  --muted-foreground: #636363;
+  --popover: #ffffff;
+  --popover-foreground: #1a1a1a;
+  --card: #ffffff;
+  --card-foreground: #1a1a1a;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --primary: #2b2b2b;
+  --primary-foreground: #ffffff;
+  --secondary: #eeeeee;
+  --secondary-foreground: #1a1a1a;
+  --accent: #eeeeee;
+  --accent-foreground: #1a1a1a;
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+  --ring: #7a7a7a;
+  --xp-bg: #ffffff;
+  --xp-surface: #f7f7f7;
+  --xp-surface-light: #eeeeee;
+  --xp-popover: #ffffff;
+  --xp-field: #ffffff;
+  --xp-text: #1a1a1a;
+  --xp-text-secondary: #5c5c5c;
+  --xp-text-muted: #636363;
+  --xp-border: #e5e5e5;
+  --xp-border-light: #d0d0d0;
+  --xp-blue: #5c5c5c;
+  --xp-blue-dark: #444444;
+  --xp-blue-rgb: 43, 43, 43;
+  --xp-purple: #5c5c5c;
+  --xp-accent-text: #1a1a1a;
+  --xp-fill: #2b2b2b;
+  --xp-fill-alt: #2b2b2b;
+  --xp-fill-hover: #444444;
+  --xp-selected: #e4e4e4;
+  --xp-focus: #7a7a7a;
+  --xp-icon: #5c5c5c;
+  --xp-red: #c0392b;
+  --xp-green: #2e7d4f;
+  --xp-orange: #b45f1a;
+  --xp-yellow: #8a6a00;
+  --xp-pink: #a8446f;
+  --xp-cyan: #2b7483;
+  --xp-code-keyword: #7a3e9d;
+  --xp-code-function: #2563a8;
+  --glow-blue: none;
+  --glow-purple: none;
+  --glow-pink: none;
+  --glow-green: none;
+}
+
+.theme-dark {
+  color-scheme: dark;
+  --background: #1f1f1f;
+  --foreground: #ededed;
+  --muted: #2a2a2a;
+  --muted-foreground: #a0a0a0;
+  --popover: #262626;
+  --popover-foreground: #ededed;
+  --card: #262626;
+  --card-foreground: #ededed;
+  --border: #303030;
+  --input: #303030;
+  --primary: #5c5c5c;
+  --primary-foreground: #ffffff;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #ededed;
+  --accent: #2a2a2a;
+  --accent-foreground: #ededed;
+  --destructive: #ec8078;
+  --destructive-foreground: #ffffff;
+  --ring: #9a9a9a;
+  --xp-bg: #1f1f1f;
+  --xp-surface: #191919;
+  --xp-surface-light: #2a2a2a;
+  --xp-popover: #262626;
+  --xp-field: #262626;
+  --xp-text: #ededed;
+  --xp-text-secondary: #b0b0b0;
+  --xp-text-muted: #a0a0a0;
+  --xp-border: #303030;
+  --xp-border-light: #454545;
+  --xp-blue: #8f8f8f;
+  --xp-blue-dark: #6b6b6b;
+  --xp-blue-rgb: 237, 237, 237;
+  --xp-purple: #8f8f8f;
+  --xp-accent-text: #ededed;
+  --xp-fill: #5c5c5c;
+  --xp-fill-alt: #5c5c5c;
+  --xp-fill-hover: #6b6b6b;
+  --xp-selected: #333333;
+  --xp-focus: #9a9a9a;
+  --xp-icon: #b0b0b0;
+  --xp-red: #ec8078;
+  --xp-green: #6cc596;
+  --xp-orange: #e0a06a;
+  --xp-yellow: #d9bd62;
+  --xp-pink: #dc8fb0;
+  --xp-cyan: #74bccb;
+  --xp-code-keyword: #c9a0e6;
+  --xp-code-function: #8ab8ec;
+  --glow-blue: none;
+  --glow-purple: none;
+  --glow-pink: none;
+  --glow-green: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([class*="theme-"]) {
+    color-scheme: dark;
+    --background: #1f1f1f;
+    --foreground: #ededed;
+    --muted: #2a2a2a;
+    --muted-foreground: #a0a0a0;
+    --popover: #262626;
+    --popover-foreground: #ededed;
+    --card: #262626;
+    --card-foreground: #ededed;
+    --border: #303030;
+    --input: #303030;
+    --primary: #5c5c5c;
+    --primary-foreground: #ffffff;
+    --secondary: #2a2a2a;
+    --secondary-foreground: #ededed;
+    --accent: #2a2a2a;
+    --accent-foreground: #ededed;
+    --destructive: #ec8078;
+    --destructive-foreground: #ffffff;
+    --ring: #9a9a9a;
+    --xp-bg: #1f1f1f;
+    --xp-surface: #191919;
+    --xp-surface-light: #2a2a2a;
+    --xp-popover: #262626;
+    --xp-field: #262626;
+    --xp-text: #ededed;
+    --xp-text-secondary: #b0b0b0;
+    --xp-text-muted: #a0a0a0;
+    --xp-border: #303030;
+    --xp-border-light: #454545;
+    --xp-blue: #8f8f8f;
+    --xp-blue-dark: #6b6b6b;
+    --xp-blue-rgb: 237, 237, 237;
+    --xp-purple: #8f8f8f;
+    --xp-accent-text: #ededed;
+    --xp-fill: #5c5c5c;
+    --xp-fill-alt: #5c5c5c;
+    --xp-fill-hover: #6b6b6b;
+    --xp-selected: #333333;
+    --xp-focus: #9a9a9a;
+    --xp-icon: #b0b0b0;
+    --xp-red: #ec8078;
+    --xp-green: #6cc596;
+    --xp-orange: #e0a06a;
+    --xp-yellow: #d9bd62;
+    --xp-pink: #dc8fb0;
+    --xp-cyan: #74bccb;
+    --xp-code-keyword: #c9a0e6;
+    --xp-code-function: #8ab8ec;
+    --glow-blue: none;
+    --glow-purple: none;
+    --glow-pink: none;
+    --glow-green: none;
+  }
+}
+
+/* Xplorer Glass: the original gradient look, kept as an option. */
 .theme-glass {
+  color-scheme: dark;
   --background: transparent;
   --foreground: rgba(255, 255, 255, 0.92);
   --muted: rgba(255, 255, 255, 0.06);
@@ -121,6 +257,7 @@ body {
   --xp-border: rgba(255, 255, 255, 0.1);
   --xp-border-light: rgba(255, 255, 255, 0.12);
   --xp-popover: #1a1b2e;
+  --xp-blue-rgb: 99, 102, 241;
 
   --glow-blue: 0 0 8px rgba(99, 102, 241, 0.3);
   --glow-purple: 0 0 8px rgba(167, 139, 250, 0.3);
@@ -131,67 +268,6 @@ body {
 /* Additional themes available via marketplace extensions:
    Tokyo Night, Dracula, Nord, Catppuccin, High Contrast,
    Cyberpunk, Sunset, Ocean Deep, Aurora, Rosé Pine, Solarized Dark */
-
-/* ═══════════════════════════════════════════════════════════════════
-   LIGHT THEME
-   A clean light-mode theme with white/gray backgrounds and dark text.
-   ═══════════════════════════════════════════════════════════════════ */
-
-.theme-light {
-  /* shadcn/ui semantic tokens */
-  --background: hsl(0, 0%, 100%);
-  --foreground: hsl(222, 47%, 11%);
-  --muted: hsl(210, 40%, 96%);
-  --muted-foreground: hsl(215, 16%, 47%);
-  --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(222, 47%, 11%);
-  --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(222, 47%, 11%);
-  --border: hsl(214, 32%, 91%);
-  --input: hsl(214, 32%, 91%);
-  --primary: hsl(221, 83%, 53%);
-  --primary-foreground: hsl(210, 40%, 98%);
-  --secondary: hsl(210, 40%, 96%);
-  --secondary-foreground: hsl(222, 47%, 11%);
-  --accent: hsl(210, 40%, 96%);
-  --accent-foreground: hsl(222, 47%, 11%);
-  --destructive: hsl(0, 72%, 51%);
-  --destructive-foreground: hsl(210, 40%, 98%);
-  --ring: hsl(221, 83%, 53%);
-
-  /* Custom theme variables */
-  --xp-bg: #ffffff;
-  --xp-bg-gradient: #ffffff;
-  --xp-surface: #f8fafc;
-  --xp-surface-light: #f1f5f9;
-  --xp-blue: #3b82f6;
-  --xp-blue-dark: #2563eb;
-  --xp-purple: #8b5cf6;
-  --xp-pink: #ec4899;
-  --xp-green: #16a34a;
-  --xp-orange: #ea580c;
-  --xp-yellow: #ca8a04;
-  --xp-red: #dc2626;
-  --xp-cyan: #0891b2;
-  --xp-text: #1e293b;
-  --xp-text-secondary: #64748b;
-  --xp-text-muted: #94a3b8;
-  --xp-border: #e2e8f0;
-  --xp-border-light: #cbd5e1;
-  --xp-popover: #ffffff;
-
-  /* Glow effects — subtle blue shadows instead of neon glows */
-  --glow-blue: 0 0 8px rgba(59, 130, 246, 0.25), 0 0 16px rgba(59, 130, 246, 0.1);
-  --glow-purple: 0 0 8px rgba(139, 92, 246, 0.25), 0 0 16px rgba(139, 92, 246, 0.1);
-  --glow-pink: 0 0 8px rgba(236, 72, 153, 0.25), 0 0 16px rgba(236, 72, 153, 0.1);
-  --glow-green: 0 0 8px rgba(22, 163, 74, 0.25), 0 0 16px rgba(22, 163, 74, 0.1);
-}
-
-/* Light theme html background — solid white */
-html.theme-light {
-  background: #ffffff;
-  min-height: 100vh;
-}
 
 /* ═══════════════════════════════════════════════════════════════════
    FONT SIZE SCALING
@@ -227,84 +303,29 @@ html.reduce-motion * {
    ═══════════════════════════════════════════════════════════════════ */
 
 html.enhanced-focus *:focus-visible {
-  outline: 3px solid var(--xp-blue) !important;
+  outline: 3px solid var(--xp-focus) !important;
   outline-offset: 2px !important;
   border-radius: 2px;
 }
 
-/* Body gets a very subtle warm gray so panels pop slightly */
-.theme-light body {
-  background: #f8fafc !important;
+html {
+  background: var(--xp-bg);
+  min-height: 100vh;
 }
 
-/* ── Surface panels: light elevated cards ────────────────────── */
-.theme-light .bg-xp-surface {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.04);
+/* Text fields. Glass overrides this below. */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  select,
+  textarea
+) {
+  background-color: var(--xp-field);
+  color: var(--xp-text);
 }
 
-.theme-light .bg-xp-surface-light {
-  background-color: #f1f5f9;
-}
-
-/* Input fields — white with visible border */
-.theme-light input,
-.theme-light select,
-.theme-light textarea {
-  background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #1e293b !important;
-}
-
-/* ── Interactive states ───────────────────────────────────────── */
-.theme-light .file-item:hover {
-  background-color: #f1f5f9;
-}
-.theme-light .file-item.selected {
-  background-color: rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08);
-}
-.theme-light .sidebar-item:hover {
-  background-color: #f1f5f9;
-}
-.theme-light .sidebar-item.active {
-  background-color: rgba(59, 130, 246, 0.12);
-  color: #2563eb;
-}
-.theme-light .extension-card:hover {
-  border-color: rgba(59, 130, 246, 0.4);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.1);
-}
-.theme-light .tab-item.active {
-  background-color: #ffffff;
-  border-bottom-color: #3b82f6;
-}
-
-/* ── Scrollbar ───────────────────────────────────────────────── */
-.theme-light ::-webkit-scrollbar-track {
-  background: #f8fafc;
-}
-.theme-light ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-.theme-light ::-webkit-scrollbar-thumb:hover {
-  background: #3b82f6;
-}
-
-/* ── Borders ─────────────────────────────────────────────────── */
-.theme-light .border-xp-border {
-  border-color: #e2e8f0;
-}
-
-/* ── Selection color ─────────────────────────────────────────── */
-.theme-light ::selection {
-  background-color: rgba(59, 130, 246, 0.25);
-  color: #1e293b;
+/* Plain file icons in the neutral themes, unless coloured icons are on. */
+html:not(.color-icons, .theme-glass) .xp-file-icon {
+  color: var(--xp-icon, currentColor);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -354,6 +375,7 @@ html.theme-glass {
   background-color: rgba(255, 255, 255, 0.06);
 }
 .theme-glass .file-item.selected {
+  color: white;
   background-color: rgba(167, 139, 250, 0.2);
   border: 1px solid rgba(167, 139, 250, 0.4);
 }
@@ -392,28 +414,6 @@ html.theme-glass {
 .theme-glass .bg-xp-surface .bg-xp-bg,
 .theme-glass .bg-xp-bg .bg-xp-bg {
   background-color: rgba(0, 0, 0, 0.2);
-}
-
-.dark {
-  --background: hsl(230, 23%, 9%);
-  --foreground: hsl(221, 24%, 79%);
-  --muted: hsl(230, 16%, 21%);
-  --muted-foreground: hsl(222, 16%, 57%);
-  --popover: hsl(232, 23%, 18%);
-  --popover-foreground: hsl(221, 24%, 79%);
-  --card: hsl(232, 23%, 18%);
-  --card-foreground: hsl(221, 24%, 79%);
-  --border: hsl(226, 25%, 28%);
-  --input: hsl(226, 25%, 28%);
-  --primary: hsl(217, 92%, 76%);
-  --primary-foreground: hsl(232, 97%, 85%);
-  --secondary: hsl(230, 16%, 21%);
-  --secondary-foreground: hsl(221, 24%, 79%);
-  --accent: hsl(230, 16%, 21%);
-  --accent-foreground: hsl(221, 24%, 79%);
-  --destructive: hsl(343, 89%, 74%);
-  --destructive-foreground: hsl(229, 92%, 87%);
-  --ring: hsl(217, 92%, 76%);
 }
 
 @layer base {
@@ -527,7 +527,7 @@ html.theme-glass {
   }
 
   .hljs-keyword {
-    color: var(--xp-purple) !important;
+    color: var(--xp-code-keyword) !important;
   }
 
   .hljs-string {
@@ -543,7 +543,7 @@ html.theme-glass {
   }
 
   .hljs-function {
-    color: var(--xp-blue) !important;
+    color: var(--xp-code-function) !important;
   }
 
   .hljs-variable {
@@ -596,7 +596,7 @@ html.theme-glass {
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--xp-blue);
+    background: var(--xp-text-muted);
   }
 
   /* 3D View Styles */
@@ -670,9 +670,9 @@ html.theme-glass {
 }
 
 .file-item.selected {
-  background-color: rgba(167, 139, 250, 0.2);
-  border: 1px solid rgba(167, 139, 250, 0.4);
-  color: white;
+  background-color: var(--xp-selected);
+  border: 1px solid transparent;
+  color: var(--xp-text);
 }
 
 .sidebar-item {
@@ -684,8 +684,8 @@ html.theme-glass {
 }
 
 .sidebar-item.active {
-  background-color: var(--xp-blue);
-  color: white;
+  background-color: var(--xp-selected);
+  color: var(--xp-text);
 }
 
 .tab-item {
@@ -698,7 +698,7 @@ html.theme-glass {
 
 .tab-item.active {
   background-color: var(--xp-bg);
-  border-bottom: 2px solid var(--xp-blue);
+  border-bottom: 2px solid var(--xp-focus);
 }
 
 .extension-card {
@@ -835,9 +835,9 @@ html.theme-glass {
 
 /* Valid drop target highlight — set by DragDropContext via elementFromPoint */
 [data-drop-hover="true"] {
-  outline: 2px solid rgba(122, 162, 247, 0.6) !important;
+  outline: 2px solid var(--xp-focus) !important;
   outline-offset: -2px;
-  background-color: rgba(122, 162, 247, 0.1) !important;
+  background-color: rgba(var(--xp-blue-rgb), 0.1) !important;
   border-radius: 6px;
 }
 
@@ -853,11 +853,8 @@ html.theme-glass {
 .xp-drop-folder-highlight {
   outline: 2px solid var(--xp-blue) !important;
   outline-offset: -2px;
-  background-color: rgba(99, 102, 241, 0.12) !important;
+  background-color: rgba(var(--xp-blue-rgb), 0.12) !important;
   border-radius: 6px;
-  box-shadow:
-    0 0 12px rgba(99, 102, 241, 0.3),
-    inset 0 0 8px rgba(99, 102, 241, 0.08);
 }
 
 /* Drag overlay badge (positioned via inline styles, this adds the animation) */
@@ -908,28 +905,16 @@ html.theme-glass {
    ═══════════════════════════════════════════════════════════════════ */
 
 html.high-contrast {
-  --xp-border: rgba(255, 255, 255, 0.3);
-  --xp-border-light: rgba(255, 255, 255, 0.4);
-  --xp-text-muted: rgba(255, 255, 255, 0.7);
-  --xp-text-secondary: rgba(255, 255, 255, 0.85);
-}
-
-html.high-contrast .border-xp-border {
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-html.high-contrast .text-xp-text-muted {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-html.high-contrast .text-xp-text-secondary {
-  color: rgba(255, 255, 255, 0.85);
+  --xp-border: color-mix(in srgb, var(--xp-text) 45%, transparent);
+  --xp-border-light: color-mix(in srgb, var(--xp-text) 60%, transparent);
+  --xp-text-muted: color-mix(in srgb, var(--xp-text) 80%, transparent);
+  --xp-text-secondary: color-mix(in srgb, var(--xp-text) 90%, transparent);
 }
 
 html.high-contrast button,
 html.high-contrast a,
 html.high-contrast [role="button"] {
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: var(--xp-border);
 }
 
 html.high-contrast *:focus-visible {
@@ -939,11 +924,11 @@ html.high-contrast *:focus-visible {
 
 /* Honour system preference automatically (without explicit toggle) */
 @media (prefers-contrast: more) {
-  :root {
-    --xp-border: rgba(255, 255, 255, 0.3);
-    --xp-border-light: rgba(255, 255, 255, 0.4);
-    --xp-text-muted: rgba(255, 255, 255, 0.7);
-    --xp-text-secondary: rgba(255, 255, 255, 0.85);
+  html {
+    --xp-border: color-mix(in srgb, var(--xp-text) 45%, transparent);
+    --xp-border-light: color-mix(in srgb, var(--xp-text) 60%, transparent);
+    --xp-text-muted: color-mix(in srgb, var(--xp-text) 80%, transparent);
+    --xp-text-secondary: color-mix(in srgb, var(--xp-text) 90%, transparent);
   }
 }
 

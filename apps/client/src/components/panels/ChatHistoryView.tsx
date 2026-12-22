@@ -87,7 +87,7 @@ const ChatHistoryView = ({
             alignItems: 'center',
             gap: '8px',
             background:
-              conv.id === currentConversationId ? 'rgba(122, 162, 247, 0.1)' : 'transparent',
+              conv.id === currentConversationId ? 'rgba(var(--xp-blue-rgb), 0.1)' : 'transparent',
           }}
           onClick={() => onLoad(conv)}
           onMouseEnter={(e) => {

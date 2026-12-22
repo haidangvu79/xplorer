@@ -733,7 +733,7 @@ const MoveTreePreviewDialog = ({
             <button
               style={{
                 ...S.confirmBtn,
-                backgroundColor: isCopy ? 'var(--xp-blue)' : 'var(--xp-yellow)',
+                backgroundColor: isCopy ? 'var(--xp-fill)' : 'var(--xp-yellow)',
                 ...(canConfirm ? {} : S.confirmBtnDisabled),
               }}
               onClick={canConfirm ? handleConfirm : undefined}

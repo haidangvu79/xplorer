@@ -260,7 +260,7 @@ const PreviewRow = ({ item, index, totalCount, isConflict, isResult }: PreviewRo
           width: 8,
           height: 8,
           borderRadius: '50%',
-          backgroundColor: 'var(--xp-blue)',
+          backgroundColor: 'var(--xp-fill)',
         }}
         title="Will be renamed"
       />

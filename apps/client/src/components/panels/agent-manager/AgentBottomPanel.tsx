@@ -92,7 +92,7 @@ const CompactAgentCard = ({
         padding: '4px 8px',
         border: isSelected ? '1px solid var(--xp-blue, #7aa2f7)' : '1px solid var(--xp-border)',
         borderRadius: '4px',
-        background: isSelected ? 'rgba(122, 162, 247, 0.1)' : 'var(--xp-surface, #24283b)',
+        background: isSelected ? 'rgba(var(--xp-blue-rgb), 0.1)' : 'var(--xp-surface, #24283b)',
         cursor: 'pointer',
         color: 'var(--xp-text)',
         whiteSpace: 'nowrap',
@@ -497,7 +497,7 @@ const AgentBottomPanel = ({
                         border: 'none',
                         background:
                           session.id === selectedSessionId
-                            ? 'rgba(122, 162, 247, 0.1)'
+                            ? 'rgba(var(--xp-blue-rgb), 0.1)'
                             : 'transparent',
                         cursor: 'pointer',
                         color: 'var(--xp-text)',

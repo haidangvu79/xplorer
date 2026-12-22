@@ -1,5 +1,5 @@
-/* Tokyo Night Theme - variables scoped to theme class */
-/* :root defaults are now glass theme in index.css */
+/* Utilities for the --xp-* tokens. Tailwind generates the variants it finds in
+   the source (tailwind.config.ts); these stay for extensions loaded at run time. */
 
 .bg-xp-bg {
   background-color: var(--xp-bg);
@@ -14,13 +14,13 @@
   background-color: var(--xp-popover);
 }
 .bg-xp-blue {
-  background-color: var(--xp-blue);
+  background-color: var(--xp-fill);
 }
 .bg-xp-blue-dark {
-  background-color: var(--xp-blue-dark);
+  background-color: var(--xp-fill-hover);
 }
 .bg-xp-purple {
-  background-color: var(--xp-purple);
+  background-color: var(--xp-fill-alt);
 }
 .bg-xp-green {
   background-color: var(--xp-green);
@@ -51,7 +51,7 @@
   color: var(--xp-text-secondary);
 }
 .text-xp-blue {
-  color: var(--xp-blue);
+  color: var(--xp-accent-text);
 }
 .text-xp-green {
   color: var(--xp-green);
@@ -89,7 +89,7 @@
   background-color: var(--xp-surface-light);
 }
 .hover\:text-xp-blue:hover {
-  color: var(--xp-blue);
+  color: var(--xp-accent-text);
 }
 .hover\:text-xp-pink:hover {
   color: var(--xp-pink);
@@ -158,17 +158,23 @@
 }
 
 /* Focus styling */
-button:focus,
-input:focus,
-select:focus {
-  outline: 2px solid var(--xp-blue);
-  outline-offset: 2px;
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--xp-focus);
+  outline-offset: 1px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: 1px solid var(--xp-focus);
+  outline-offset: 0;
 }
 
 /* Selection styling */
 ::selection {
-  background-color: var(--xp-blue);
-  color: var(--xp-bg);
+  background-color: rgba(var(--xp-blue-rgb, 122, 162, 247), 0.25);
 }
 
 /* Backdrop blur for dropdowns */
@@ -178,7 +184,7 @@ select:focus {
 
 /* Custom shadows */
 .shadow-2xl {
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
 }
 
 /* Resize handle */
@@ -273,7 +279,7 @@ select:focus {
 
 /* Drop zone highlighting */
 .drop-zone-active {
-  background-color: var(--xp-blue);
+  background-color: var(--xp-fill);
   background-image: repeating-linear-gradient(
     45deg,
     transparent,

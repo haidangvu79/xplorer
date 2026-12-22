@@ -421,7 +421,7 @@ const ChatSlashInput = forwardRef<ChatSlashInputHandle, ChatSlashInputProps>(
             padding: '8px',
             borderRadius: '6px',
             border: 'none',
-            background: 'var(--xp-blue)',
+            background: 'var(--xp-fill)',
             color: 'white',
             cursor: 'pointer',
             opacity: isLoading || !input.trim() ? 0.5 : 1,

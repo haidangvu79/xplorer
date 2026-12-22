@@ -192,7 +192,7 @@ const ChatFeedbackButtons = React.memo(
                 padding: '4px 8px',
                 borderRadius: '4px',
                 border: 'none',
-                background: 'var(--xp-blue)',
+                background: 'var(--xp-fill)',
                 color: 'white',
                 fontSize: '11px',
                 cursor: 'pointer',

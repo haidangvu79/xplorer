@@ -122,7 +122,7 @@ const ChangeSummaryToast = React.memo(
 
     const reviewBtnStyle: React.CSSProperties = {
       ...btnBase,
-      background: 'var(--xp-blue, #7aa2f7)',
+      background: 'var(--xp-fill)',
       color: '#fff',
     };
 

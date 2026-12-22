@@ -193,6 +193,8 @@ vi.mock('@/lib/utils', () => ({
   themes: {},
   loadCustomThemes: vi.fn(() => ({})),
   applyTheme: vi.fn(),
+  watchSystemTheme: vi.fn(() => () => {}),
+  DEFAULT_THEME: 'system',
 }));
 
 // jsdom doesn't implement scrollIntoView

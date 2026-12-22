@@ -258,17 +258,17 @@ const AgentResumeDialog = ({ sessions, onResume, onClose }: AgentResumeDialogPro
                 key={session.id}
                 style={{
                   ...sessionItemStyle,
-                  background: isSelected ? 'rgba(122, 162, 247, 0.06)' : 'transparent',
+                  background: isSelected ? 'rgba(var(--xp-blue-rgb), 0.06)' : 'transparent',
                 }}
                 onClick={() => toggleSession(session.id)}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = isSelected
-                    ? 'rgba(122, 162, 247, 0.1)'
+                    ? 'rgba(var(--xp-blue-rgb), 0.1)'
                     : 'var(--xp-surface-light)';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.background = isSelected
-                    ? 'rgba(122, 162, 247, 0.06)'
+                    ? 'rgba(var(--xp-blue-rgb), 0.06)'
                     : 'transparent';
                 }}
                 role="button"

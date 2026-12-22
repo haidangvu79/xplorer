@@ -122,7 +122,7 @@ const ProactiveSuggestionCard = ({
             padding: '4px 12px',
             borderRadius: '6px',
             border: '1px solid var(--xp-blue)',
-            background: 'rgba(122, 162, 247, 0.12)',
+            background: 'rgba(var(--xp-blue-rgb), 0.12)',
             color: 'var(--xp-blue)',
             cursor: 'pointer',
             fontSize: '11px',

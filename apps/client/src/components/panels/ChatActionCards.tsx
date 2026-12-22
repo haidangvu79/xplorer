@@ -323,7 +323,7 @@ export const FileActionCard = ({
               fontSize: '10px',
               padding: '1px 6px',
               borderRadius: '4px',
-              background: 'rgba(122, 162, 247, 0.15)',
+              background: 'rgba(var(--xp-blue-rgb), 0.15)',
               color: 'var(--xp-blue)',
               marginLeft: 'auto',
             }}
@@ -616,7 +616,7 @@ export const FileActionCard = ({
                 padding: '5px 12px',
                 borderRadius: '4px',
                 border: 'none',
-                background: 'var(--xp-blue)',
+                background: 'var(--xp-fill)',
                 color: 'white',
                 cursor: 'pointer',
                 fontSize: '12px',
@@ -793,7 +793,7 @@ export const BatchActionCard = ({
           gap: '8px',
           padding: '10px 12px',
           borderBottom: '1px solid var(--xp-border)',
-          background: 'rgba(122, 162, 247, 0.1)',
+          background: 'rgba(var(--xp-blue-rgb), 0.1)',
         }}
       >
         <span style={{ fontWeight: 600, color: 'var(--xp-text)' }}>
@@ -891,7 +891,7 @@ export const BatchActionCard = ({
             padding: '5px 14px',
             borderRadius: '4px',
             border: 'none',
-            background: 'var(--xp-blue)',
+            background: 'var(--xp-fill)',
             color: 'white',
             cursor: 'pointer',
             fontSize: '12px',

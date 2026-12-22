@@ -318,8 +318,8 @@ const ClipboardHistoryPanel = ({ onPaste }: ClipboardHistoryPanelProps) => {
                 fontSize: 11,
                 fontWeight: 500,
                 color: 'var(--xp-blue, #7aa2f7)',
-                backgroundColor: 'rgba(122, 162, 247, 0.1)',
-                border: '1px solid rgba(122, 162, 247, 0.2)',
+                backgroundColor: 'rgba(var(--xp-blue-rgb), 0.1)',
+                border: '1px solid rgba(var(--xp-blue-rgb), 0.2)',
                 borderRadius: 4,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -327,10 +327,10 @@ const ClipboardHistoryPanel = ({ onPaste }: ClipboardHistoryPanelProps) => {
                 transition: 'background-color 0.15s',
               }}
               onMouseEnter={(e) => {
-                (e.target as HTMLElement).style.backgroundColor = 'rgba(122, 162, 247, 0.2)';
+                (e.target as HTMLElement).style.backgroundColor = 'rgba(var(--xp-blue-rgb), 0.2)';
               }}
               onMouseLeave={(e) => {
-                (e.target as HTMLElement).style.backgroundColor = 'rgba(122, 162, 247, 0.1)';
+                (e.target as HTMLElement).style.backgroundColor = 'rgba(var(--xp-blue-rgb), 0.1)';
               }}
             >
               Paste Here

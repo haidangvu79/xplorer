@@ -215,7 +215,7 @@ const EditableSteps = ({ steps, onSave, onCancel }: EditableStepsProps) => {
             padding: '3px 10px',
             borderRadius: '4px',
             border: 'none',
-            background: 'var(--xp-blue)',
+            background: 'var(--xp-fill)',
             color: 'white',
             cursor: 'pointer',
           }}
@@ -456,7 +456,7 @@ const TaskPlanCard = ({
                 padding: '5px 14px',
                 borderRadius: '6px',
                 border: 'none',
-                background: 'var(--xp-blue)',
+                background: 'var(--xp-fill)',
                 color: 'white',
                 cursor: 'pointer',
                 fontWeight: 500,

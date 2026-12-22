@@ -4,6 +4,11 @@ import { createRoot } from 'react-dom/client';
 import './i18n';
 import App from './App';
 import './index.css';
+import { migrateUiState, startTheme } from './lib/ui-state';
+
+// Before the first render, so the window never flashes another theme.
+migrateUiState();
+startTheme();
 
 // Expose React on window so extensions loaded via new Function() can access it
 (window as unknown as Record<string, unknown>).React = React;

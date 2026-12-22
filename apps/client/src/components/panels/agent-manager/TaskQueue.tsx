@@ -127,7 +127,7 @@ const TaskQueue = ({ tasks, onStart, onRemove, onReorder }: TaskQueueProps) => {
               width: 16,
               height: 16,
               borderRadius: '50%',
-              background: 'var(--xp-blue, #7aa2f7)',
+              background: 'var(--xp-fill)',
               color: '#fff',
               fontSize: '9px',
               display: 'flex',

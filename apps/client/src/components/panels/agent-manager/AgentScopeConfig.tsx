@@ -65,7 +65,7 @@ const makePillStyle = (active: boolean): React.CSSProperties => ({
   padding: '3px 8px',
   borderRadius: '4px',
   border: `1px solid ${active ? 'var(--xp-blue, #7aa2f7)' : 'var(--xp-border)'}`,
-  background: active ? 'rgba(122, 162, 247, 0.15)' : 'var(--xp-bg)',
+  background: active ? 'rgba(var(--xp-blue-rgb), 0.15)' : 'var(--xp-bg)',
   color: active ? 'var(--xp-blue, #7aa2f7)' : 'var(--xp-text-muted)',
   fontSize: '10px',
   cursor: 'pointer',

@@ -63,7 +63,7 @@ export const ContentSearchResults = ({
           textTransform: 'uppercase',
           letterSpacing: '0.05em',
           borderBottom: '1px solid var(--xp-border)',
-          background: 'rgba(99, 102, 241, 0.05)',
+          background: 'rgba(var(--xp-blue-rgb), 0.05)',
         }}
       >
         Content matches ({results.length})
@@ -79,7 +79,7 @@ export const ContentSearchResults = ({
               fontSize: '11px',
               fontWeight: 500,
               color: 'var(--xp-blue)',
-              background: 'rgba(99, 102, 241, 0.08)',
+              background: 'rgba(var(--xp-blue-rgb), 0.08)',
               border: 'none',
               borderBottom: '1px solid var(--xp-border)',
               cursor: 'pointer',

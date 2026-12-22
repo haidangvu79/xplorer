@@ -478,7 +478,7 @@ const ScheduleAgentForm = ({ initial, onClose }: ScheduleAgentFormProps) => {
           style={{
             padding: '5px 12px',
             fontSize: '11px',
-            background: prompt.trim() ? 'var(--xp-blue)' : 'var(--xp-surface-light)',
+            background: prompt.trim() ? 'var(--xp-fill)' : 'var(--xp-surface-light)',
             border: 'none',
             borderRadius: '4px',
             color: prompt.trim() ? '#fff' : 'var(--xp-text-muted)',

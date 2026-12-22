@@ -348,8 +348,8 @@ const ExtensionPermissionDialog = () => {
                 height: '36px',
                 borderRadius: '10px',
                 background:
-                  'linear-gradient(135deg, rgba(122, 162, 247, 0.2), rgba(122, 162, 247, 0.08))',
-                border: '1px solid rgba(122, 162, 247, 0.2)',
+                  'linear-gradient(135deg, rgba(var(--xp-blue-rgb), 0.2), rgba(var(--xp-blue-rgb), 0.08))',
+                border: '1px solid rgba(var(--xp-blue-rgb), 0.2)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -361,7 +361,7 @@ const ExtensionPermissionDialog = () => {
                 height={18}
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="rgba(122, 162, 247, 0.9)"
+                stroke="rgba(var(--xp-blue-rgb), 0.9)"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -536,12 +536,12 @@ const ExtensionPermissionDialog = () => {
                       borderRadius: '7px',
                       backgroundColor: isDangerous
                         ? 'rgba(249, 115, 22, 0.1)'
-                        : 'rgba(122, 162, 247, 0.08)',
+                        : 'rgba(var(--xp-blue-rgb), 0.08)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
-                      color: isDangerous ? '#fb923c' : 'rgba(122, 162, 247, 0.7)',
+                      color: isDangerous ? '#fb923c' : 'rgba(var(--xp-blue-rgb), 0.7)',
                     }}
                   >
                     <PermIcon perm={perm} />
@@ -635,7 +635,7 @@ const ExtensionPermissionDialog = () => {
               border: 'none',
               backgroundColor: hasDangerous
                 ? 'rgba(249, 115, 22, 0.85)'
-                : 'rgba(122, 162, 247, 0.85)',
+                : 'rgba(var(--xp-blue-rgb), 0.85)',
               color: '#fff',
               transition: 'opacity 0.15s',
             }}

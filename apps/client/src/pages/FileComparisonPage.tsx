@@ -220,7 +220,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
               padding: '6px 12px',
               fontSize: 12,
               borderRadius: 4,
-              backgroundColor: 'var(--xp-blue)',
+              backgroundColor: 'var(--xp-fill)',
               color: '#fff',
               border: 'none',
               cursor: 'pointer',

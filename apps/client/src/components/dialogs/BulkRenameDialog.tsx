@@ -312,7 +312,7 @@ const DialogFooter = ({
                 padding: '7px 20px',
                 borderRadius: 6,
                 border: 'none',
-                backgroundColor: 'var(--xp-blue)',
+                backgroundColor: 'var(--xp-fill)',
                 color: '#fff',
                 cursor: renameDisabled ? 'not-allowed' : 'pointer',
                 opacity: renameDisabled ? 0.5 : 1,

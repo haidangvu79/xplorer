@@ -379,17 +379,17 @@ const CollapsedSection = ({ count, onExpand }: { count: number; onExpand: () => 
         padding: '2px 0',
         minHeight: 24,
         cursor: 'pointer',
-        backgroundColor: 'rgba(99, 102, 241, 0.06)',
-        borderTop: '1px solid rgba(99, 102, 241, 0.15)',
-        borderBottom: '1px solid rgba(99, 102, 241, 0.15)',
+        backgroundColor: 'rgba(var(--xp-blue-rgb), 0.06)',
+        borderTop: '1px solid rgba(var(--xp-blue-rgb), 0.15)',
+        borderBottom: '1px solid rgba(var(--xp-blue-rgb), 0.15)',
         transition: 'background-color 0.15s',
       }}
       onClick={onExpand}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(99, 102, 241, 0.12)';
+        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(var(--xp-blue-rgb), 0.12)';
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(99, 102, 241, 0.06)';
+        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(var(--xp-blue-rgb), 0.06)';
       }}
       title={`Click to expand ${count} unchanged lines`}
     >

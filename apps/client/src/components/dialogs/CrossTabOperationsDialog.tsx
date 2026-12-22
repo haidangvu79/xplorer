@@ -150,7 +150,7 @@ const actionButtonBase: React.CSSProperties = {
 
 const primaryButtonStyle: React.CSSProperties = {
   ...actionButtonBase,
-  background: 'var(--xp-blue)',
+  background: 'var(--xp-fill)',
   color: '#fff',
   border: '1px solid var(--xp-blue)',
 };
@@ -192,7 +192,7 @@ const progressBarContainerStyle: React.CSSProperties = {
 const progressBarFillStyle = (pct: number): React.CSSProperties => ({
   height: '100%',
   width: `${pct}%`,
-  background: 'var(--xp-blue)',
+  background: 'var(--xp-fill)',
   borderRadius: 2,
   transition: 'width 0.3s ease',
 });
