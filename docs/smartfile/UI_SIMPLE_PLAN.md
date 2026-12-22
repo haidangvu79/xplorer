@@ -1,6 +1,6 @@
 # UI_SIMPLE_PLAN — Giao diện đơn giản mặc định
 
-Trạng thái (22/12/2026): **S1 xong trên nhánh `feature/ui-simple`.** S2–S5 chưa làm.
+Trạng thái (22/12/2026): **S1–S3 xong trên nhánh `feature/ui-simple`** (S2 và S3 do Antigravity làm trên `feature/ui-simple-s2` và `-s3`, đã gộp vào). S4–S5 chưa làm.
 
 Mục tiêu: người mới mở app chỉ thấy những gì cần để tìm, mở và sắp xếp file, gần với Finder và File Explorer của Windows. Các tính năng khác vẫn còn và hiện lại khi bật một công tắc.
 
@@ -82,12 +82,12 @@ Chỉ báo Vim đã là tùy chọn riêng: chỉ hiện khi người dùng bậ
 | # | Việc | Người làm | Cần xong trước |
 |---|---|---|---|
 | S1 | **Công tắc và phần nâng cao.**<br>• Cờ, hook, công tắc trong Settings → Chung.<br>• Ẩn theo cờ ở menu "…" (gom Chia khung thành một mục), khung phải, khung dưới, xem code, thanh trạng thái, phím tắt.<br>• Bỏ cảnh báo Beta và tour tự chạy.<br>• Kiểm `AIResultRow` trong `SearchResultItem.tsx` có hiện khi chưa cấu hình AI không; nếu có thì ẩn theo cờ. | Claude | — (**xong**, xem phần 9) |
-| S2 | **Home gọn:** tách khối chat AI ra component, chỉ hiện khi bật công tắc; bỏ lời chào | Antigravity | S1 |
-| S3 | **Sidebar:** gộp Vị trí; Gần đây, Bộ sưu tập, Cây thư mục thành tùy chọn, mặc định ẩn | Antigravity | S1 |
-| S4 | **Settings:** gom còn 5 tab; ẩn 6 tab nâng cao khi công tắc tắt; thêm mục "Hiện trong sidebar" | Claude | S1, S3 |
+| S2 | **Home gọn:** tách khối chat AI ra component, chỉ hiện khi bật công tắc; bỏ lời chào | Antigravity | S1 (**xong**, `7e3f249`) |
+| S3 | **Sidebar:** gộp Vị trí; Gần đây, Bộ sưu tập, Cây thư mục thành tùy chọn, mặc định ẩn; thêm mục "Hiện trong sidebar" ở Settings → Trình duyệt file | Antigravity | S1 (**xong**, `4cb05a2`) |
+| S4 | **Settings:** gom còn 5 tab; ẩn 6 tab nâng cao khi công tắc tắt | Claude | S1, S3 |
 | S5 | **Kiểm:** xem trên Mac ở cả hai trạng thái công tắc, đối chiếu danh sách chức năng, chạy test | Claude và người dùng | S1–S4 |
 
-S2 và S3 không sửa chung file nên chạy song song được, cách làm giống U3/U4:
+S2 và S3 không sửa chung file nên chạy song song được, cách làm giống U3/U4. Mục "Hiện trong sidebar" chuyển từ S4 sang S3, để S3 làm trọn và kiểm được ngay:
 
 - Mỗi bước có worktree và nhánh riêng (`feature/ui-simple-s2`, `-s3`).
 - Bản giao việc ghi rõ file được sửa.
