@@ -95,11 +95,12 @@ const styles = {
   },
   slotHover: {
     backgroundColor: 'var(--xp-surface-light)',
-    borderColor: 'var(--xp-blue)',
+    borderColor: 'var(--xp-border-light)',
   },
   slotActive: {
-    borderColor: 'var(--xp-blue)',
-    boxShadow: '0 0 0 1px var(--xp-blue)',
+    backgroundColor: 'var(--xp-selected)',
+    borderColor: 'var(--xp-focus)',
+    boxShadow: '0 0 0 1px var(--xp-focus)',
   },
   numberBadge: {
     position: 'absolute' as const,
@@ -120,7 +121,7 @@ const styles = {
   },
   numberBadgeActive: {
     backgroundColor: 'var(--xp-fill)',
-    borderColor: 'var(--xp-blue)',
+    borderColor: 'var(--xp-fill)',
     color: '#fff',
   },
   slotIcon: {
@@ -157,7 +158,7 @@ const styles = {
     width: '6px',
     height: '6px',
     borderRadius: '50%',
-    backgroundColor: 'var(--xp-green, #4ade80)',
+    backgroundColor: 'var(--xp-green)',
   },
   contextMenu: {
     position: 'fixed' as const,
@@ -218,9 +219,8 @@ const styles = {
     fontSize: '12px',
     borderRadius: '6px',
     border: '1px solid var(--xp-border)',
-    backgroundColor: 'var(--xp-surface)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
-    outline: 'none',
     transition: 'border-color 150ms',
   },
 } as const;
@@ -467,7 +467,7 @@ const PathBookmarksDialog = React.memo(
                               width="20"
                               height="20"
                               viewBox="0 0 24 24"
-                              fill="var(--xp-blue)"
+                              fill="var(--xp-icon, var(--xp-text-secondary))"
                               stroke="none"
                             >
                               <path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6z" />
@@ -489,6 +489,7 @@ const PathBookmarksDialog = React.memo(
                             }}
                             onBlur={handleSaveLabel}
                             onClick={(e) => e.stopPropagation()}
+                            className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                             style={styles.editInput}
                             placeholder="Label..."
                           />
@@ -596,7 +597,7 @@ const PathBookmarksDialog = React.memo(
                 <button
                   style={{
                     ...styles.contextMenuItem,
-                    color: 'var(--xp-red, #f87171)',
+                    color: 'var(--xp-red)',
                   }}
                   onClick={() => handleClearSlot(contextMenu.slot)}
                   onMouseEnter={(e) => {

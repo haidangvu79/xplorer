@@ -100,7 +100,7 @@ const s = {
     fontSize: '13px',
     fontWeight: active ? 600 : 400,
     color: active ? 'var(--xp-text)' : 'var(--xp-text-secondary)',
-    backgroundColor: active ? 'var(--xp-surface-hover)' : 'transparent',
+    backgroundColor: active ? 'var(--xp-selected)' : 'transparent',
     transition: 'background-color 120ms, color 120ms',
   }),
   mainPanel: {
@@ -122,8 +122,8 @@ const s = {
   templateCard: (selected: boolean) => ({
     padding: '12px',
     borderRadius: '8px',
-    border: `1px solid ${selected ? 'var(--xp-blue)' : 'var(--xp-border)'}`,
-    backgroundColor: selected ? 'var(--xp-surface-hover)' : 'var(--xp-surface)',
+    border: `1px solid ${selected ? 'var(--xp-focus)' : 'var(--xp-border)'}`,
+    backgroundColor: selected ? 'var(--xp-selected)' : 'var(--xp-surface)',
     cursor: 'pointer',
     transition: 'border-color 120ms, background-color 120ms',
     display: 'flex',
@@ -188,10 +188,9 @@ const s = {
     padding: '6px 10px',
     borderRadius: '6px',
     border: '1px solid var(--xp-border)',
-    backgroundColor: 'var(--xp-surface)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
     fontSize: '13px',
-    outline: 'none',
     fontFamily: 'inherit',
   },
   preview: {
@@ -243,7 +242,7 @@ const s = {
     padding: '6px 16px',
     borderRadius: '6px',
     border: 'none',
-    backgroundColor: disabled ? 'var(--xp-surface-hover)' : 'var(--xp-blue)',
+    backgroundColor: disabled ? 'var(--xp-surface-light)' : 'var(--xp-fill)',
     color: disabled ? 'var(--xp-text-secondary)' : '#fff',
     cursor: disabled ? 'not-allowed' : 'pointer',
     fontSize: '13px',
@@ -282,22 +281,14 @@ const s = {
 
 // ── File icon SVG ───────────────────────────────────────────────────────────
 
-const FileIcon = ({ extension }: { extension: string }) => {
-  let color = 'var(--xp-text-secondary)';
-  if (['.ts', '.tsx'].includes(extension)) color = 'var(--xp-blue)';
-  else if (['.js', '.jsx'].includes(extension)) color = 'var(--xp-yellow)';
-  else if (['.json'].includes(extension)) color = 'var(--xp-green)';
-  else if (['.md'].includes(extension)) color = 'var(--xp-purple)';
-  else if (['.html'].includes(extension)) color = 'var(--xp-orange, #e67e22)';
-  else if (['.yml', '.yaml'].includes(extension)) color = 'var(--xp-cyan, var(--xp-blue))';
-
+const FileIcon = ({ extension: _extension }: { extension: string }) => {
   return (
     <svg
       width="16"
       height="16"
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke="var(--xp-icon, var(--xp-text-secondary))"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -461,11 +452,13 @@ const TemplatePickerDialog = ({
                 {filteredTemplates.map((template) => (
                   <div
                     key={template.id}
+                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                     style={s.templateCard(selectedTemplate?.id === template.id)}
                     onClick={() => setSelectedTemplate(template)}
                     onMouseEnter={(e) => {
                       if (selectedTemplate?.id !== template.id) {
-                        (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-blue)';
+                        (e.currentTarget as HTMLElement).style.borderColor =
+                          'var(--xp-border-light)';
                       }
                     }}
                     onMouseLeave={(e) => {
@@ -524,6 +517,7 @@ const TemplatePickerDialog = ({
                     <label style={s.label}>Filename</label>
                     <input
                       style={s.input}
+                      className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                       value={filename}
                       onChange={(e) => setFilename(e.target.value)}
                       placeholder={selectedTemplate.filename}
@@ -536,6 +530,7 @@ const TemplatePickerDialog = ({
                       <label style={s.label}>{varName.replace(/_/g, ' ')}</label>
                       <input
                         style={s.input}
+                        className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                         value={variables[varName] || ''}
                         onChange={(e) => handleVariableChange(varName, e.target.value)}
                         placeholder={defaultVars[varName] || varName}

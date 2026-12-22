@@ -87,10 +87,9 @@ const S = {
     padding: '8px 12px',
     borderRadius: '8px',
     border: '1px solid var(--xp-border)',
-    backgroundColor: 'var(--xp-surface)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
     fontSize: '13px',
-    outline: 'none',
     boxSizing: 'border-box' as const,
   },
   iconRow: {
@@ -106,10 +105,9 @@ const S = {
     justifyContent: 'center',
     fontSize: '18px',
     borderRadius: '8px',
-    border: selected ? '2px solid var(--xp-blue)' : '1px solid var(--xp-border)',
-    backgroundColor: selected
-      ? 'var(--xp-blue-alpha, rgba(var(--xp-blue-rgb), 0.15))'
-      : 'var(--xp-surface)',
+    border: selected ? '2px solid var(--xp-focus)' : '1px solid var(--xp-border)',
+    backgroundColor: selected ? 'var(--xp-selected)' : 'var(--xp-surface)',
+    color: 'var(--xp-text)',
     cursor: 'pointer',
     transition: 'all 120ms ease',
   }),
@@ -138,26 +136,24 @@ const S = {
     padding: '7px 10px',
     borderRadius: '8px',
     border: '1px solid var(--xp-border)',
-    backgroundColor: 'var(--xp-surface)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
     fontSize: '12px',
-    outline: 'none',
   },
   filterInput: {
     flex: 1,
     padding: '7px 10px',
     borderRadius: '8px',
     border: '1px solid var(--xp-border)',
-    backgroundColor: 'var(--xp-surface)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
     fontSize: '12px',
-    outline: 'none',
     minWidth: 0,
   },
   removeBtn: {
     background: 'none',
     border: 'none',
-    color: 'var(--xp-red, #f7768e)',
+    color: 'var(--xp-red)',
     cursor: 'pointer',
     fontSize: '16px',
     lineHeight: 1,
@@ -168,7 +164,7 @@ const S = {
   addBtn: {
     background: 'none',
     border: '1px dashed var(--xp-border)',
-    color: 'var(--xp-accent-text)',
+    color: 'var(--xp-text-secondary)',
     cursor: 'pointer',
     fontSize: '12px',
     padding: '6px 14px',
@@ -385,6 +381,7 @@ const CollectionEditorDialogInner = ({
             <label style={S.label}>{t('dialogs.collection.nameLabel')}</label>
             <input
               style={S.input}
+              className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -432,6 +429,7 @@ const CollectionEditorDialogInner = ({
             <label style={S.label}>{t('dialogs.collection.baseDirLabel')}</label>
             <input
               style={S.input}
+              className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
               type="text"
               value={basePath}
               onChange={(e) => setBasePath(e.target.value)}
@@ -452,6 +450,7 @@ const CollectionEditorDialogInner = ({
               <div style={S.filterRow} key={idx}>
                 <select
                   style={S.select}
+                  className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                   value={filter.type}
                   onChange={(e) =>
                     handleFilterTypeChange(idx, e.target.value as CollectionFilter['type'])
@@ -466,6 +465,7 @@ const CollectionEditorDialogInner = ({
                 {filter.type === 'is_directory' || filter.type === 'is_hidden' ? (
                   <select
                     style={{ ...S.filterInput, flex: 1 }}
+                    className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                     value={filter.value}
                     onChange={(e) => handleFilterValueChange(idx, e.target.value)}
                   >
@@ -476,6 +476,7 @@ const CollectionEditorDialogInner = ({
                 ) : (
                   <input
                     style={S.filterInput}
+                    className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                     type={getInputType(filter.type)}
                     value={filter.value}
                     onChange={(e) => handleFilterValueChange(idx, e.target.value)}

@@ -217,7 +217,7 @@ describe('CompressDialog', () => {
 
       await waitFor(() => {
         const zipButton = screen.getByText('Zip').closest('button');
-        expect(zipButton).toHaveClass('border-xp-blue');
+        expect(zipButton).toHaveClass('border-xp-focus');
       });
     });
 
@@ -231,7 +231,7 @@ describe('CompressDialog', () => {
       fireEvent.click(screen.getByText('TarGz'));
 
       const tarGzButton = screen.getByText('TarGz').closest('button');
-      expect(tarGzButton).toHaveClass('border-xp-blue');
+      expect(tarGzButton).toHaveClass('border-xp-focus');
     });
   });
 

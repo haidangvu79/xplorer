@@ -108,11 +108,10 @@ const destinationInputStyle: React.CSSProperties = {
   flex: 1,
   padding: '6px 10px',
   fontSize: 12,
-  background: 'var(--xp-bg)',
+  background: 'var(--xp-field)',
   border: '1px solid var(--xp-border)',
   borderRadius: 6,
   color: 'var(--xp-text)',
-  outline: 'none',
 };
 
 const browseButtonStyle: React.CSSProperties = {
@@ -152,14 +151,14 @@ const primaryButtonStyle: React.CSSProperties = {
   ...actionButtonBase,
   background: 'var(--xp-fill)',
   color: '#fff',
-  border: '1px solid var(--xp-blue)',
+  border: '1px solid var(--xp-fill)',
 };
 
 const dangerButtonStyle: React.CSSProperties = {
   ...actionButtonBase,
-  background: 'rgba(239, 68, 68, 0.15)',
-  color: 'var(--xp-red, #ef4444)',
-  border: '1px solid rgba(239, 68, 68, 0.3)',
+  background: 'color-mix(in srgb, var(--xp-red) 15%, transparent)',
+  color: 'var(--xp-red)',
+  border: '1px solid color-mix(in srgb, var(--xp-red) 35%, transparent)',
 };
 
 const defaultButtonStyle: React.CSSProperties = {
@@ -216,7 +215,7 @@ const FolderIcon = () => {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={{ flexShrink: 0, color: 'var(--xp-yellow, #eab308)' }}
+      style={{ flexShrink: 0, color: 'var(--xp-icon, var(--xp-text-secondary))' }}
     >
       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
     </svg>
@@ -454,12 +453,13 @@ const CrossTabOperationsDialog = ({
           <div style={destinationRowStyle}>
             <input
               style={destinationInputStyle}
+              className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
               placeholder={t('dialogs.crossTab.destinationPlaceholder')}
               disabled={isProcessing}
               onFocus={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-blue)';
+                (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-focus)';
               }}
               onBlur={(e) => {
                 (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-border)';
@@ -569,12 +569,14 @@ const CrossTabOperationsDialog = ({
             disabled={isProcessing}
             onMouseEnter={(e) => {
               if (!isProcessing) {
-                (e.currentTarget as HTMLElement).style.background = 'rgba(239, 68, 68, 0.25)';
+                (e.currentTarget as HTMLElement).style.background =
+                  'color-mix(in srgb, var(--xp-red) 25%, transparent)';
               }
             }}
             onMouseLeave={(e) => {
               if (!isProcessing) {
-                (e.currentTarget as HTMLElement).style.background = 'rgba(239, 68, 68, 0.15)';
+                (e.currentTarget as HTMLElement).style.background =
+                  'color-mix(in srgb, var(--xp-red) 15%, transparent)';
               }
             }}
           >

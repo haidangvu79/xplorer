@@ -94,10 +94,10 @@ describe('JsonPreview', () => {
 
       await waitFor(() => {
         const formattedButton = screen.getByText('Formatted');
-        expect(formattedButton).toHaveClass('bg-xp-blue', 'text-white');
+        expect(formattedButton).toHaveClass('bg-xp-fill', 'text-white');
 
         const rawButton = screen.getByText('Raw');
-        expect(rawButton).not.toHaveClass('bg-xp-blue', 'text-white');
+        expect(rawButton).not.toHaveClass('bg-xp-fill', 'text-white');
       });
     });
 
@@ -110,10 +110,10 @@ describe('JsonPreview', () => {
         const rawButton = screen.getByText('Raw');
         fireEvent.click(rawButton);
 
-        expect(rawButton).toHaveClass('bg-xp-blue', 'text-white');
+        expect(rawButton).toHaveClass('bg-xp-fill', 'text-white');
 
         const formattedButton = screen.getByText('Formatted');
-        expect(formattedButton).not.toHaveClass('bg-xp-blue', 'text-white');
+        expect(formattedButton).not.toHaveClass('bg-xp-fill', 'text-white');
       });
     });
 
@@ -149,7 +149,7 @@ describe('JsonPreview', () => {
         );
 
         numberElements.forEach((element) => {
-          expect(element).toHaveClass('text-xp-blue');
+          expect(element).toHaveClass('text-xp-orange');
         });
       });
     });
@@ -165,7 +165,7 @@ describe('JsonPreview', () => {
         );
 
         booleanElements.forEach((element) => {
-          expect(element).toHaveClass('text-xp-purple');
+          expect(element).toHaveStyle({ color: 'var(--xp-code-keyword)' });
         });
       });
     });
@@ -188,7 +188,7 @@ describe('JsonPreview', () => {
 
       await waitFor(() => {
         const keyElement = screen.getByText('"keyName"');
-        expect(keyElement).toHaveClass('text-xp-cyan');
+        expect(keyElement).toHaveStyle({ color: 'var(--xp-code-function)' });
       });
     });
 
@@ -284,7 +284,7 @@ describe('JsonPreview', () => {
       await waitFor(() => {
         const rawButton = screen.getByText('Raw');
         fireEvent.click(rawButton);
-        expect(rawButton).toHaveClass('bg-xp-blue');
+        expect(rawButton).toHaveClass('bg-xp-fill');
       });
 
       // Update with new content
@@ -295,7 +295,7 @@ describe('JsonPreview', () => {
       await waitFor(() => {
         // Should still be in raw view
         const rawButton = screen.getByText('Raw');
-        expect(rawButton).toHaveClass('bg-xp-blue');
+        expect(rawButton).toHaveClass('bg-xp-fill');
       });
     });
   });

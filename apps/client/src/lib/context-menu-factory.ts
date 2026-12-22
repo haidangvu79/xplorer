@@ -378,6 +378,7 @@ export class ContextMenuFactory {
         : i18n.t('contextMenu.delete'),
       icon: mi(Trash2),
       shortcut: 'Delete',
+      danger: true,
       action: () => {
         const filesToDelete = isMultiSelect ? selectedFilesList.map(entryFromPath) : [file];
         this.actions.delete(filesToDelete);
@@ -454,6 +455,7 @@ export class ContextMenuFactory {
         ? i18n.t('contextMenu.secureDeleteItems', { count: selectedFiles.size })
         : i18n.t('contextMenu.secureDelete'),
       icon: mi(ShieldAlert),
+      danger: true,
       action: () => {
         const filesToSecureDelete = isMultiSelect ? selectedFilesList.map(entryFromPath) : [file];
         this.actions.secureDelete(filesToSecureDelete);
@@ -824,8 +826,8 @@ export class ContextMenuFactory {
             backgroundColor: c.hex,
             border:
               currentFolderColor?.colorId === c.id
-                ? '2px solid #fff'
-                : '1px solid rgba(255,255,255,0.2)',
+                ? '2px solid var(--xp-text)'
+                : '1px solid var(--xp-border)',
             flexShrink: 0,
           },
         }),
@@ -845,7 +847,7 @@ export class ContextMenuFactory {
               width: 12,
               height: 12,
               borderRadius: '50%',
-              border: '1.5px solid rgba(255,255,255,0.4)',
+              border: '1.5px solid var(--xp-text-muted)',
               position: 'relative',
             },
           }),

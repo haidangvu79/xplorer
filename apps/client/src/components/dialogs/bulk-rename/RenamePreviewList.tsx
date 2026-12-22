@@ -169,8 +169,8 @@ const RenamePreviewList = ({
             marginTop: 8,
             padding: '8px 12px',
             borderRadius: 6,
-            backgroundColor: 'rgba(245, 158, 11, 0.1)',
-            border: '1px solid rgba(245, 158, 11, 0.3)',
+            backgroundColor: 'color-mix(in srgb, var(--xp-orange) 12%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--xp-orange) 35%, transparent)',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -197,7 +197,7 @@ const RenamePreviewList = ({
                 style={{
                   fontSize: 11,
                   color: 'var(--xp-red)',
-                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                  backgroundColor: 'color-mix(in srgb, var(--xp-red) 12%, transparent)',
                   padding: '4px 10px',
                   borderRadius: 4,
                 }}
@@ -227,9 +227,9 @@ const PreviewRow = ({ item, index, totalCount, isConflict, isResult }: PreviewRo
 
   const rowBg =
     isResult && item.success === false
-      ? 'rgba(239, 68, 68, 0.08)'
+      ? 'color-mix(in srgb, var(--xp-red) 12%, transparent)'
       : isConflict
-        ? 'rgba(245, 158, 11, 0.06)'
+        ? 'color-mix(in srgb, var(--xp-orange) 12%, transparent)'
         : 'transparent';
 
   let statusCell: React.ReactNode;
@@ -287,9 +287,11 @@ const PreviewRow = ({ item, index, totalCount, isConflict, isResult }: PreviewRo
       }}
       onMouseLeave={(e) => {
         if (isResult && item.success === false) {
-          (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(239, 68, 68, 0.08)';
+          (e.currentTarget as HTMLElement).style.backgroundColor =
+            'color-mix(in srgb, var(--xp-red) 12%, transparent)';
         } else if (isConflict) {
-          (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(245, 158, 11, 0.06)';
+          (e.currentTarget as HTMLElement).style.backgroundColor =
+            'color-mix(in srgb, var(--xp-orange) 12%, transparent)';
         } else {
           (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
         }

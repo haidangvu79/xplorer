@@ -61,10 +61,10 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
   return (
     <div className="flex h-full flex-col">
       {(loading || !pdfLib) && (
-        <div className="bg-xp-surface border-xp-border flex flex-1 items-center justify-center rounded border">
-          <div className="text-xp-text-muted text-center">
+        <div className="flex flex-1 items-center justify-center rounded border border-xp-border bg-xp-surface">
+          <div className="text-center text-xp-text-muted">
             <div className="animate-pulse">
-              <div className="bg-xp-bg mx-auto mb-2 h-20 w-16 rounded" />
+              <div className="mx-auto mb-2 h-20 w-16 rounded bg-xp-bg" />
               <p className="text-xs">Loading PDF...</p>
             </div>
           </div>
@@ -72,8 +72,8 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
       )}
 
       {error ? (
-        <div className="bg-xp-surface border-xp-border flex flex-1 items-center justify-center rounded border">
-          <div className="text-xp-text-muted text-center">
+        <div className="flex flex-1 items-center justify-center rounded border border-xp-border bg-xp-surface">
+          <div className="text-center text-xp-text-muted">
             <svg className="mx-auto mb-2 h-12 w-12" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
@@ -89,7 +89,7 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
 
       {!error && pdfLib && Document && Page && (
         <div className="flex flex-1 flex-col">
-          <div className="bg-xp-surface border-xp-border flex flex-1 items-center justify-center overflow-hidden rounded border">
+          <div className="flex flex-1 items-center justify-center overflow-hidden rounded border border-xp-border bg-xp-surface">
             <Document
               file={pdfSrc}
               onLoadSuccess={onDocumentLoadSuccess}
@@ -107,11 +107,11 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
           </div>
 
           {numPages > 0 && (
-            <div className="bg-xp-bg border-xp-border mt-2 flex items-center justify-between rounded border px-2 py-1 text-xs">
+            <div className="mt-2 flex items-center justify-between rounded border border-xp-border bg-xp-bg px-2 py-1 text-xs">
               <button
                 onClick={goToPrevPage}
                 disabled={pageNumber <= 1}
-                className="bg-xp-surface border-xp-border hover:bg-xp-surface-light rounded border px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded border border-xp-border bg-xp-surface px-2 py-1 text-xp-text hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -123,7 +123,7 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
               <button
                 onClick={goToNextPage}
                 disabled={pageNumber >= numPages}
-                className="bg-xp-surface border-xp-border hover:bg-xp-surface-light rounded border px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded border border-xp-border bg-xp-surface px-2 py-1 text-xp-text hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>

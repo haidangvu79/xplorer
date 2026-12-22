@@ -29,10 +29,6 @@ vi.mock('react-syntax-highlighter/dist/esm/prism-light', () => {
   return { default: Highlighter };
 });
 
-vi.mock('react-syntax-highlighter/dist/esm/styles/prism', () => ({
-  oneDark: {},
-}));
-
 // Extend TauriAPI mock
 vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: {
