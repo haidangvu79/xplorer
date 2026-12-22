@@ -10,6 +10,10 @@ import { migrateUiState, startTheme } from './lib/ui-state';
 migrateUiState();
 startTheme();
 
+// Once bundled, Prism starts before refractor can tell it not to highlight the
+// page by itself, and that pass overwrites code previews with "[object Object]".
+(window as unknown as Record<string, unknown>).Prism = { manual: true };
+
 // Expose React on window so extensions loaded via new Function() can access it
 (window as unknown as Record<string, unknown>).React = React;
 (window as unknown as Record<string, unknown>).ReactDOM = ReactDOM;
