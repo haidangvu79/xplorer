@@ -727,6 +727,53 @@
       "sponsorDescription": "Xplorer 是免费开源的。如果您觉得有用，请考虑赞助该项目以帮助持续开发。每一份贡献，无论大小，都意义非凡。",
       "sponsorButton": "在 GitHub 上赞助",
       "license": "基于 AGPL-3.0 许可证。用心制作。"
+    },
+    "contentIndex": {
+      "title": "搜索文档内容",
+      "subtitle": "按文件中的文字查找。文字在后台读取，仅保存在本机。不会为此下载云端文件。",
+      "state": {
+        "off": "已关闭",
+        "starting": "正在启动…",
+        "working": "正在读取文件…",
+        "idle": "已是最新",
+        "paused": "已暂停",
+        "full": "索引已达到大小上限",
+        "error": "因错误停止，稍后重试"
+      },
+      "summary": "{{total}} 个文件中 {{done}} 个可搜索 · {{size}}",
+      "pending": "{{count}} 个文件等待读取",
+      "offline": "{{count}} 个文件位于未连接的磁盘上",
+      "cloudOnly": "{{count}} 个文件仅在云端，未读取",
+      "problems": "没有可搜索文字的文件",
+      "show": "显示",
+      "hide": "隐藏",
+      "moreFiles": "……还有 {{count}} 个",
+      "problem": {
+        "no_text": "仅含图片，通常是扫描件",
+        "locked": "受密码保护",
+        "damaged": "已损坏",
+        "too_large": "超过大小限制",
+        "unsupported": "无法读取的旧格式",
+        "not_text": "名称像文本但不是文本",
+        "limit_reached": "读取时间过长",
+        "crashed": "无法读取",
+        "unreadable": "没有打开权限"
+      },
+      "pause": "暂停",
+      "resume": "继续",
+      "clear": "关闭并删除",
+      "clearTitle": "删除文档索引？",
+      "clearDesc": "将关闭文档内容搜索，并删除已读取的内容。您的文件不受影响。",
+      "actionError": "操作失败",
+      "kinds": "读取哪些文件",
+      "kind": {
+        "documents": "PDF、Word、Excel 和 PowerPoint",
+        "text": "文本文件（TXT、Markdown、CSV、日志）",
+        "code": "源代码",
+        "data": "数据文件（JSON、XML、HTML…）"
+      },
+      "maxFile": "跳过大于此大小的文档",
+      "maxIndex": "索引的最大大小"
     }
   },
   "tour": {
@@ -2208,7 +2255,7 @@
       "dateThisYear": "今年",
       "noMatchingFiles": "没有符合当前筛选条件的文件",
       "unavailableTitle": "使用筛选需要先为此文件夹建立索引",
-      "unavailableHint": "请在「设置 > 索引」中添加此文件夹，以按扩展名、大小或日期筛选。"
+      "unavailableHint": "请在「设置 > 搜索」中添加此文件夹，以按扩展名、大小或日期筛选。"
     },
     "results": {
       "offline": "离线",
@@ -2218,7 +2265,13 @@
       "revealFailedDescription": "在文件管理器中显示失败：{{error}}",
       "revealFailedFallback": "无法在文件管理器中显示此项目。"
     },
-    "options": "搜索选项"
+    "options": "搜索选项",
+    "content": {
+      "title": "文档内容",
+      "searching": "正在搜索文档内容…",
+      "found": "文档内容 {{count}} 项",
+      "offHint": "若要同时搜索文档内容，请在「设置 > 搜索」中开启。"
+    }
   },
   "agentManager": {
     "sections": {

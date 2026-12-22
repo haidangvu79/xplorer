@@ -218,7 +218,7 @@ fn filters_and_limit() {
     );
     let (some, more) = go(|q, _| q.limit = Some(2));
     assert_eq!((some.len(), more), (2, true));
-    assert_eq!(go(|q, _| q.limit = Some(3)).1, false);
+    assert!(!go(|q, _| q.limit = Some(3)).1);
 }
 
 #[test]

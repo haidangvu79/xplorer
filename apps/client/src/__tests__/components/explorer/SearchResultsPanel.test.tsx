@@ -270,7 +270,7 @@ describe('SearchResultsPanel', () => {
       expect(mockTriggerContentSearch).not.toHaveBeenCalled();
     });
 
-    it('triggers AutoContentSearch only with text, no metadata filters, absolute path, and folder scope', () => {
+    it('triggers AutoContentSearch only with text, no metadata filters, absolute path, and folder scope', async () => {
       // Allowed case
       vi.mocked(useLiveSearch).mockReturnValue(
         makeLiveSearchState({
@@ -285,7 +285,8 @@ describe('SearchResultsPanel', () => {
       );
 
       const { unmount } = render(<SearchResultsPanel {...defaultProps} basePath="/Users/u/Docs" />);
-      expect(mockTriggerContentSearch).toHaveBeenCalledTimes(1);
+      expect(mockTriggerContentSearch).not.toHaveBeenCalled(); // not at once
+      await waitFor(() => expect(mockTriggerContentSearch).toHaveBeenCalledTimes(1));
       unmount();
       mockTriggerContentSearch.mockClear();
 

@@ -727,6 +727,53 @@
       "sponsorDescription": "Xplorer は無料のオープンソースです。便利だと感じたら、開発を継続するためにプロジェクトのスポンサーになることをご検討ください。",
       "sponsorButton": "GitHub でスポンサーになる",
       "license": "AGPL-3.0 ライセンス。愛を込めて制作。"
+    },
+    "contentIndex": {
+      "title": "文書の内容を検索",
+      "subtitle": "ファイル内の文字で検索します。文字はバックグラウンドで読み取られ、このコンピュータにのみ保存されます。クラウドのファイルをダウンロードすることはありません。",
+      "state": {
+        "off": "オフ",
+        "starting": "開始中…",
+        "working": "ファイルを読み取り中…",
+        "idle": "最新の状態",
+        "paused": "一時停止中",
+        "full": "索引がサイズの上限に達しました",
+        "error": "エラーで停止しました。まもなく再試行します"
+      },
+      "summary": "{{total}} 件中 {{done}} 件が検索可能 · {{size}}",
+      "pending": "{{count}} 件が待機中",
+      "offline": "{{count}} 件は接続されていないディスクにあります",
+      "cloudOnly": "{{count}} 件はクラウドにのみあるため読み取っていません",
+      "problems": "検索できる文字がないファイル",
+      "show": "表示",
+      "hide": "隠す",
+      "moreFiles": "…ほか {{count}} 件",
+      "problem": {
+        "no_text": "画像のみ(多くはスキャン)",
+        "locked": "パスワードで保護",
+        "damaged": "破損",
+        "too_large": "サイズの上限を超過",
+        "unsupported": "読み取れない古い形式",
+        "not_text": "名前はテキストだが内容は異なる",
+        "limit_reached": "読み取りに時間がかかりすぎた",
+        "crashed": "読み取れませんでした",
+        "unreadable": "開く権限がない"
+      },
+      "pause": "一時停止",
+      "resume": "再開",
+      "clear": "オフにして削除",
+      "clearTitle": "文書の索引を削除しますか?",
+      "clearDesc": "文書内容の検索をオフにし、読み取った内容を削除します。ファイルには影響しません。",
+      "actionError": "操作に失敗しました",
+      "kinds": "読み取るファイル",
+      "kind": {
+        "documents": "PDF、Word、Excel、PowerPoint",
+        "text": "テキストファイル(TXT、Markdown、CSV、ログ)",
+        "code": "ソースコード",
+        "data": "データファイル(JSON、XML、HTML…)"
+      },
+      "maxFile": "これより大きい文書は読み取らない",
+      "maxIndex": "索引の最大サイズ"
     }
   },
   "tour": {
@@ -2208,7 +2255,7 @@
       "dateThisYear": "今年",
       "noMatchingFiles": "フィルター条件に一致するファイルはありません",
       "unavailableTitle": "フィルターを使用するにはこのフォルダのインデックスが必要です",
-      "unavailableHint": "拡張子・サイズ・日付で絞り込むには、「設定 > インデックス」でこのフォルダを追加してください。"
+      "unavailableHint": "拡張子・サイズ・日付で絞り込むには、「設定 > 検索」でこのフォルダを追加してください。"
     },
     "results": {
       "offline": "オフライン",
@@ -2218,7 +2265,13 @@
       "revealFailedDescription": "ファイルマネージャーで表示できませんでした: {{error}}",
       "revealFailedFallback": "この項目をファイルマネージャーで表示できませんでした。"
     },
-    "options": "検索オプション"
+    "options": "検索オプション",
+    "content": {
+      "title": "文書の内容",
+      "searching": "文書の内容を検索中…",
+      "found": "文書の内容 {{count}} 件",
+      "offHint": "文書の内容も検索するには、「設定 > 検索」で有効にしてください。"
+    }
   },
   "agentManager": {
     "sections": {

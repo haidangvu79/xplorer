@@ -53,6 +53,7 @@ vi.mock('@/lib/extension-host', () => ({
 // Extend TauriAPI mock for LeftSidebar-specific methods
 vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: {
+    getContentIndexSettings: vi.fn(() => Promise.resolve({ enabled: false })),
     readDirectory: vi.fn(() => Promise.resolve([])),
     getUserDirectories: vi.fn(() =>
       Promise.resolve({

@@ -1,12 +1,16 @@
 import { useState, useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { isMac } from '@/lib/constants';
 import type { GroupedResults, LiveSearchResult } from '@/hooks/use-live-search';
+import type { ContentResult } from '@/lib/tauri-api';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export type SearchFlatItem =
   | { type: 'group-header'; parentDir: string }
-  | { type: 'result'; item: LiveSearchResult };
+  | { type: 'show-more' }
+  | { type: 'content-header' }
+  /** `content`: found by its text, not by its name */
+  | { type: 'result'; item: LiveSearchResult; content?: ContentResult };
 
 export interface VirtualRange {
   startIndex: number;
@@ -16,11 +20,11 @@ export interface VirtualRange {
 }
 
 export interface UseSearchKeyboardOptions {
-  /** Flat list of rendered items (group headers and results; excludes the "show more" row). */
+  /** Flat list of rendered items; only results can be marked. */
   flatItems: readonly SearchFlatItem[];
   /**
-   * Captures text, filters, scope, mode, and basePath. Whenever `flatItems` or
-   * `resetKey` changes, the active mark is cleared immediately.
+   * Captures text, filters, scope, mode, and basePath. The active mark is
+   * cleared immediately when this changes or the marked row does.
    */
   resetKey: string;
   /** Keep the marked virtualized row visible. */
@@ -132,8 +136,10 @@ const resolveValidIndex = (
   resetKey: string,
 ): number | null => {
   if (selection === null) return null;
-  if (selection.items !== flatItems || selection.resetKey !== resetKey) return null;
+  if (selection.resetKey !== resetKey) return null;
   const entry = flatItems[selection.index];
+  // The same entry: rows added below it do not matter
+  if (entry !== selection.items[selection.index]) return null;
   if (!entry || entry.type !== 'result') return null;
   return selection.index;
 };
@@ -163,13 +169,12 @@ export const useSearchKeyboard = ({
   // Clean up any stale selection so reverting resetKey later cannot revive it.
   useEffect(() => {
     const current = selectionRef.current;
-    if (current !== null && (current.items !== flatItems || current.resetKey !== resetKey)) {
+    if (current !== null && resolveValidIndex(current, flatItems, resetKey) === null) {
       selectionRef.current = null;
     }
     setSelection((prev) => {
       if (prev === null) return null;
-      if (prev.items === flatItems && prev.resetKey === resetKey) return prev;
-      return null;
+      return resolveValidIndex(prev, flatItems, resetKey) === null ? null : prev;
     });
   }, [flatItems, resetKey]);
 

@@ -32,6 +32,7 @@ import {
 } from '@/lib/agent-service';
 import TokenizerSettings from '@/components/TokenizerSettings';
 import GlobalIndexSettings from '@/components/GlobalIndexSettings';
+import ContentIndexSettings from '@/components/settings/ContentIndexSettings';
 import AuditLogSettings from '@/components/settings/AuditLogSettings';
 import VersioningSettings from '@/components/settings/VersioningSettings';
 import ContextMenuRulesCard from '@/components/settings/ContextMenuRulesCard';
@@ -378,7 +379,9 @@ const Settings = () => {
         return (
           <div className="px-4 py-2">
             <GlobalIndexSettings />
-            <TokenizerSettings />
+            <ContentIndexSettings />
+            {/* The older engine, used by the AI search */}
+            {advanced && <TokenizerSettings />}
           </div>
         );
       case 'shortcuts':

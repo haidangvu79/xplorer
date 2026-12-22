@@ -727,6 +727,53 @@
       "sponsorDescription": "Xplorer is free and open source. If you find it useful, please consider sponsoring the project to help keep development going. Every contribution, no matter how small, makes a difference.",
       "sponsorButton": "Sponsor on GitHub",
       "license": "Licensed under AGPL-3.0. Made with love."
+    },
+    "contentIndex": {
+      "title": "Search inside documents",
+      "subtitle": "Finds files by the text in them. The text is read in the background and stays on this computer. Cloud files are never downloaded for this.",
+      "state": {
+        "off": "Off",
+        "starting": "Starting…",
+        "working": "Reading files…",
+        "idle": "Up to date",
+        "paused": "Paused",
+        "full": "The size limit of the index is reached",
+        "error": "Stopped by an error; trying again soon"
+      },
+      "summary": "{{done}} of {{total}} files searchable · {{size}}",
+      "pending": "{{count}} files waiting",
+      "offline": "{{count}} files on disks that are not connected",
+      "cloudOnly": "{{count}} files are only in the cloud and were not read",
+      "problems": "Files without searchable text",
+      "show": "show",
+      "hide": "hide",
+      "moreFiles": "…and {{count}} more",
+      "problem": {
+        "no_text": "only pictures, usually scans",
+        "locked": "protected by a password",
+        "damaged": "damaged",
+        "too_large": "larger than the limit",
+        "unsupported": "old format that cannot be read",
+        "not_text": "not text, despite the name",
+        "limit_reached": "took too long to read",
+        "crashed": "could not be read",
+        "unreadable": "no permission to open"
+      },
+      "pause": "Pause",
+      "resume": "Resume",
+      "clear": "Turn off and delete",
+      "clearTitle": "Delete the document index?",
+      "clearDesc": "Search inside documents is turned off and what it has read is deleted. Your files are not touched.",
+      "actionError": "That did not work",
+      "kinds": "What to read",
+      "kind": {
+        "documents": "PDF, Word, Excel and PowerPoint",
+        "text": "Text files (TXT, Markdown, CSV, logs)",
+        "code": "Source code",
+        "data": "Data files (JSON, XML, HTML…)"
+      },
+      "maxFile": "Skip documents larger than",
+      "maxIndex": "Largest size of the index"
     }
   },
   "tour": {
@@ -2208,7 +2255,7 @@
       "dateThisYear": "This year",
       "noMatchingFiles": "No files match the active filters",
       "unavailableTitle": "Filters require this folder to be indexed",
-      "unavailableHint": "Add this folder in Settings > Indexing to filter by extension, size, or date."
+      "unavailableHint": "Add this folder in Settings > Search to filter by extension, size, or date."
     },
     "results": {
       "offline": "Offline",
@@ -2218,7 +2265,13 @@
       "revealFailedDescription": "Failed to reveal in file manager: {{error}}",
       "revealFailedFallback": "Failed to reveal this item in the file manager."
     },
-    "options": "Search options"
+    "options": "Search options",
+    "content": {
+      "title": "In documents",
+      "searching": "Searching inside documents…",
+      "found": "{{count}} in documents",
+      "offHint": "To search inside documents too, switch that on in Settings > Search."
+    }
   },
   "agentManager": {
     "sections": {

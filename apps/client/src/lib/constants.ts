@@ -29,6 +29,9 @@ export const PATH_INPUT_DEBOUNCE_MS = 300;
 export const SEARCH_DEBOUNCE_MS = 300;
 /** Debounce for the SmartFile global metadata index (in-memory, local). */
 export const GLOBAL_SEARCH_DEBOUNCE_MS = 50;
+
+/** Debounce delay for searching inside documents, which is more work than names (ms) */
+export const CONTENT_SEARCH_DEBOUNCE_MS = 150;
 /** How often the search box re-checks whether the global index is ready. */
 export const GLOBAL_INDEX_STATUS_REFRESH_MS = 5_000;
 

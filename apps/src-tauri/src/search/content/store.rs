@@ -208,9 +208,13 @@ impl Store {
         )
     }
 
-    /// Bytes on disk.
+    /// Bytes on disk, with what is not yet merged into the main file.
     pub fn size(&self) -> u64 {
-        std::fs::metadata(&self.path).map_or(0, |m| m.len())
+        ["", "-wal"]
+            .iter()
+            .filter_map(|suffix| std::fs::metadata(beside(&self.path, suffix)).ok())
+            .map(|m| m.len())
+            .sum()
     }
 
     /// Give back space and speed after many changes. Quick when there is
@@ -269,12 +273,17 @@ pub fn open_reader(path: &Path) -> Result<Option<Connection>> {
     Ok(Some(db))
 }
 
+/// SQLite adds these endings to the full name of the database.
+fn beside(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    name.into()
+}
+
 /// Delete the database and what SQLite keeps next to it.
 pub fn remove_files(path: &Path) -> std::result::Result<(), String> {
     for suffix in ["", "-wal", "-shm"] {
-        let mut name = path.as_os_str().to_owned();
-        name.push(suffix);
-        match std::fs::remove_file(&name) {
+        match std::fs::remove_file(beside(path, suffix)) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
                 return Err(format!("cannot delete the content index: {e}"));
             }
@@ -397,6 +406,7 @@ mod tests {
         s.apply(&[Change::Remove { id: a.id }], 103).unwrap();
         assert!(s.rows().unwrap().is_empty());
         assert_eq!(matches(&s, "bien"), [""; 0]);
+        assert!(s.size() > 100, "counts what is not merged yet");
         s.tidy().unwrap();
 
         // Kept after closing
