@@ -8,6 +8,7 @@ export interface ContextMenuItem {
   icon?: React.ReactNode;
   shortcut?: string;
   disabled?: boolean;
+  danger?: boolean;
   separator?: boolean;
   submenu?: ContextMenuItem[];
   action?: () => void;
@@ -156,16 +157,27 @@ const ContextMenu = ({ isOpen, x, y, onClose, items }: ContextMenuProps) => {
     menuItems.map((item) => {
       if (item.visible === false) return null;
       if (item.separator) {
-        return <div key={item.id} className="border-xp-border my-1 border-t" />;
+        return <div key={item.id} role="separator" className="my-1 border-t border-xp-border" />;
       }
 
-      const hasSubmenu = item.submenu && item.submenu.length > 0;
+      const hasSubmenu = Boolean(item.submenu && item.submenu.length > 0);
       const submenuLevel = isMainMenu ? 0 : level + 1;
+      const isActiveSubmenuParent = hasSubmenu && submenuStack[submenuLevel]?.id === item.id;
+
+      let itemColorClasses: string;
+      if (item.disabled) {
+        itemColorClasses = 'text-xp-text-muted cursor-not-allowed';
+      } else {
+        const textClass = item.danger ? 'text-xp-red' : 'text-xp-text';
+        const activeClass = isActiveSubmenuParent ? ' bg-xp-selected' : '';
+        itemColorClasses = `${textClass} hover:bg-xp-selected focus-visible:bg-xp-selected focus-visible:ring-xp-focus cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset${activeClass}`;
+      }
 
       return (
         <div
           key={item.id}
           onMouseEnter={(e) => {
+            if (item.disabled) return;
             if (hasSubmenu) {
               openSubmenuAt(submenuLevel, item.id, e.currentTarget, item.submenu!);
             } else {
@@ -176,17 +188,18 @@ const ContextMenu = ({ isOpen, x, y, onClose, items }: ContextMenuProps) => {
             if (hasSubmenu) scheduleClose(submenuLevel);
           }}
         >
-          <div
-            className={`flex cursor-pointer items-center justify-between px-3 py-1.5 text-sm ${
-              item.disabled
-                ? 'text-xp-text-muted cursor-not-allowed'
-                : 'text-xp-text hover:bg-xp-surface-light'
-            } `}
+          <button
+            type="button"
+            role="menuitem"
+            disabled={item.disabled}
+            aria-haspopup={hasSubmenu ? 'menu' : undefined}
+            aria-expanded={hasSubmenu ? isActiveSubmenuParent : undefined}
+            className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-sm ${itemColorClasses}`}
             onClick={(e) => {
               e.stopPropagation();
               if (item.disabled) return;
               if (hasSubmenu) {
-                openSubmenuAt(submenuLevel, item.id, e.currentTarget.parentElement!, item.submenu!);
+                openSubmenuAt(submenuLevel, item.id, e.currentTarget, item.submenu!);
               } else {
                 try {
                   item.action?.();
@@ -197,18 +210,30 @@ const ContextMenu = ({ isOpen, x, y, onClose, items }: ContextMenuProps) => {
               }
             }}
           >
-            <div className="flex items-center space-x-2">
+            <span className="flex items-center space-x-2">
               {item.icon && (
-                <span className="flex w-4 items-center justify-center text-center">
+                <span
+                  className="flex w-4 items-center justify-center text-center"
+                  style={
+                    item.danger || item.disabled
+                      ? undefined
+                      : { color: 'var(--xp-icon, var(--xp-text-secondary))' }
+                  }
+                >
                   {item.icon}
                 </span>
               )}
               <span>{item.label}</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              {item.shortcut && <span className="text-xp-text-muted text-xs">{item.shortcut}</span>}
+            </span>
+            <span className="flex items-center space-x-2">
+              {item.shortcut && <span className="text-xs text-xp-text-muted">{item.shortcut}</span>}
               {hasSubmenu && (
-                <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
+                <svg
+                  className="h-3 w-3 text-xp-text-muted"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                  aria-hidden="true"
+                >
                   <path
                     fillRule="evenodd"
                     d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
@@ -216,8 +241,8 @@ const ContextMenu = ({ isOpen, x, y, onClose, items }: ContextMenuProps) => {
                   />
                 </svg>
               )}
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
       );
     });
@@ -232,7 +257,8 @@ const ContextMenu = ({ isOpen, x, y, onClose, items }: ContextMenuProps) => {
         {/* Main menu */}
         <div
           ref={menuRef}
-          className="bg-xp-popover border-xp-border/60 context-menu-scroll fixed z-50 min-w-48 rounded-lg border py-1 shadow-xl shadow-black/20 backdrop-blur-xl"
+          role="menu"
+          className="context-menu-scroll fixed z-50 min-w-48 rounded-lg border border-xp-border bg-xp-popover py-1 shadow-xl shadow-black/20 backdrop-blur-xl"
           style={{ left: x, top: y, maxHeight: '70vh', overflowY: 'auto', pointerEvents: 'auto' }}
         >
           {renderMenuItems(items, 0, true)}
@@ -242,7 +268,8 @@ const ContextMenu = ({ isOpen, x, y, onClose, items }: ContextMenuProps) => {
         {submenuStack.map((sub, idx) => (
           <div
             key={sub.id}
-            className="bg-xp-popover border-xp-border/60 context-menu-scroll fixed min-w-48 rounded-lg border py-1 shadow-xl shadow-black/20 backdrop-blur-xl"
+            role="menu"
+            className="context-menu-scroll fixed min-w-48 rounded-lg border border-xp-border bg-xp-popover py-1 shadow-xl shadow-black/20 backdrop-blur-xl"
             style={{
               left: sub.left,
               top: sub.top,

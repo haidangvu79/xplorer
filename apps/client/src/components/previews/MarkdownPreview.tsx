@@ -77,7 +77,7 @@ const MarkdownPreview = ({ file, onError, onLoad }: PreviewProps) => {
     // Links
     html = html.replace(
       /\[([^\]]*)\]\(([^)]*)\)/g,
-      '<a href="$2" class="text-xp-blue hover:underline" target="_blank">$1</a>',
+      '<a href="$2" class="text-xp-text underline hover:text-xp-text-secondary" target="_blank">$1</a>',
     );
 
     // Lists
@@ -98,24 +98,24 @@ const MarkdownPreview = ({ file, onError, onLoad }: PreviewProps) => {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex flex-shrink-0 items-center justify-between px-3 py-2">
-        <h4 className="text-xp-text-muted text-xs font-medium">Markdown Preview</h4>
+        <h4 className="text-xs font-medium text-xp-text-muted">Markdown Preview</h4>
         <div className="flex space-x-1">
           <button
             onClick={() => setViewMode('rendered')}
-            className={`rounded px-2 py-1 text-xs ${
+            className={`rounded px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
               viewMode === 'rendered'
-                ? 'bg-xp-blue text-white'
-                : 'bg-xp-bg border-xp-border hover:bg-xp-surface-light border'
+                ? 'bg-xp-fill text-white'
+                : 'border border-xp-border bg-xp-bg text-xp-text hover:bg-xp-surface-light'
             }`}
           >
             Rendered
           </button>
           <button
             onClick={() => setViewMode('raw')}
-            className={`rounded px-2 py-1 text-xs ${
+            className={`rounded px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
               viewMode === 'raw'
-                ? 'bg-xp-blue text-white'
-                : 'bg-xp-bg border-xp-border hover:bg-xp-surface-light border'
+                ? 'bg-xp-fill text-white'
+                : 'border border-xp-border bg-xp-bg text-xp-text hover:bg-xp-surface-light'
             }`}
           >
             Raw
@@ -125,16 +125,16 @@ const MarkdownPreview = ({ file, onError, onLoad }: PreviewProps) => {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {loading && (
-          <div className="bg-xp-surface border-xp-border text-xp-text-muted rounded border p-4 text-center">
+          <div className="rounded border border-xp-border bg-xp-surface p-4 text-center text-xp-text-muted">
             <div className="animate-pulse">
-              <div className="bg-xp-bg mb-2 h-48 w-full rounded" />
+              <div className="mb-2 h-48 w-full rounded bg-xp-bg" />
               <p className="text-xs">Loading markdown...</p>
             </div>
           </div>
         )}
 
         {error ? (
-          <div className="bg-xp-surface border-xp-border text-xp-text-muted rounded border p-4 text-center">
+          <div className="rounded border border-xp-border bg-xp-surface p-4 text-center text-xp-text-muted">
             <svg className="mx-auto mb-2 h-8 w-8" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
@@ -147,14 +147,14 @@ const MarkdownPreview = ({ file, onError, onLoad }: PreviewProps) => {
           </div>
         ) : null}
         {!error && content && (
-          <div className="bg-xp-surface border-xp-border rounded border p-3">
+          <div className="rounded border border-xp-border bg-xp-surface p-3">
             {viewMode === 'rendered' ? (
               <div
-                className="text-xp-text prose-sm text-xs"
+                className="prose-sm text-xs text-xp-text"
                 dangerouslySetInnerHTML={{ __html: htmlContent }}
               />
             ) : (
-              <pre className="text-xp-text whitespace-pre-wrap break-words font-mono text-xs">
+              <pre className="whitespace-pre-wrap break-words font-mono text-xs text-xp-text">
                 {content}
               </pre>
             )}

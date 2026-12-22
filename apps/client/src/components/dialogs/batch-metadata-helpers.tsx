@@ -70,7 +70,7 @@ export const TagPill = ({
         fontWeight: 500,
         color: '#fff',
         backgroundColor: tag.color,
-        border: highlight ? '1px solid rgba(255,255,255,0.3)' : 'none',
+        border: highlight ? '1px solid var(--xp-border-light)' : 'none',
       }}
     >
       {prefix && <span style={{ opacity: 0.7 }}>{prefix}</span>}
@@ -183,7 +183,8 @@ export const TagsPanel = ({
                 width: '18px',
                 height: '18px',
                 borderRadius: '50%',
-                border: selectedColor === c.value ? '2px solid white' : '2px solid transparent',
+                border:
+                  selectedColor === c.value ? '2px solid var(--xp-text)' : '2px solid transparent',
                 backgroundColor: c.value,
                 boxShadow: selectedColor === c.value ? `0 0 0 1px ${c.value}` : 'none',
                 cursor: 'pointer',
@@ -235,15 +236,15 @@ export const TagsPanel = ({
               onKeyDown={handleTagInputKeyDown}
               placeholder={t('dialogs.batchMetadata.tagNamePlaceholder')}
               maxLength={32}
+              className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
               style={{
                 width: '100%',
-                backgroundColor: 'var(--xp-bg)',
+                backgroundColor: 'var(--xp-field)',
                 border: '1px solid var(--xp-border)',
                 borderRadius: '6px',
                 padding: '5px 10px 5px 22px',
                 fontSize: '12px',
                 color: 'var(--xp-text)',
-                outline: 'none',
               }}
             />
           </div>
@@ -319,9 +320,9 @@ export const TagsPanel = ({
                     borderRadius: '999px',
                     fontSize: '11px',
                     fontWeight: 500,
-                    color: 'var(--xp-text-muted)',
-                    backgroundColor: 'rgba(247, 118, 142, 0.15)',
-                    border: '1px solid rgba(247, 118, 142, 0.3)',
+                    color: 'var(--xp-red)',
+                    backgroundColor: 'color-mix(in srgb, var(--xp-red) 15%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--xp-red) 35%, transparent)',
                     textDecoration: 'line-through',
                   }}
                 >
@@ -388,9 +389,9 @@ export const TagsPanel = ({
         <p
           style={{
             fontSize: '11px',
-            color: '#f7768e',
-            backgroundColor: 'rgba(247, 118, 142, 0.1)',
-            border: '1px solid rgba(247, 118, 142, 0.3)',
+            color: 'var(--xp-red)',
+            backgroundColor: 'color-mix(in srgb, var(--xp-red) 12%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--xp-red) 35%, transparent)',
             borderRadius: '4px',
             padding: '4px 8px',
             margin: 0,
@@ -443,7 +444,7 @@ export const NotesPanel = ({
                 fontWeight: noteMode === mode ? 600 : 400,
                 color: noteMode === mode ? '#fff' : 'var(--xp-text-muted)',
                 backgroundColor: noteMode === mode ? 'var(--xp-fill)' : 'var(--xp-bg)',
-                border: `1px solid ${noteMode === mode ? 'var(--xp-blue)' : 'var(--xp-border)'}`,
+                border: `1px solid ${noteMode === mode ? 'var(--xp-fill)' : 'var(--xp-border)'}`,
                 borderRadius: '6px',
                 cursor: 'pointer',
               }}
@@ -469,15 +470,15 @@ export const NotesPanel = ({
           value={noteTitle}
           onChange={(e) => setNoteTitle(e.target.value)}
           placeholder={t('dialogs.batchMetadata.noteTitlePlaceholder')}
+          className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
           style={{
             width: '100%',
-            backgroundColor: 'var(--xp-bg)',
+            backgroundColor: 'var(--xp-field)',
             border: '1px solid var(--xp-border)',
             borderRadius: '6px',
             padding: '5px 10px',
             fontSize: '12px',
             color: 'var(--xp-text)',
-            outline: 'none',
           }}
         />
       </div>
@@ -490,15 +491,15 @@ export const NotesPanel = ({
           onChange={(e) => setNoteContent(e.target.value)}
           placeholder={t('dialogs.batchMetadata.noteContentPlaceholder')}
           rows={5}
+          className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
           style={{
             width: '100%',
-            backgroundColor: 'var(--xp-bg)',
+            backgroundColor: 'var(--xp-field)',
             border: '1px solid var(--xp-border)',
             borderRadius: '6px',
             padding: '8px 10px',
             fontSize: '12px',
             color: 'var(--xp-text)',
-            outline: 'none',
             resize: 'vertical',
             fontFamily: 'inherit',
             lineHeight: '1.5',

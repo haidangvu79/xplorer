@@ -116,7 +116,7 @@ describe('ContextMenu', () => {
       ];
       render(<ContextMenu {...defaultProps} items={items} />);
 
-      const disabledEl = screen.getByText('Disabled').closest('div[class*="cursor"]');
+      const disabledEl = screen.getByText('Disabled').closest('button');
       expect(disabledEl?.className).toContain('cursor-not-allowed');
     });
   });

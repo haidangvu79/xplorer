@@ -196,12 +196,11 @@ const s = {
     width: '100%',
     height: '32px',
     borderRadius: '6px',
-    border: '1px solid var(--xp-blue)',
-    backgroundColor: 'var(--xp-surface)',
+    border: '1px solid var(--xp-border)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
     fontSize: '13px',
     padding: '0 10px',
-    outline: 'none',
   },
   footer: {
     padding: '10px 20px',
@@ -539,6 +538,7 @@ const WorkspaceLayoutDialog = ({
                 value={saveInput}
                 onChange={(e) => setSaveInput(e.target.value)}
                 placeholder="Layout name..."
+                className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                 style={{ ...s.nameInput, flex: 1 }}
                 maxLength={50}
               />
@@ -633,6 +633,7 @@ const WorkspaceLayoutDialog = ({
                           onKeyDown={(e) => {
                             if (e.key === 'Escape') setRenamingId(null);
                           }}
+                          className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                           style={s.nameInput}
                           maxLength={50}
                         />
@@ -650,16 +651,20 @@ const WorkspaceLayoutDialog = ({
 
                   {/* Action buttons (visible on hover) */}
                   {!isRenaming && (
-                    <div style={{ ...s.rowActions, opacity: isHovered ? 1 : 0 }}>
+                    <div
+                      className="focus-within:opacity-100"
+                      style={{ ...s.rowActions, opacity: isHovered ? 1 : 0 }}
+                    >
                       {/* Load */}
                       <button
+                        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                         style={s.iconBtn}
                         title="Load layout"
                         aria-label={`Load ${wl.name}`}
                         onClick={() => handleLoad(wl)}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.backgroundColor = 'var(--xp-surface-light)';
-                          e.currentTarget.style.color = 'var(--xp-blue)';
+                          e.currentTarget.style.color = 'var(--xp-text)';
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.backgroundColor = 'transparent';
@@ -670,6 +675,7 @@ const WorkspaceLayoutDialog = ({
                       </button>
                       {/* Rename */}
                       <button
+                        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                         style={s.iconBtn}
                         title="Rename"
                         aria-label={`Rename ${wl.name}`}
@@ -690,13 +696,14 @@ const WorkspaceLayoutDialog = ({
                       </button>
                       {/* Delete */}
                       <button
+                        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                         style={s.iconBtn}
                         title="Delete"
                         aria-label={`Delete ${wl.name}`}
                         onClick={() => handleDelete(wl.id)}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.backgroundColor = 'var(--xp-surface-light)';
-                          e.currentTarget.style.color = '#ef4444';
+                          e.currentTarget.style.color = 'var(--xp-red)';
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.backgroundColor = 'transparent';

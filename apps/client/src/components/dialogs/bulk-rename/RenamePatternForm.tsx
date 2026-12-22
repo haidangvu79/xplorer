@@ -63,16 +63,14 @@ const RenamePatternForm = ({
             onClick={() => onApplyTemplate(tmpl)}
             disabled={renaming}
             title={tmpl.description}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             style={{
               padding: '5px 12px',
               borderRadius: 6,
-              border: `1px solid ${activeTemplateLabel === tmpl.label ? 'var(--xp-blue)' : 'var(--xp-border)'}`,
+              border: `1px solid ${activeTemplateLabel === tmpl.label ? 'var(--xp-focus)' : 'var(--xp-border)'}`,
               background:
-                activeTemplateLabel === tmpl.label
-                  ? 'rgba(var(--xp-blue-rgb, 59, 130, 246), 0.15)'
-                  : 'var(--xp-bg)',
-              color:
-                activeTemplateLabel === tmpl.label ? 'var(--xp-accent-text)' : 'var(--xp-text)',
+                activeTemplateLabel === tmpl.label ? 'var(--xp-selected)' : 'var(--xp-bg)',
+              color: 'var(--xp-text)',
               cursor: renaming ? 'not-allowed' : 'pointer',
               opacity: renaming ? 0.5 : 1,
               fontSize: 12,
@@ -85,7 +83,7 @@ const RenamePatternForm = ({
             }}
             onMouseEnter={(e) => {
               if (!renaming && activeTemplateLabel !== tmpl.label) {
-                (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-blue)';
+                (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-border-light)';
                 (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--xp-surface-light)';
               }
             }}
@@ -136,7 +134,7 @@ const RenamePatternForm = ({
             }}
             onMouseEnter={(e) => {
               if (!renaming) {
-                (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-blue)';
+                (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-border-light)';
                 (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--xp-surface-light)';
               }
             }}
@@ -177,21 +175,21 @@ const RenamePatternForm = ({
         value={pattern}
         onChange={(e) => onPatternChange(e.target.value)}
         disabled={renaming}
+        className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
         style={{
           width: '100%',
           padding: '8px 12px',
           border: `1px solid ${patternError ? 'var(--xp-red)' : 'var(--xp-border)'}`,
           borderRadius: 8,
-          backgroundColor: 'var(--xp-bg)',
+          backgroundColor: 'var(--xp-field)',
           color: 'var(--xp-text)',
           fontFamily: 'monospace',
           fontSize: 13,
-          outline: 'none',
           boxSizing: 'border-box',
           transition: 'border-color 0.15s',
         }}
         onFocus={(e) => {
-          if (!patternError) e.currentTarget.style.borderColor = 'var(--xp-blue)';
+          if (!patternError) e.currentTarget.style.borderColor = 'var(--xp-focus)';
         }}
         onBlur={(e) => {
           if (!patternError) e.currentTarget.style.borderColor = 'var(--xp-border)';
@@ -226,21 +224,21 @@ const RenamePatternForm = ({
         value={replacement}
         onChange={(e) => onReplacementChange(e.target.value)}
         disabled={renaming}
+        className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
         style={{
           width: '100%',
           padding: '8px 12px',
           border: '1px solid var(--xp-border)',
           borderRadius: 8,
-          backgroundColor: 'var(--xp-bg)',
+          backgroundColor: 'var(--xp-field)',
           color: 'var(--xp-text)',
           fontFamily: 'monospace',
           fontSize: 13,
-          outline: 'none',
           boxSizing: 'border-box',
           transition: 'border-color 0.15s',
         }}
         onFocus={(e) => {
-          e.currentTarget.style.borderColor = 'var(--xp-blue)';
+          e.currentTarget.style.borderColor = 'var(--xp-focus)';
         }}
         onBlur={(e) => {
           e.currentTarget.style.borderColor = 'var(--xp-border)';
@@ -360,14 +358,14 @@ const RenamePatternForm = ({
                   borderRadius: 4,
                   border: '1px solid var(--xp-border)',
                   backgroundColor: 'var(--xp-surface)',
-                  color: 'var(--xp-cyan)',
+                  color: 'var(--xp-text)',
                   cursor: 'pointer',
                   fontSize: 12,
                   fontFamily: 'monospace',
                   transition: 'all 0.1s',
                 }}
                 onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-cyan)';
+                  (e.currentTarget as HTMLElement).style.borderColor = 'var(--xp-border-light)';
                   (e.currentTarget as HTMLElement).style.backgroundColor =
                     'var(--xp-surface-light)';
                 }}
@@ -393,7 +391,7 @@ const RenamePatternForm = ({
                 key={`${snippet.label}-desc`}
                 style={{ fontSize: 10, color: 'var(--xp-text-muted)', padding: '1px 0' }}
               >
-                <code style={{ color: 'var(--xp-cyan)', fontFamily: 'monospace' }}>
+                <code style={{ color: 'var(--xp-text)', fontFamily: 'monospace' }}>
                   {snippet.label}
                 </code>
                 <span style={{ marginLeft: 6 }}>{snippet.description}</span>

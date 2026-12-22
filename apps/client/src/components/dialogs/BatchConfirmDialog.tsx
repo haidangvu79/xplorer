@@ -68,42 +68,42 @@ const BatchConfirmDialog = ({
   > = {
     delete: {
       label: t('dialogs.batchConfirm.operationDelete'),
-      icon: <Trash2 size={20} className="text-red-400" />,
+      icon: <Trash2 size={20} className="text-xp-red" />,
       destructive: true,
       warning: t('dialogs.batchConfirm.warningDelete'),
       confirmLabel: t('dialogs.batchConfirm.confirmDelete'),
-      confirmClass: 'bg-red-600 hover:bg-red-700 text-white',
+      confirmClass: 'bg-xp-red hover:bg-xp-red/90 text-white',
     },
     move: {
       label: t('dialogs.batchConfirm.operationMove'),
-      icon: <FolderInput size={20} className="text-xp-blue" />,
+      icon: <FolderInput size={20} className="text-xp-text-secondary" />,
       destructive: false,
       confirmLabel: t('dialogs.batchConfirm.confirmMove'),
-      confirmClass: 'bg-xp-blue hover:opacity-90 text-white',
+      confirmClass: 'bg-xp-fill hover:bg-xp-fill-hover text-white',
     },
     rename: {
       label: t('dialogs.batchConfirm.operationRename'),
-      icon: <FileEdit size={20} className="text-xp-yellow" />,
+      icon: <FileEdit size={20} className="text-xp-text-secondary" />,
       destructive: false,
       confirmLabel: t('dialogs.batchConfirm.confirmRename'),
-      confirmClass: 'bg-xp-blue hover:opacity-90 text-white',
+      confirmClass: 'bg-xp-fill hover:bg-xp-fill-hover text-white',
     },
     'secure-delete': {
       label: t('dialogs.batchConfirm.operationSecureDelete'),
-      icon: <ShieldAlert size={20} className="text-red-400" />,
+      icon: <ShieldAlert size={20} className="text-xp-red" />,
       destructive: true,
       warning: t('dialogs.batchConfirm.warningSecureDelete'),
       confirmLabel: t('dialogs.batchConfirm.confirmSecureDelete'),
-      confirmClass: 'bg-red-600 hover:bg-red-700 text-white',
+      confirmClass: 'bg-xp-red hover:bg-xp-red/90 text-white',
     },
   };
 
   const meta = OPERATION_META[operation] ?? {
     label: operation.charAt(0).toUpperCase() + operation.slice(1),
-    icon: <AlertTriangle size={20} className="text-xp-yellow" />,
+    icon: <AlertTriangle size={20} className="text-xp-orange" />,
     destructive: false,
     confirmLabel: t('dialogs.batchConfirm.confirmGeneric', { operation }),
-    confirmClass: 'bg-xp-blue hover:opacity-90 text-white',
+    confirmClass: 'bg-xp-fill hover:bg-xp-fill-hover text-white',
   };
 
   const totalSize = files.reduce((sum, f) => sum + (f.is_dir ? 0 : f.size), 0);
@@ -137,23 +137,23 @@ const BatchConfirmDialog = ({
         aria-labelledby="batch-confirm-title"
         aria-modal="true"
         tabIndex={-1}
-        className="bg-xp-surface border-xp-border flex max-h-[80vh] w-[540px] max-w-[90vw] flex-col rounded-lg border shadow-2xl outline-none"
+        className="flex max-h-[80vh] w-[540px] max-w-[90vw] flex-col rounded-lg border border-xp-border bg-xp-surface shadow-2xl outline-none"
         onKeyDown={handleKeyDown}
       >
         {/* Header */}
-        <div className="border-xp-border flex shrink-0 items-center justify-between border-b p-5">
+        <div className="flex shrink-0 items-center justify-between border-b border-xp-border p-5">
           <div className="flex items-center gap-3">
             {meta.icon}
-            <h2 id="batch-confirm-title" className="text-xp-text text-lg font-semibold">
+            <h2 id="batch-confirm-title" className="text-lg font-semibold text-xp-text">
               {t('dialogs.batchConfirm.title', { label: meta.label, count: files.length })}
             </h2>
           </div>
           <button
             onClick={onCancel}
-            className="hover:bg-xp-surface-light rounded-md p-2 transition-colors"
+            className="rounded-md p-2 transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             aria-label={t('common.close')}
           >
-            <svg className="text-xp-text-muted h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="h-4 w-4 text-xp-text-muted" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
                 d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
@@ -165,21 +165,21 @@ const BatchConfirmDialog = ({
 
         {/* Warning Banner (destructive ops only) */}
         {meta.destructive && meta.warning && (
-          <div className="mx-5 mt-4 flex shrink-0 items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3">
-            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-red-400" />
-            <p className="text-sm text-red-300">{meta.warning}</p>
+          <div className="mx-5 mt-4 flex shrink-0 items-start gap-3 rounded-lg border border-xp-red/30 bg-xp-red/10 p-3">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-xp-red" />
+            <p className="text-sm text-xp-red">{meta.warning}</p>
           </div>
         )}
 
         {/* Destination (move operations) */}
         {operation === 'move' && destination && (
-          <div className="bg-xp-surface-light border-xp-border mx-5 mt-4 flex shrink-0 items-center gap-2 rounded-lg border p-3">
-            <ArrowRight size={16} className="text-xp-blue shrink-0" />
+          <div className="mx-5 mt-4 flex shrink-0 items-center gap-2 rounded-lg border border-xp-border bg-xp-surface-light p-3">
+            <ArrowRight size={16} className="shrink-0 text-xp-text-secondary" />
             <div className="min-w-0">
-              <div className="text-xp-text-muted text-xs">
+              <div className="text-xs text-xp-text-muted">
                 {t('dialogs.batchConfirm.destination')}
               </div>
-              <div className="text-xp-text truncate text-sm" title={destination}>
+              <div className="truncate text-sm text-xp-text" title={destination}>
                 {destination}
               </div>
             </div>
@@ -188,41 +188,41 @@ const BatchConfirmDialog = ({
 
         {/* File list */}
         <div className="mx-5 mt-4 min-h-0 flex-1 overflow-hidden">
-          <div className="text-xp-text-muted mb-2 text-xs font-medium uppercase tracking-wide">
+          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-xp-text-muted">
             {t('dialogs.batchConfirm.affectedItems')}
           </div>
-          <div className="border-xp-border bg-xp-bg max-h-[280px] overflow-y-auto rounded-lg border">
+          <div className="max-h-[280px] overflow-y-auto rounded-lg border border-xp-border bg-xp-bg">
             {files.map((file, index) => (
               <div
                 key={file.path}
                 className={`flex items-center gap-3 px-3 py-2 text-sm ${
-                  index < files.length - 1 ? 'border-xp-border/50 border-b' : ''
+                  index < files.length - 1 ? 'border-b border-xp-border/50' : ''
                 }`}
               >
                 {/* Icon */}
                 {file.is_dir ? (
-                  <FolderClosed size={16} className="text-xp-blue shrink-0" />
+                  <FolderClosed size={16} className="shrink-0 text-xp-text-secondary" />
                 ) : (
-                  <FileIcon size={16} className="text-xp-text-muted shrink-0" />
+                  <FileIcon size={16} className="shrink-0 text-xp-text-muted" />
                 )}
 
                 {/* Name + path */}
                 <div className="min-w-0 flex-1">
-                  <div className="text-xp-text truncate" title={file.name}>
+                  <div className="truncate text-xp-text" title={file.name}>
                     {file.name}
                   </div>
-                  <div className="text-xp-text-muted truncate text-xs" title={file.path}>
+                  <div className="truncate text-xs text-xp-text-muted" title={file.path}>
                     {file.path}
                   </div>
                 </div>
 
                 {/* Type */}
-                <div className="text-xp-text-muted w-12 shrink-0 text-right text-xs">
+                <div className="w-12 shrink-0 text-right text-xs text-xp-text-muted">
                   {file.is_dir ? t('common.folder') : getExtension(file.name) || t('common.file')}
                 </div>
 
                 {/* Size */}
-                <div className="text-xp-text-muted w-16 shrink-0 text-right text-xs">
+                <div className="w-16 shrink-0 text-right text-xs text-xp-text-muted">
                   {file.is_dir ? '--' : formatFileSize(file.size)}
                 </div>
               </div>
@@ -231,26 +231,26 @@ const BatchConfirmDialog = ({
         </div>
 
         {/* Summary line */}
-        <div className="text-xp-text-muted mx-5 mt-3 shrink-0 text-xs">
+        <div className="mx-5 mt-3 shrink-0 text-xs text-xp-text-muted">
           {summaryText}
           {sizeText ? t('dialogs.batchConfirm.sizeTotal', { size: sizeText }) : ''}
         </div>
 
         {/* Footer */}
-        <div className="border-xp-border mt-4 flex shrink-0 justify-end gap-3 border-t p-5">
+        <div className="mt-4 flex shrink-0 justify-end gap-3 border-t border-xp-border p-5">
           <button
             onClick={onCancel}
-            className="text-xp-text hover:bg-xp-surface-light border-xp-border rounded-md border px-4 py-2 text-sm transition-colors"
+            className="rounded-md border border-xp-border px-4 py-2 text-sm text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             aria-label={t('common.cancel')}
           >
             {t('common.cancel')}
           </button>
           <button
             onClick={onConfirm}
-            className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm transition-colors ${meta.confirmClass}`}
+            className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${meta.confirmClass}`}
             aria-label={meta.confirmLabel}
           >
-            {meta.icon}
+            <span className="[&_svg]:text-current">{meta.icon}</span>
             <span>{meta.confirmLabel}</span>
           </button>
         </div>

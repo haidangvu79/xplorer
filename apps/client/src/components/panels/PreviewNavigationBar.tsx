@@ -32,7 +32,7 @@ const barStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   borderBottom: '1px solid var(--xp-border)',
-  background: 'var(--xp-surface)',
+  background: 'var(--xp-popover)',
   flexShrink: 0,
 };
 
@@ -105,7 +105,7 @@ const tabStyle: React.CSSProperties = {
 
 const activeTabStyle: React.CSSProperties = {
   ...tabStyle,
-  background: 'var(--xp-surface-light, rgba(255,255,255,0.08))',
+  background: 'var(--xp-selected)',
   borderColor: 'var(--xp-border)',
   color: 'var(--xp-text)',
 };
@@ -125,7 +125,7 @@ const extBadgeStyle: React.CSSProperties = {
   width: 20,
   height: 20,
   borderRadius: 3,
-  background: 'var(--xp-bg, rgba(0,0,0,0.2))',
+  background: 'var(--xp-bg)',
   color: 'var(--xp-text-secondary)',
   fontSize: 8,
   fontWeight: 600,
@@ -160,7 +160,7 @@ const dropdownStyle: React.CSSProperties = {
   maxWidth: 300,
   maxHeight: 240,
   overflowY: 'auto',
-  background: 'var(--xp-surface)',
+  background: 'var(--xp-popover)',
   border: '1px solid var(--xp-border)',
   borderRadius: 6,
   boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
@@ -200,9 +200,9 @@ const compareToggleStyle: React.CSSProperties = {
 
 const compareToggleActiveStyle: React.CSSProperties = {
   ...compareToggleStyle,
-  background: 'rgba(var(--xp-blue-rgb), 0.15)',
-  borderColor: 'var(--xp-blue, #7aa2f7)',
-  color: 'var(--xp-accent-text)',
+  background: 'var(--xp-selected)',
+  borderColor: 'var(--xp-border-light)',
+  color: 'var(--xp-text)',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -320,13 +320,14 @@ const PreviewNavigationBar = ({
       <div style={topRowStyle}>
         <button
           style={canPrev ? arrowBtnStyle : arrowBtnDisabledStyle}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
           onClick={handlePrev}
           disabled={!canPrev}
           title="Previous file (Left arrow)"
           aria-label="Previous file"
           onMouseEnter={(e) => {
             if (canPrev) {
-              e.currentTarget.style.background = 'var(--xp-surface-light, rgba(255,255,255,0.06))';
+              e.currentTarget.style.background = 'var(--xp-surface-light)';
             }
           }}
           onMouseLeave={(e) => {
@@ -342,13 +343,14 @@ const PreviewNavigationBar = ({
 
         <button
           style={canNext ? arrowBtnStyle : arrowBtnDisabledStyle}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
           onClick={handleNext}
           disabled={!canNext}
           title="Next file (Right arrow)"
           aria-label="Next file"
           onMouseEnter={(e) => {
             if (canNext) {
-              e.currentTarget.style.background = 'var(--xp-surface-light, rgba(255,255,255,0.06))';
+              e.currentTarget.style.background = 'var(--xp-surface-light)';
             }
           }}
           onMouseLeave={(e) => {
@@ -362,13 +364,13 @@ const PreviewNavigationBar = ({
         {showCompareToggle && (
           <button
             style={compareMode ? compareToggleActiveStyle : compareToggleStyle}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             onClick={onCompareToggle}
             title="Compare with previous file"
             aria-label="Compare with previous file"
             onMouseEnter={(e) => {
               if (!compareMode) {
-                e.currentTarget.style.background =
-                  'var(--xp-surface-light, rgba(255,255,255,0.06))';
+                e.currentTarget.style.background = 'var(--xp-surface-light)';
               }
             }}
             onMouseLeave={(e) => {
@@ -391,11 +393,12 @@ const PreviewNavigationBar = ({
         <div style={{ position: 'relative', marginLeft: 'auto' }} ref={dropdownRef}>
           <button
             style={recentDropdownBtnStyle}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             onClick={() => setRecentOpen(!recentOpen)}
             title="Recently previewed files"
             aria-label="Recently previewed files"
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'var(--xp-surface-light, rgba(255,255,255,0.06))';
+              e.currentTarget.style.background = 'var(--xp-surface-light)';
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = 'transparent';
@@ -424,13 +427,13 @@ const PreviewNavigationBar = ({
                   <button
                     key={entry.file.path}
                     style={dropdownItemStyle}
+                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-xp-focus"
                     onClick={() => {
                       onHistorySelect(entry.file);
                       setRecentOpen(false);
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background =
-                        'var(--xp-surface-light, rgba(255,255,255,0.06))';
+                      e.currentTarget.style.background = 'var(--xp-surface-light)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.background = 'transparent';
@@ -477,14 +480,14 @@ const PreviewNavigationBar = ({
             <button
               key={file.path}
               style={isActive ? activeTabStyle : tabStyle}
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
               onClick={() => onIndexChange(idx)}
               title={file.name}
               aria-label={`Preview ${file.name}`}
               aria-current={isActive ? 'true' : undefined}
               onMouseEnter={(e) => {
                 if (!isActive) {
-                  e.currentTarget.style.background =
-                    'var(--xp-surface-light, rgba(255,255,255,0.06))';
+                  e.currentTarget.style.background = 'var(--xp-surface-light)';
                 }
               }}
               onMouseLeave={(e) => {

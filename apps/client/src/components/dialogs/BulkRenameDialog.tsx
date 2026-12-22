@@ -59,13 +59,13 @@ const BulkRenameDialog = ({ isOpen, onClose, files, onComplete }: BulkRenameDial
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
               <path
                 d="M3 5h14M3 10h10M3 15h6"
-                stroke="var(--xp-blue)"
+                stroke="var(--xp-icon, var(--xp-text-secondary))"
                 strokeWidth="2"
                 strokeLinecap="round"
               />
               <path
                 d="M15 13l2 2-2 2"
-                stroke="var(--xp-blue)"
+                stroke="var(--xp-icon, var(--xp-text-secondary))"
                 strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -308,6 +308,7 @@ const DialogFooter = ({
             <button
               onClick={onRename}
               disabled={renameDisabled}
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
               style={{
                 padding: '7px 20px',
                 borderRadius: 6,

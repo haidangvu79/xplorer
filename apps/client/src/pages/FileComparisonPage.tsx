@@ -180,7 +180,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
             style={{
               width: 24,
               height: 24,
-              color: 'var(--xp-accent-text)',
+              color: 'var(--xp-text-secondary)',
               animation: 'spin 1s linear infinite',
             }}
           />
@@ -216,6 +216,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
           </div>
           <button
             onClick={runComparison}
+            className="hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             style={{
               padding: '6px 12px',
               fontSize: 12,

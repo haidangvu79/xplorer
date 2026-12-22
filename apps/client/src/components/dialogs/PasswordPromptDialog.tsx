@@ -81,7 +81,7 @@ export const PasswordPromptDialog = ({
         aria-describedby="password-dialog-description"
         aria-modal="true"
         tabIndex={-1}
-        className="bg-xp-surface border-xp-border w-96 max-w-full rounded-lg border p-6"
+        className="w-96 max-w-full rounded-lg border border-xp-border bg-xp-surface p-6"
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !isLoading) {
             handleClose();
@@ -115,7 +115,7 @@ export const PasswordPromptDialog = ({
           <button
             onClick={handleClose}
             disabled={isLoading}
-            className="text-xp-text-muted hover:text-xp-text transition-colors disabled:opacity-50"
+            className="rounded p-1 text-xp-text-muted transition-colors hover:text-xp-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:opacity-50"
             aria-label="Close"
           >
             ✕
@@ -125,7 +125,7 @@ export const PasswordPromptDialog = ({
         <div className="mb-4">
           {/* Legacy SSH connection details for backward compatibility */}
           {connectionName && username && host && (
-            <div className="text-xp-text-muted mb-3 text-sm">
+            <div className="mb-3 text-sm text-xp-text-muted">
               <p>
                 <strong>Connection:</strong> {connectionName}
               </p>
@@ -134,7 +134,7 @@ export const PasswordPromptDialog = ({
               </p>
             </div>
           )}
-          <p id="password-dialog-description" className="text-xp-text text-sm">
+          <p id="password-dialog-description" className="text-sm text-xp-text">
             {displayDescription}
           </p>
         </div>
@@ -156,7 +156,7 @@ export const PasswordPromptDialog = ({
                     onSubmit(password, remember);
                   }
                 }}
-                className="bg-xp-bg border-xp-border focus:ring-xp-blue w-full rounded border px-3 py-2 pr-10 text-sm focus:border-transparent focus:outline-none focus:ring-2"
+                className="w-full rounded border border-xp-border bg-xp-field px-3 py-2 pr-10 text-sm text-xp-text focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                 placeholder="Enter your password"
                 autoFocus
                 required
@@ -165,7 +165,7 @@ export const PasswordPromptDialog = ({
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-xp-text-muted hover:text-xp-text absolute right-3 top-1/2 -translate-y-1/2 transform transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 transform rounded p-0.5 text-xp-text-muted transition-colors hover:text-xp-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                 disabled={isLoading}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -199,22 +199,19 @@ export const PasswordPromptDialog = ({
                 id="remember"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
-                className="rounded"
+                className="rounded border-xp-border bg-xp-field accent-xp-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                 disabled={isLoading}
               />
-              <label htmlFor="remember" className="text-xp-text-muted text-sm">
+              <label htmlFor="remember" className="text-sm text-xp-text-muted">
                 Remember password for this session
               </label>
             </div>
           )}
 
-          <div
-            className="rounded border border-yellow-500 border-opacity-20 bg-yellow-500 bg-opacity-10 p-3"
-            role="note"
-          >
+          <div className="rounded border border-xp-yellow/30 bg-xp-yellow/10 p-3" role="note">
             <div className="flex items-start space-x-2">
               <svg
-                className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-500"
+                className="mt-0.5 h-5 w-5 flex-shrink-0 text-xp-yellow"
                 fill="currentColor"
                 viewBox="0 0 20 20"
                 aria-hidden="true"
@@ -226,8 +223,8 @@ export const PasswordPromptDialog = ({
                 />
               </svg>
               <div className="text-sm">
-                <p className="font-medium text-yellow-400">Security Notice</p>
-                <p className="mt-1 text-xs text-yellow-300">
+                <p className="font-medium text-xp-yellow">Security Notice</p>
+                <p className="mt-1 text-xs text-xp-text-secondary">
                   Passwords are stored securely in memory and are not saved to disk unless you
                   explicitly save the connection with a password.
                 </p>
@@ -240,7 +237,7 @@ export const PasswordPromptDialog = ({
               type="button"
               onClick={handleClose}
               disabled={isLoading}
-              className="border-xp-border hover:bg-xp-surface-light rounded border px-4 py-2 text-sm transition-colors disabled:opacity-50"
+              className="rounded border border-xp-border px-4 py-2 text-sm text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:opacity-50"
               aria-label="Cancel authentication"
             >
               Cancel
@@ -248,7 +245,7 @@ export const PasswordPromptDialog = ({
             <button
               type="submit"
               disabled={isLoading || !password.trim()}
-              className="bg-xp-blue hover:bg-xp-blue-dark flex items-center space-x-2 rounded px-4 py-2 text-sm text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center space-x-2 rounded bg-xp-fill px-4 py-2 text-sm text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={isLoading ? 'Authenticating' : 'Continue with authentication'}
             >
               {isLoading && (

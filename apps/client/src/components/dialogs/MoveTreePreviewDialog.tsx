@@ -268,10 +268,9 @@ const S = {
     padding: '2px 6px',
     borderRadius: '4px',
     border: '1px solid var(--xp-border)',
-    backgroundColor: 'var(--xp-bg)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
     cursor: 'pointer',
-    outline: 'none',
   },
 };
 
@@ -292,9 +291,9 @@ const getStatusColor = (status: TreeNode['status']): string => {
 const getStatusBg = (status: TreeNode['status']): string => {
   switch (status) {
     case 'incoming':
-      return 'rgba(34, 197, 94, 0.08)';
+      return 'color-mix(in srgb, var(--xp-green) 10%, transparent)';
     case 'conflict':
-      return 'rgba(239, 68, 68, 0.08)';
+      return 'color-mix(in srgb, var(--xp-red) 10%, transparent)';
     default:
       return 'transparent';
   }
@@ -318,9 +317,9 @@ const SourceTreeNode = React.memo(({ file }: SourceNodeProps) => {
     <div style={{ ...S.treeRow }}>
       <div style={S.iconWrap}>
         {file.is_dir ? (
-          <FolderClosed size={15} style={{ color: 'var(--xp-accent-text)' }} />
+          <FolderClosed size={15} style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }} />
         ) : (
-          <FileIcon size={15} style={{ color: 'var(--xp-text-secondary)' }} />
+          <FileIcon size={15} style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }} />
         )}
       </div>
       <div style={{ ...S.nodeName, color: 'var(--xp-text)' }} title={file.name}>
@@ -396,9 +395,15 @@ const DestTreeNode = React.memo(
             {/* eslint-disable-next-line no-nested-ternary */}
             {node.isDir ? (
               isExpanded ? (
-                <FolderOpen size={15} style={{ color: 'var(--xp-accent-text)' }} />
+                <FolderOpen
+                  size={15}
+                  style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
+                />
               ) : (
-                <FolderClosed size={15} style={{ color: 'var(--xp-accent-text)' }} />
+                <FolderClosed
+                  size={15}
+                  style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
+                />
               )
             ) : (
               <FileIcon size={15} style={{ color: statusColor }} />
@@ -418,7 +423,7 @@ const DestTreeNode = React.memo(
                 style={{
                   ...S.conflictBadge,
                   color: 'var(--xp-green)',
-                  backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                  backgroundColor: 'color-mix(in srgb, var(--xp-green) 15%, transparent)',
                 }}
               >
                 NEW
@@ -430,7 +435,7 @@ const DestTreeNode = React.memo(
                   style={{
                     ...S.conflictBadge,
                     color: 'var(--xp-red)',
-                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                    backgroundColor: 'color-mix(in srgb, var(--xp-red) 15%, transparent)',
                   }}
                 >
                   <AlertTriangle size={10} />
@@ -438,6 +443,7 @@ const DestTreeNode = React.memo(
                 </span>
                 {/* Resolution dropdown */}
                 <select
+                  className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                   style={S.resolutionSelect}
                   value={node.conflictResolution ?? ''}
                   onChange={(e) => {
@@ -613,10 +619,7 @@ const MoveTreePreviewDialog = ({
         {/* ── Header ─────────────────────────────────────────────────────── */}
         <div style={S.header}>
           <div style={S.headerLeft}>
-            <Icon
-              size={20}
-              style={{ color: isCopy ? 'var(--xp-accent-text)' : 'var(--xp-yellow)' }}
-            />
+            <Icon size={20} style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }} />
             <div>
               <h2 id="move-tree-preview-title" style={S.title}>
                 {verb} {data.sourceFiles.length} file{data.sourceFiles.length > 1 ? 's' : ''} to{' '}
@@ -734,9 +737,10 @@ const MoveTreePreviewDialog = ({
               Cancel
             </button>
             <button
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
               style={{
                 ...S.confirmBtn,
-                backgroundColor: isCopy ? 'var(--xp-fill)' : 'var(--xp-yellow)',
+                backgroundColor: 'var(--xp-fill)',
                 ...(canConfirm ? {} : S.confirmBtnDisabled),
               }}
               onClick={canConfirm ? handleConfirm : undefined}

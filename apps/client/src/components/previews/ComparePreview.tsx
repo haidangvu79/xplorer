@@ -120,7 +120,7 @@ const CompareHeader = React.memo(
             height="16"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="var(--xp-blue)"
+            stroke="var(--xp-icon, var(--xp-text-secondary))"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -141,6 +141,7 @@ const CompareHeader = React.memo(
         <button
           onClick={onSwap}
           title={t('previews.compare.swapTitle')}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -174,6 +175,7 @@ const CompareHeader = React.memo(
         <button
           onClick={onDismiss}
           title={t('previews.compare.exitTitle')}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -447,8 +449,9 @@ const DiffLineRow = React.memo(({ line, side }: { line: DiffLine; side: 'left' |
 
   let bgColor = 'transparent';
   if (!isBlank) {
-    if (line.type === 'added') bgColor = 'rgba(52, 211, 153, 0.12)';
-    else if (line.type === 'removed') bgColor = 'rgba(248, 113, 113, 0.12)';
+    if (line.type === 'added') bgColor = 'color-mix(in srgb, var(--xp-green) 15%, transparent)';
+    else if (line.type === 'removed')
+      {bgColor = 'color-mix(in srgb, var(--xp-red) 15%, transparent)';}
   } else {
     bgColor = 'var(--xp-bg)';
   }
@@ -459,7 +462,7 @@ const DiffLineRow = React.memo(({ line, side }: { line: DiffLine; side: 'left' |
         display: 'flex',
         background: bgColor,
         minHeight: 18,
-        borderBottom: '1px solid rgba(255,255,255,0.03)',
+        borderBottom: '1px solid color-mix(in srgb, var(--xp-border) 35%, transparent)',
       }}
     >
       {/* Line number */}
@@ -527,11 +530,12 @@ const ImageCompare = React.memo(
           <div style={{ display: 'flex', gap: 4 }}>
             <button
               onClick={() => setMode('side-by-side')}
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
               style={{
                 padding: '2px 8px',
                 borderRadius: 4,
-                border: '1px solid var(--xp-border)',
-                background: mode === 'side-by-side' ? 'var(--xp-blue)' : 'transparent',
+                border: `1px solid ${mode === 'side-by-side' ? 'var(--xp-fill)' : 'var(--xp-border)'}`,
+                background: mode === 'side-by-side' ? 'var(--xp-fill)' : 'transparent',
                 color: mode === 'side-by-side' ? '#fff' : 'var(--xp-text-secondary)',
                 cursor: 'pointer',
                 fontSize: 11,
@@ -541,11 +545,12 @@ const ImageCompare = React.memo(
             </button>
             <button
               onClick={() => setMode('overlay')}
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
               style={{
                 padding: '2px 8px',
                 borderRadius: 4,
-                border: '1px solid var(--xp-border)',
-                background: mode === 'overlay' ? 'var(--xp-blue)' : 'transparent',
+                border: `1px solid ${mode === 'overlay' ? 'var(--xp-fill)' : 'var(--xp-border)'}`,
+                background: mode === 'overlay' ? 'var(--xp-fill)' : 'transparent',
                 color: mode === 'overlay' ? '#fff' : 'var(--xp-text-secondary)',
                 cursor: 'pointer',
                 fontSize: 11,
@@ -567,6 +572,7 @@ const ImageCompare = React.memo(
                 max={100}
                 value={opacity}
                 onChange={(e) => setOpacity(Number(e.target.value))}
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                 style={{ flex: 1, maxWidth: 140 }}
               />
               <span style={{ color: 'var(--xp-text-secondary)', fontSize: 11, minWidth: 32 }}>
@@ -852,7 +858,9 @@ const MetadataCompare = React.memo(
                         padding: '4px 8px',
                         borderBottom: '1px solid var(--xp-border)',
                         color: 'var(--xp-text)',
-                        background: isDifferent ? 'rgba(250, 204, 21, 0.1)' : 'transparent',
+                        background: isDifferent
+                          ? 'color-mix(in srgb, var(--xp-yellow) 15%, transparent)'
+                          : 'transparent',
                         wordBreak: 'break-all',
                       }}
                     >
@@ -863,7 +871,9 @@ const MetadataCompare = React.memo(
                         padding: '4px 8px',
                         borderBottom: '1px solid var(--xp-border)',
                         color: 'var(--xp-text)',
-                        background: isDifferent ? 'rgba(250, 204, 21, 0.1)' : 'transparent',
+                        background: isDifferent
+                          ? 'color-mix(in srgb, var(--xp-yellow) 15%, transparent)'
+                          : 'transparent',
                         wordBreak: 'break-all',
                       }}
                     >

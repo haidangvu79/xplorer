@@ -466,11 +466,11 @@ const BatchMetadataDialog = React.memo(
                       padding: '8px 12px',
                       fontSize: '12px',
                       fontWeight: activeTab === tab ? 600 : 400,
-                      color: activeTab === tab ? 'var(--xp-accent-text)' : 'var(--xp-text-muted)',
+                      color: activeTab === tab ? 'var(--xp-text)' : 'var(--xp-text-muted)',
                       background: 'transparent',
                       border: 'none',
                       borderBottom:
-                        activeTab === tab ? '2px solid var(--xp-blue)' : '2px solid transparent',
+                        activeTab === tab ? '2px solid var(--xp-focus)' : '2px solid transparent',
                       cursor: 'pointer',
                     }}
                   >
@@ -588,6 +588,7 @@ const BatchMetadataDialog = React.memo(
               <button
                 onClick={handleApply}
                 disabled={!hasChanges || applying}
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -597,7 +598,7 @@ const BatchMetadataDialog = React.memo(
                   fontWeight: 600,
                   color: '#fff',
                   backgroundColor:
-                    hasChanges && !applying ? 'var(--xp-blue)' : 'var(--xp-text-muted)',
+                    hasChanges && !applying ? 'var(--xp-fill)' : 'var(--xp-text-muted)',
                   border: 'none',
                   borderRadius: '6px',
                   cursor: hasChanges && !applying ? 'pointer' : 'not-allowed',
@@ -631,9 +632,9 @@ const BatchMetadataDialog = React.memo(
               <p
                 style={{
                   fontSize: '11px',
-                  color: '#f7768e',
-                  backgroundColor: 'rgba(247, 118, 142, 0.1)',
-                  border: '1px solid rgba(247, 118, 142, 0.3)',
+                  color: 'var(--xp-red)',
+                  backgroundColor: 'color-mix(in srgb, var(--xp-red) 12%, transparent)',
+                  border: '1px solid color-mix(in srgb, var(--xp-red) 35%, transparent)',
                   borderRadius: '4px',
                   padding: '4px 8px',
                   margin: 0,

@@ -14,14 +14,14 @@ interface CategoryDef {
 }
 
 const CATEGORIES: Record<string, CategoryDef> = {
-  'file-operations': { label: 'File Operations', color: 'var(--xp-accent-text)' },
-  navigation: { label: 'Navigation', color: 'var(--xp-green)' },
-  selection: { label: 'Selection', color: 'var(--xp-accent-text)' },
-  search: { label: 'Search & Filter', color: 'var(--xp-yellow)' },
-  view: { label: 'View & Layout', color: 'var(--xp-cyan, var(--xp-blue))' },
-  application: { label: 'Application', color: 'var(--xp-orange, var(--xp-yellow))' },
-  terminal: { label: 'Terminal', color: 'var(--xp-green)' },
-  extensions: { label: 'Extensions', color: 'var(--xp-accent-text)' },
+  'file-operations': { label: 'File Operations', color: 'var(--xp-text-muted)' },
+  navigation: { label: 'Navigation', color: 'var(--xp-text-muted)' },
+  selection: { label: 'Selection', color: 'var(--xp-text-muted)' },
+  search: { label: 'Search & Filter', color: 'var(--xp-text-muted)' },
+  view: { label: 'View & Layout', color: 'var(--xp-text-muted)' },
+  application: { label: 'Application', color: 'var(--xp-text-muted)' },
+  terminal: { label: 'Terminal', color: 'var(--xp-text-muted)' },
+  extensions: { label: 'Extensions', color: 'var(--xp-text-muted)' },
 };
 
 const CATEGORY_ORDER = Object.keys(CATEGORIES);
@@ -104,11 +104,10 @@ const styles = {
     height: '36px',
     borderRadius: '8px',
     border: '1px solid var(--xp-border)',
-    backgroundColor: 'var(--xp-surface)',
+    backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
     fontSize: '13px',
     padding: '0 12px 0 36px',
-    outline: 'none',
     transition: 'border-color 150ms',
   },
   searchIcon: {
@@ -208,13 +207,14 @@ const styles = {
   },
   settingsLink: {
     fontSize: '11px',
-    color: 'var(--xp-accent-text)',
+    color: 'var(--xp-text-secondary)',
     border: 'none',
     backgroundColor: 'transparent',
     cursor: 'pointer',
     padding: '2px 4px',
     borderRadius: '4px',
-    transition: 'opacity 150ms',
+    textDecoration: 'underline',
+    transition: 'color 150ms',
   },
 } as const;
 
@@ -447,9 +447,10 @@ const KeyboardShortcutsDialog = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search shortcuts..."
+            className="focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
             style={styles.searchInput}
             onFocus={(e) => {
-              e.currentTarget.style.borderColor = 'var(--xp-blue)';
+              e.currentTarget.style.borderColor = 'var(--xp-focus)';
             }}
             onBlur={(e) => {
               e.currentTarget.style.borderColor = 'var(--xp-border)';

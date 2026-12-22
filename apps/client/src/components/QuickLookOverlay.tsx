@@ -4,7 +4,7 @@ import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
 import { convertAssetUrl } from '@/lib/transport';
 import { getFileIcon, formatFileSize, formatDate } from '@/lib/utils';
 import { defaultPreviewFactory, type PreviewType } from '@/lib/preview-factory';
-import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { xpPrismTheme } from '@/components/previews/prism-theme';
 
 const SyntaxHighlighter = lazy(() =>
   import('react-syntax-highlighter/dist/esm/prism-light').then(async (m) => {
@@ -321,7 +321,8 @@ const TextQuickPreview: React.FC<{ file: FileEntry }> = ({ file }) => {
       >
         <SyntaxHighlighter
           language={language}
-          style={oneDark}
+          style={xpPrismTheme}
+          lineNumberStyle={{ color: 'var(--xp-text-muted)' }}
           customStyle={{
             margin: 0,
             padding: '12px',
@@ -577,6 +578,7 @@ const QuickLookOverlay = ({ file, onClose }: QuickLookOverlayProps) => {
           </div>
           <button
             onClick={handleClose}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             style={{
               background: 'none',
               border: 'none',

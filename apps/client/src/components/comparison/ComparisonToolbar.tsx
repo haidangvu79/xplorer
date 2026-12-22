@@ -42,11 +42,11 @@ export const StatsHeader = ({
 
   let sizeBgColor: string;
   if (sizeDiff === 0) {
-    sizeBgColor = 'rgba(255,255,255,0.05)';
+    sizeBgColor = 'var(--xp-surface)';
   } else if (sizeDiff > 0) {
-    sizeBgColor = 'rgba(52,211,153,0.12)';
+    sizeBgColor = 'color-mix(in srgb, var(--xp-green) 15%, transparent)';
   } else {
-    sizeBgColor = 'rgba(248,113,113,0.12)';
+    sizeBgColor = 'color-mix(in srgb, var(--xp-red) 15%, transparent)';
   }
 
   let sizeTextColor: string;
@@ -192,7 +192,7 @@ export const DiffToolbar = ({
     ...btnStyle,
     backgroundColor: 'var(--xp-fill)',
     color: '#fff',
-    borderColor: 'var(--xp-blue)',
+    borderColor: 'var(--xp-fill)',
   };
   const navBtnStyle: React.CSSProperties = {
     ...btnStyle,
@@ -215,6 +215,7 @@ export const DiffToolbar = ({
       <div style={{ display: 'flex', gap: 2 }}>
         <button
           style={viewMode === 'side-by-side' ? btnActiveStyle : btnStyle}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
           onClick={() => onViewModeChange('side-by-side')}
           title={t('comparison.sideBySideViewTitle')}
         >
@@ -223,6 +224,7 @@ export const DiffToolbar = ({
         </button>
         <button
           style={viewMode === 'unified' ? btnActiveStyle : btnStyle}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
           onClick={() => onViewModeChange('unified')}
           title={t('comparison.unifiedViewTitle')}
         >
@@ -243,6 +245,7 @@ export const DiffToolbar = ({
               opacity: currentHunkIdx <= 0 ? 0.4 : 1,
               cursor: currentHunkIdx <= 0 ? 'default' : 'pointer',
             }}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             onClick={onPrev}
             disabled={currentHunkIdx <= 0}
             title={t('comparison.prevChangeTitle')}
@@ -254,7 +257,7 @@ export const DiffToolbar = ({
               padding: '2px 8px',
               fontSize: 10,
               color: 'var(--xp-text-secondary)',
-              backgroundColor: 'rgba(255,255,255,0.04)',
+              backgroundColor: 'var(--xp-surface-light)',
               borderRadius: 3,
               fontVariantNumeric: 'tabular-nums',
               minWidth: 60,
@@ -272,6 +275,7 @@ export const DiffToolbar = ({
               opacity: currentHunkIdx >= hunks.length - 1 ? 0.4 : 1,
               cursor: currentHunkIdx >= hunks.length - 1 ? 'default' : 'pointer',
             }}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             onClick={onNext}
             disabled={currentHunkIdx >= hunks.length - 1}
             title={t('comparison.nextChangeTitle')}
@@ -282,7 +286,12 @@ export const DiffToolbar = ({
       )}
 
       {/* Refresh */}
-      <button style={navBtnStyle} onClick={onRefresh} title={t('comparison.refreshTitle')}>
+      <button
+        style={navBtnStyle}
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+        onClick={onRefresh}
+        title={t('comparison.refreshTitle')}
+      >
         <RefreshCw style={{ width: 13, height: 13 }} />
       </button>
     </div>
@@ -323,13 +332,27 @@ export const FileNameBar = ({
           flexShrink: 0,
         }}
       >
-        <FileIcon style={{ width: 14, height: 14, color: 'var(--xp-red)', flexShrink: 0 }} />
+        <FileIcon
+          style={{
+            width: 14,
+            height: 14,
+            color: 'var(--xp-icon, var(--xp-text-secondary))',
+            flexShrink: 0,
+          }}
+        />
         <span style={{ color: 'var(--xp-text)', fontWeight: 500 }} title={file1.path}>
           {file1.name}
         </span>
         <span style={{ color: 'var(--xp-text-muted)' }}>{formatSize(file1.size)}</span>
         <span style={{ color: 'var(--xp-text-muted)', margin: '0 4px' }}>{t('comparison.vs')}</span>
-        <FileIcon style={{ width: 14, height: 14, color: 'var(--xp-green)', flexShrink: 0 }} />
+        <FileIcon
+          style={{
+            width: 14,
+            height: 14,
+            color: 'var(--xp-icon, var(--xp-text-secondary))',
+            flexShrink: 0,
+          }}
+        />
         <span style={{ color: 'var(--xp-text)', fontWeight: 500 }} title={file2.path}>
           {file2.name}
         </span>
@@ -360,7 +383,14 @@ export const FileNameBar = ({
           minWidth: 0,
         }}
       >
-        <FileIcon style={{ width: 14, height: 14, color: 'var(--xp-red)', flexShrink: 0 }} />
+        <FileIcon
+          style={{
+            width: 14,
+            height: 14,
+            color: 'var(--xp-icon, var(--xp-text-secondary))',
+            flexShrink: 0,
+          }}
+        />
         <span
           style={{
             color: 'var(--xp-text)',
@@ -388,7 +418,14 @@ export const FileNameBar = ({
           minWidth: 0,
         }}
       >
-        <FileIcon style={{ width: 14, height: 14, color: 'var(--xp-green)', flexShrink: 0 }} />
+        <FileIcon
+          style={{
+            width: 14,
+            height: 14,
+            color: 'var(--xp-icon, var(--xp-text-secondary))',
+            flexShrink: 0,
+          }}
+        />
         <span
           style={{
             color: 'var(--xp-text)',
