@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { TauriAPI } from '@/lib/tauri-api';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { loadAdvancedFeatures } from '@/lib/ui-state';
 import { PATH_SEPARATOR, ROUTES } from '@/lib/constants';
 import type { TabItem, EditorGroup } from '@/types/split-view';
 import type { SplitLayoutHook } from '@/hooks/use-split-layout';
@@ -74,11 +75,14 @@ export const useNavigationActions = (deps: NavigationActionsDeps) => {
           console.error('Failed to set search context:', err),
         );
         // Defer indexing so the folder renders first — prevents UI freezes
-        setTimeout(() => {
-          TauriAPI.indexDirectory(newPath).catch((err) =>
-            console.error('Failed to index directory:', err),
-          );
-        }, 1000);
+        // Only the AI search uses this older index; it reads the files of the folder.
+        if (loadAdvancedFeatures()) {
+          setTimeout(() => {
+            TauriAPI.indexDirectory(newPath).catch((err) =>
+              console.error('Failed to index directory:', err),
+            );
+          }, 1000);
+        }
         // Opt-in: whitelisting a visited folder makes the content engine read every
         // file below it (e.g. all of ~), so it is off unless the user enables it.
         if (localStorage.getItem(STORAGE_KEYS.AUTO_WHITELIST_VISITED) === 'true') {

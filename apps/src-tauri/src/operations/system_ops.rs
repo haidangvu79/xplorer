@@ -922,7 +922,9 @@ pub async fn search_in_files(
             let Ok(metadata) = std::fs::metadata(&file_path) else {
                 continue;
             };
-            if metadata.len() > 1_000_000 {
+            // Reading a cloud file that is not on this disk would download it
+            if metadata.len() > 1_000_000 || crate::search::global::scanner::is_dataless(&metadata)
+            {
                 continue;
             }
             let Ok(content) = std::fs::read_to_string(&file_path) else {
@@ -1067,7 +1069,9 @@ fn grep_files(
         let Ok(metadata) = std::fs::metadata(&file_path) else {
             continue;
         };
-        if metadata.len() > MAX_FILE_SIZE {
+        // Reading a cloud file that is not on this disk would download it
+        if metadata.len() > MAX_FILE_SIZE || crate::search::global::scanner::is_dataless(&metadata)
+        {
             continue;
         }
         // Skip binary files: try reading as UTF-8, skip if it fails
