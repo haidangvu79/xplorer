@@ -33,6 +33,7 @@ import ContextMenu, { type ContextMenuItem } from '@/components/ui/ContextMenu';
 import DialogsOverlay from '@/components/explorer/DialogsOverlay';
 import ResizeHandle from '@/components/ui/ResizeHandle';
 import StatusBar from '@/components/StatusBar';
+import { loadAdvancedFeatures } from '@/lib/ui-state';
 import SplitContainer from '@/components/split-view/SplitContainer';
 import { DragDropProvider } from '@/contexts/DragDropContext';
 import { CrossTabSelectionProvider } from '@/contexts/CrossTabSelectionContext';
@@ -321,7 +322,13 @@ const MainLayout = (props: MainLayoutProps) => {
 
   useEffect(() => {
     const handleAgentLauncherKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'k' &&
+        loadAdvancedFeatures()
+      ) {
         const target = e.target as HTMLElement;
         const isInput =
           target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
@@ -344,7 +351,13 @@ const MainLayout = (props: MainLayoutProps) => {
 
   useEffect(() => {
     const handleAgentWorkspaceKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'a' &&
+        loadAdvancedFeatures()
+      ) {
         const target = e.target as HTMLElement;
         const isInput =
           target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;

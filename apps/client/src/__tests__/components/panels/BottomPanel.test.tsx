@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import BottomPanel from '@/components/panels/BottomPanel';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 // Helper to render with Suspense boundary for lazy-loaded child components
 const renderWithSuspense = (ui: React.ReactElement) => {
@@ -96,28 +97,32 @@ describe('BottomPanel', () => {
   });
 
   describe('Tab rendering', () => {
-    it('renders all tab buttons', () => {
+    it('renders the basic tabs and hides terminal and agents while advanced features are off', () => {
       render(<BottomPanel {...defaultProps} />);
 
       // Labels come from i18n keys (bottomPanel.*); the t() mock returns the last segment
-      const tabs = [
-        'terminal',
-        'activityLog',
-        'changes',
-        'clipboard',
-        'notifications',
-        'properties',
-      ];
+      const tabs = ['activityLog', 'changes', 'clipboard', 'notifications', 'properties'];
       tabs.forEach((tab) => {
         expect(screen.getByText(tab)).toBeInTheDocument();
       });
+      expect(screen.queryByRole('tab', { name: 'terminal' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'agents' })).not.toBeInTheDocument();
+    });
+
+    it('shows terminal and agents with advanced features on', () => {
+      saveAdvancedFeatures(true);
+      render(<BottomPanel {...defaultProps} />);
+
+      expect(screen.getByRole('tab', { name: 'terminal' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'agents' })).toBeInTheDocument();
+      saveAdvancedFeatures(false);
     });
 
     it('highlights the active tab', () => {
-      render(<BottomPanel {...defaultProps} bottomPanelTab="terminal" />);
+      render(<BottomPanel {...defaultProps} bottomPanelTab="clipboard" />);
 
-      const terminalTab = screen.getByText('terminal');
-      expect(terminalTab.closest('button')?.className).toContain('border-xp-blue');
+      const clipboardTab = screen.getByRole('tab', { name: 'clipboard' });
+      expect(clipboardTab.className).toContain('border-xp-blue');
     });
 
     it('renders close button', () => {

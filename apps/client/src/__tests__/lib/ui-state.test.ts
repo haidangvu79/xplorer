@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import {
+  ADVANCED_FEATURES_EVENT,
   COLOR_ICONS_CLASS,
+  isAdvancedBottomTab,
+  isAdvancedRightPanel,
+  loadAdvancedFeatures,
   loadColoredFileIcons,
   loadSavedTheme,
   migrateUiState,
+  saveAdvancedFeatures,
   saveColoredFileIcons,
   saveTheme,
   startColoredFileIcons,
@@ -18,6 +23,38 @@ describe('ui-state', () => {
     localStorage.clear();
     document.documentElement.classList.remove(COLOR_ICONS_CLASS);
     vi.clearAllMocks();
+  });
+
+  it('keeps advanced features off unless saved as on, and announces changes', () => {
+    expect(loadAdvancedFeatures()).toBe(false);
+    save({ viewMode: 'list', advancedFeatures: 'yes' });
+    expect(loadAdvancedFeatures()).toBe(false);
+
+    const listener = vi.fn();
+    window.addEventListener(ADVANCED_FEATURES_EVENT, listener);
+    saveAdvancedFeatures(true);
+    window.removeEventListener(ADVANCED_FEATURES_EVENT, listener);
+
+    expect(loadAdvancedFeatures()).toBe(true);
+    expect(saved()).toEqual({ viewMode: 'list', advancedFeatures: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts only preview and content search as basic right panels', () => {
+    expect(isAdvancedRightPanel('preview')).toBe(false);
+    expect(isAdvancedRightPanel('tokenizer')).toBe(false);
+    for (const id of ['chat', 'agent-manager', 'performance', 'extensions', 'marketplace', 'ext']) {
+      expect(isAdvancedRightPanel(id)).toBe(true);
+    }
+  });
+
+  it('counts terminal, agents and extension tabs as advanced bottom tabs', () => {
+    for (const id of ['activity-log', 'notifications', 'clipboard', 'changes', 'properties']) {
+      expect(isAdvancedBottomTab(id)).toBe(false);
+    }
+    for (const id of ['terminal', 'agents', 'git']) {
+      expect(isAdvancedBottomTab(id)).toBe(true);
+    }
   });
 
   it('follows the system when no theme, or unreadable state, is saved', () => {

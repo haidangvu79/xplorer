@@ -6,12 +6,16 @@ import { STORAGE_KEYS } from '@/lib/storage-keys';
 const BETA_DISMISSED_KEY = STORAGE_KEYS.BETA_WARNING_DISMISSED;
 const SPONSOR_URL = 'https://github.com/sponsors/kimlimjustin';
 
+/**
+ * The warning no longer opens on first launch, to keep it free of popups. It
+ * opens once after the user asks for it again in Settings.
+ */
 export const isBetaWarningDismissed = (): boolean => {
-  return localStorage.getItem(BETA_DISMISSED_KEY) === 'true';
+  return localStorage.getItem(BETA_DISMISSED_KEY) !== 'false';
 };
 
 export const resetBetaWarning = () => {
-  localStorage.removeItem(BETA_DISMISSED_KEY);
+  localStorage.setItem(BETA_DISMISSED_KEY, 'false');
 };
 
 const BetaWarningDialog = () => {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowEvent } from '@/hooks/use-window-event';
 import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { loadAdvancedFeatures } from '@/lib/ui-state';
 import { PATH_SEPARATOR } from '@/lib/constants';
 import { showInputToast } from '@/components/ui/Toast';
 import { formatError } from '@/lib/file-operation-helpers';
@@ -12,7 +13,6 @@ import {
   getFolderName,
 } from '@/lib/path-bookmarks';
 import { extensionHost } from '@/lib/extension-host';
-import { startTour, isTourCompleted } from '@/hooks/use-tour';
 import { useShortcuts } from '@/hooks/use-shortcuts';
 import { useVimMode, isVimModeEnabled, type VimModeActions } from '@/hooks/use-vim-mode';
 import { useCommandPaletteCommands } from '@/hooks/use-command-palette-commands';
@@ -363,6 +363,7 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
         if (rightSidebarCollapsed) setRightPanelTab('preview');
       },
       onOpenTerminal: () => {
+        if (!loadAdvancedFeatures()) return;
         setBottomPanelCollapsed(false);
         setBottomPanelTab('terminal');
       },
@@ -600,18 +601,6 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
     );
   }, [currentPath]);
 
-  // Auto-start onboarding tour only on truly first launch (never seen the app before)
-  useEffect(() => {
-    // If any setting exists in localStorage, user has used the app before — skip tour
-    const hasUsedApp =
-      localStorage.getItem('xplorer:settings') !== null ||
-      localStorage.getItem('xplorer:tour-completed') === 'true';
-    if (!hasUsedApp && !isTourCompleted()) {
-      const timer = setTimeout(() => startTour(), 800);
-      return () => clearTimeout(timer);
-    }
-  }, []);
-
   // ── Sync selectedFiles to extension state ─────────────────────────────────
   useEffect(() => {
     const state = (window as unknown as WindowWithXplorer).__xplorer_state__;
@@ -824,7 +813,7 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
     'xplorer-ai-chat-request',
     (e: Event) => {
       const prompt = (e as CustomEvent<{ prompt: string }>).detail?.prompt;
-      if (prompt) {
+      if (prompt && loadAdvancedFeatures()) {
         setRightSidebarCollapsed(false);
         setRightPanelTab('chat');
         // Store the pending prompt for the chat panel to pick up

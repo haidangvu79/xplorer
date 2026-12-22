@@ -13,6 +13,7 @@ import SearchResultsPanel, {
 import { extensionHost } from '@/lib/extension-host';
 import { type FileCollection } from '@/lib/collections';
 import { useSidebarResize } from '@/hooks/use-sidebar-resize';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import SidebarTabBar from '@/components/explorer/sidebar/SidebarTabBar';
 import SidebarQuickAccess from '@/components/explorer/sidebar/SidebarQuickAccess';
 import SidebarRecent from '@/components/explorer/sidebar/SidebarRecent';
@@ -82,14 +83,17 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
     extensionHost.getSnapshotVersion,
   );
 
+  // Extension tabs are an advanced feature
+  const advanced = useAdvancedFeatures();
   const extensionSidebarTabs = useMemo(() => {
+    if (!advanced) return [];
     try {
       return extensionHost.getSidebarTabs();
     } catch {
       return [];
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [extRefreshKey]);
+  }, [advanced, extRefreshKey]);
 
   // ─── Section collapsed state + resize ─────────────────────────────────
   const { sectionCollapsed, sectionHeights, toggleSection, onResizeStart } = useSidebarResize();
@@ -121,7 +125,7 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
         />
       )}
 
-      {activeExtensionTab ? (
+      {activeExtensionTab && advanced ? (
         renderExtensionTab(activeExtensionTab)
       ) : (
         <SearchResultsPanel

@@ -14,6 +14,7 @@ import {
   HelpCircle,
   AlertTriangle,
   RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { startTour, resetTourCompleted } from '@/hooks/use-tour';
 import { resetBetaWarning } from '@/components/dialogs/BetaWarningDialog';
@@ -24,7 +25,9 @@ import {
   saveTheme,
   loadColoredFileIcons,
   saveColoredFileIcons,
+  saveAdvancedFeatures,
 } from '@/lib/ui-state';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import {
   Toggle,
   SelectField,
@@ -55,6 +58,7 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
   const allThemes = useAllThemes();
   const [theme, setTheme] = useState(() => loadSavedTheme());
   const [coloredIcons, setColoredIcons] = useState(() => loadColoredFileIcons());
+  const advancedFeatures = useAdvancedFeatures();
 
   const themeEntries = Object.entries(allThemes);
 
@@ -236,6 +240,21 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
       <SystemIntegrationSettings />
 
       <Divider />
+      <SectionTitle title={t('settings.general.advanced')} />
+      <SettingRow
+        icon={SlidersHorizontal}
+        label={t('settings.general.advancedFeatures')}
+        description={t('settings.general.advancedFeaturesDesc')}
+      >
+        <Toggle
+          id="advancedFeatures"
+          label={t('settings.general.advancedFeatures')}
+          checked={advancedFeatures}
+          onChange={saveAdvancedFeatures}
+        />
+      </SettingRow>
+
+      <Divider />
       <SectionTitle title={t('settings.general.help')} />
       <SettingRow
         icon={HelpCircle}
@@ -278,6 +297,7 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
             saveTheme(DEFAULT_SETTINGS.theme);
             setColoredIcons(false);
             saveColoredFileIcons(false);
+            saveAdvancedFeatures(false);
           }}
           className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-xp-red transition-colors hover:bg-xp-red/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >

@@ -489,6 +489,28 @@ describe('Settings Page', () => {
       });
     });
 
+    it('renders the Advanced features switch off by default and saves it', async () => {
+      render(<Settings />);
+
+      await waitFor(() => {
+        const advancedToggle = document.getElementById('advancedFeatures') as HTMLButtonElement;
+        expect(advancedToggle).toBeInTheDocument();
+        expect(advancedToggle.getAttribute('aria-checked')).toBe('false');
+      });
+
+      const advancedToggle = document.getElementById('advancedFeatures') as HTMLButtonElement;
+      fireEvent.click(advancedToggle);
+
+      await waitFor(() => {
+        expect(advancedToggle.getAttribute('aria-checked')).toBe('true');
+        const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
+        expect(saved.advancedFeatures).toBe(true);
+      });
+
+      fireEvent.click(advancedToggle);
+      await waitFor(() => expect(advancedToggle.getAttribute('aria-checked')).toBe('false'));
+    });
+
     it('renders the Font Size setting row', async () => {
       render(<Settings />);
 

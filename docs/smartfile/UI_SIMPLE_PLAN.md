@@ -1,6 +1,6 @@
 # UI_SIMPLE_PLAN — Giao diện đơn giản mặc định
 
-Trạng thái (22/12/2026): **Đã duyệt, chưa làm.** Bắt đầu sau khi người dùng xem U5 trên Mac.
+Trạng thái (22/12/2026): **S1 xong trên nhánh `feature/ui-simple`.** S2–S5 chưa làm.
 
 Mục tiêu: người mới mở app chỉ thấy những gì cần để tìm, mở và sắp xếp file, gần với Finder và File Explorer của Windows. Các tính năng khác vẫn còn và hiện lại khi bật một công tắc.
 
@@ -81,7 +81,7 @@ Chỉ báo Vim đã là tùy chọn riêng: chỉ hiện khi người dùng bậ
 
 | # | Việc | Người làm | Cần xong trước |
 |---|---|---|---|
-| S1 | **Công tắc và phần nâng cao.**<br>• Cờ, hook, công tắc trong Settings → Chung.<br>• Ẩn theo cờ ở menu "…" (gom Chia khung thành một mục), khung phải, khung dưới, xem code, thanh trạng thái, phím tắt.<br>• Bỏ cảnh báo Beta và tour tự chạy.<br>• Kiểm `AIResultRow` trong `SearchResultItem.tsx` có hiện khi chưa cấu hình AI không; nếu có thì ẩn theo cờ. | Claude | — |
+| S1 | **Công tắc và phần nâng cao.**<br>• Cờ, hook, công tắc trong Settings → Chung.<br>• Ẩn theo cờ ở menu "…" (gom Chia khung thành một mục), khung phải, khung dưới, xem code, thanh trạng thái, phím tắt.<br>• Bỏ cảnh báo Beta và tour tự chạy.<br>• Kiểm `AIResultRow` trong `SearchResultItem.tsx` có hiện khi chưa cấu hình AI không; nếu có thì ẩn theo cờ. | Claude | — (**xong**, xem phần 9) |
 | S2 | **Home gọn:** tách khối chat AI ra component, chỉ hiện khi bật công tắc; bỏ lời chào | Antigravity | S1 |
 | S3 | **Sidebar:** gộp Vị trí; Gần đây, Bộ sưu tập, Cây thư mục thành tùy chọn, mặc định ẩn | Antigravity | S1 |
 | S4 | **Settings:** gom còn 5 tab; ẩn 6 tab nâng cao khi công tắc tắt; thêm mục "Hiện trong sidebar" | Claude | S1, S3 |
@@ -133,3 +133,40 @@ U5 (xem trên Mac, pull request) → S1–S5 → đợt 3 của Phase 3.
 
 - **3.4b** (API coverage, Rust) không đụng giao diện nên làm song song được.
 - **3.8** (giao diện coverage) nên làm sau S4, để đặt đúng chỗ trong giao diện mới.
+
+## 9. Ghi chú sau khi làm S1
+
+**Đã làm:**
+
+- Cờ `advancedFeatures` trong `lib/ui-state.ts` và hook `useAdvancedFeatures()` trong `hooks/use-advanced-features.ts`. Công tắc nằm ở Settings → Chung → Nâng cao.
+- `useAdvancedPanelGuard` (gọi trong `pages/xplorer.tsx`) đóng khung phải hoặc khung dưới đang ở tab nâng cao: tab lưu từ lần trước, tab đang mở lúc tắt công tắc, hay tab mở từ chỗ bị sót.
+- **Ẩn khi công tắc tắt:**
+  - **Menu "…":** Chat mới, Agents, Hiệu năng, Extension, Marketplace, panel của extension. Xem trước và Tìm trong nội dung hiện thẳng, không nằm trong nhóm. Chia phải và Chia dưới gom vào mục "Chia khung".
+  - **Khung dưới:** tab Terminal, Agents, tab của extension.
+  - **Sidebar:** tab của extension.
+  - **Thanh trạng thái:** git, vị trí con trỏ, mã hóa, kiểu xuống dòng. App cũng không tra git và không đọc file để đoán mã hóa.
+  - **Xem code:** nút AI.
+  - **Tìm kiếm:** nút chuyển Local/AI và nút "Try AI search". Kết quả AI (`AIResultRow`) chỉ hiện ở chế độ AI, nên cũng không còn hiện.
+  - **Menu chuột phải:** Mở trong Terminal (thư mục, file, chỗ trống) và Mới ▸ Chat.
+  - **Menu file trong "…":** Mở trong Terminal.
+  - **Command palette:** lệnh Bật/tắt Terminal.
+- **Phím tắt không chạy khi tắt:** Cmd+K (Agent Launcher), Cmd+Shift+A (Agent Workspace), phím mở Terminal, và sự kiện `xplorer-ai-chat-request` (mở chat từ chỗ khác).
+- **Lần mở đầu:**
+  - Cảnh báo Beta chỉ mở khi người dùng bấm "Hiện lại" trong Settings.
+  - Tour không tự chạy; vẫn mở được bằng nút trong Settings.
+- "Reset All" trong Settings tắt cả công tắc này.
+- **Bỏ Sao chép, Cắt, Dán, Xóa khỏi menu "…"** (người dùng chọn ngày 22/12). Các thao tác này vẫn có ở menu chuột phải, phím tắt và command palette. Bỏ luôn hàm xóa riêng của menu này trong `use-xplorer-actions.ts` và các props chỉ dùng để truyền nó.
+- **Kiểm:**
+  - `tsc` đạt.
+  - `eslint .` không có lỗi. 44 cảnh báo đều ở file không sửa.
+  - 527 test trong 22 file liên quan đạt.
+  - Test mới: `use-advanced-features`, `BetaWarningDialog`, `context-menu-factory-advanced`, thêm vào `ui-state`, `settings`, `TopBar`, `BottomPanel`, `StatusBar`, `OperationBar`, `SearchResultsPanel`, `use-command-palette-commands`.
+
+**Phát hiện thêm, chưa xử lý:**
+
+- **Menu "…" dài hơn đã đếm ở phần 1.** Khi đang ở một thư mục, khung đang chọn thêm thao tác file vào đầu menu (từ `OperationBar.tsx`). Sau khi bỏ 4 mục ở trên, còn 7: Thư mục mới, File mới, Nén, Giải nén, Sao chép đường dẫn, Bản đồ dung lượng, Thuộc tính. Menu vì vậy có khoảng 16 mục khi đang ở thư mục, không phải 9.
+- **Danh sách phím tắt trong Settings vẫn ghi phím của phần bị ẩn.** Để S4 xử lý.
+- **Khối chat AI trên Home vẫn hiện** cho tới S2.
+- **Tab Settings nâng cao vẫn hiện** cho tới S4.
+- **Mở file `.chat` đã có** vẫn vào màn hình chat. Để nguyên, vì người dùng chủ động mở file đó.
+

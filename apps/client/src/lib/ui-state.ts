@@ -49,6 +49,36 @@ export const saveColoredFileIcons = (enabled: boolean): void => {
   applyColoredFileIcons(enabled);
 };
 
+/** Fired on `window` when the advanced features switch changes. */
+export const ADVANCED_FEATURES_EVENT = 'xplorer:advanced-features-changed';
+
+/**
+ * AI, agents, terminal, developer details and extension panels stay hidden
+ * until the user turns this on. Off unless saved as on, for existing users too.
+ */
+export const loadAdvancedFeatures = (): boolean => readUiState().advancedFeatures === true;
+
+export const saveAdvancedFeatures = (enabled: boolean): void => {
+  patchUiState({ advancedFeatures: enabled });
+  window.dispatchEvent(new Event(ADVANCED_FEATURES_EVENT));
+};
+
+/** Right panels shown with advanced features off; every other panel is advanced. */
+const BASIC_RIGHT_PANELS: ReadonlySet<string> = new Set(['preview', 'tokenizer']);
+
+/** Bottom panel tabs shown with advanced features off; terminal, agents and extension tabs are advanced. */
+const BASIC_BOTTOM_TABS: ReadonlySet<string> = new Set([
+  'activity-log',
+  'notifications',
+  'clipboard',
+  'changes',
+  'properties',
+]);
+
+export const isAdvancedRightPanel = (id: string): boolean => !BASIC_RIGHT_PANELS.has(id);
+
+export const isAdvancedBottomTab = (id: string): boolean => !BASIC_BOTTOM_TABS.has(id);
+
 /** Applies the saved coloured file icon preference before the first render. */
 export const startColoredFileIcons = (): void => {
   applyColoredFileIcons(loadColoredFileIcons());

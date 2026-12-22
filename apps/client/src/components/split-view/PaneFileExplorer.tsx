@@ -12,7 +12,6 @@ import {
   type SortField,
 } from '@/lib/utils';
 import OperationBar from '@/components/explorer/OperationBar';
-import { useClipboardContext } from '@/contexts/ExplorerContext';
 import FileGrid from '@/components/explorer/FileGrid';
 import { SizeDistributionChart } from '@/components/explorer/SizeDistributionChart';
 import FolderColorLegend from '@/components/explorer/FolderColorLegend';
@@ -36,7 +35,6 @@ interface PaneFileExplorerProps {
   currentPath: string;
   groupId: string;
   handleCreateFolder: () => void;
-  handleDelete: () => void;
   handleFileClick: (file: FileEntry, event: React.MouseEvent) => void;
   handleFileDoubleClick: (file: FileEntry) => void;
   onFileRightClick: (file: FileEntry, event: React.MouseEvent) => void;
@@ -78,7 +76,6 @@ const PaneFileExplorer = React.memo(
     currentPath,
     groupId,
     handleCreateFolder,
-    handleDelete,
     handleFileClick,
     handleFileDoubleClick,
     onFileRightClick,
@@ -126,7 +123,6 @@ const PaneFileExplorer = React.memo(
       }
       prevFilesLenRef.current = newLen;
     }, [sortedFiles]);
-    const clipboardCtx = useClipboardContext();
 
     // ── Smart view detection ──────────────────────────────────────────────────
     const { suggestedView, setSavedView, clearSavedView, isAutoDetected } = useSmartView(
@@ -198,8 +194,6 @@ const PaneFileExplorer = React.memo(
           groupByDate={groupByDate}
           setGroupByDate={setGroupByDate}
           handleCreateFolder={handleCreateFolder}
-          handleDelete={handleDelete}
-          selectedFiles={selectedFiles}
           setBottomPanelCollapsed={setBottomPanelCollapsed}
           setBottomPanelTab={setBottomPanelTab}
           onSelectAll={() => {
@@ -236,10 +230,6 @@ const PaneFileExplorer = React.memo(
               : undefined
           }
           currentPath={currentPath}
-          onCopy={clipboardCtx.copySelectedFiles}
-          onCut={clipboardCtx.cutSelectedFiles}
-          onPaste={clipboardCtx.pasteFiles}
-          hasClipboard={clipboardCtx.hasClipboard}
         />
 
         <div ref={scrollContainerRef} className="flex-1 overflow-auto p-4">

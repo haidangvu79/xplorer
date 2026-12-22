@@ -159,7 +159,8 @@ export const NoResultsState = ({
 }: {
   query: string;
   searchMode: SearchMode;
-  onSwitchToAi: () => void;
+  /** Leave out to hide the AI search button. */
+  onSwitchToAi?: () => void;
   onSearchContents?: () => void;
   isContentSearching?: boolean;
 }) => {
@@ -243,7 +244,7 @@ export const NoResultsState = ({
           )}
         </button>
       )}
-      {searchMode === 'local' && trimmed && (
+      {searchMode === 'local' && trimmed && onSwitchToAi && (
         <button
           type="button"
           onClick={onSwitchToAi}
