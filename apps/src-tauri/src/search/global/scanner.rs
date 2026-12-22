@@ -79,7 +79,7 @@ pub fn issue_kind(e: &std::io::Error) -> &'static str {
     }
 }
 
-fn mtime_secs(m: &Metadata) -> i64 {
+pub(crate) fn mtime_secs(m: &Metadata) -> i64 {
     m.modified()
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
@@ -88,14 +88,14 @@ fn mtime_secs(m: &Metadata) -> i64 {
 }
 
 #[cfg(target_os = "macos")]
-fn is_dataless(m: &Metadata) -> bool {
+pub(crate) fn is_dataless(m: &Metadata) -> bool {
     use std::os::macos::fs::MetadataExt;
     const SF_DATALESS: u32 = 0x4000_0000;
     m.st_flags() & SF_DATALESS != 0
 }
 
 #[cfg(not(target_os = "macos"))]
-fn is_dataless(_m: &Metadata) -> bool {
+pub(crate) fn is_dataless(_m: &Metadata) -> bool {
     false
 }
 

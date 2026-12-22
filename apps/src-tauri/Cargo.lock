@@ -7917,6 +7917,7 @@ dependencies = [
  "notify",
  "notify-debouncer-full",
  "num_cpus",
+ "objc2",
  "ollama-rs",
  "pdf-extract",
  "portable-pty",

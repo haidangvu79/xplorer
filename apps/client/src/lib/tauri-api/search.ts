@@ -11,6 +11,12 @@ import type {
   StructuredQuery,
   TokenizerSettings,
   GrepSearchMatch,
+  ContentExcerpt,
+  ContentIndexSettings,
+  ContentIndexStatus,
+  ContentProblem,
+  ContentQuery,
+  ContentSearchResponse,
   GlobalIndexSettings,
   GlobalIndexStatus,
   GlobalQuery,
@@ -203,3 +209,38 @@ export const resumeGlobalScan = async (): Promise<void> => await transport('resu
 
 export const getGlobalIndexStatus = async (): Promise<GlobalIndexStatus> =>
   await transport('get_global_index_status');
+
+// ── SmartFile content search ───────────────────────────────────────────────
+
+/** Search the text of documents. A new call stops the one before it. */
+export const contentSearch = async (query: ContentQuery): Promise<ContentSearchResponse> =>
+  await transport('content_search', { query });
+
+/** The matching passage of a result that came without one */
+export const contentExcerpt = async (path: string, query: string): Promise<ContentExcerpt | null> =>
+  await transport('content_excerpt', { path, query });
+
+export const getContentIndexSettings = async (): Promise<ContentIndexSettings> =>
+  await transport('get_content_index_settings');
+
+export const setContentIndexSettings = async (settings: ContentIndexSettings): Promise<void> =>
+  await transport('set_content_index_settings', { settings });
+
+export const getContentIndexStatus = async (): Promise<ContentIndexStatus> =>
+  await transport('get_content_index_status');
+
+/** Files that could not be read and why, newest first */
+export const getContentIndexProblems = async (
+  problem?: ContentProblem,
+  limit?: number,
+): Promise<Array<{ path: string; problem: ContentProblem }>> =>
+  await transport('get_content_index_problems', {
+    problem: problem ?? null,
+    limit: limit ?? null,
+  });
+
+export const pauseContentIndex = async (paused: boolean): Promise<void> =>
+  await transport('pause_content_index', { paused });
+
+/** Switch the content search off and delete its index */
+export const clearContentIndex = async (): Promise<void> => await transport('clear_content_index');
