@@ -1,0 +1,135 @@
+# UI_SIMPLE_PLAN — Giao diện đơn giản mặc định
+
+Trạng thái (22/12/2026): **Đã duyệt, chưa làm.** Bắt đầu sau khi người dùng xem U5 trên Mac.
+
+Mục tiêu: người mới mở app chỉ thấy những gì cần để tìm, mở và sắp xếp file, gần với Finder và File Explorer của Windows. Các tính năng khác vẫn còn và hiện lại khi bật một công tắc.
+
+Làm sau U5 của `UI_NEUTRAL_PLAN.md`. Ảnh app thật trên Mac sẽ cho biết chỗ nào rối nhất để làm trước.
+
+## Nguyên tắc
+
+- **Không xóa tính năng.** AI, công cụ lập trình và extension nằm sau công tắc **"Tính năng nâng cao"** (Advanced features) trong Settings → Chung. Công tắc **tắt mặc định**.
+- **Bật công tắc thì mọi thứ hiện lại như hiện nay.** Phần nâng cao giữ nguyên giao diện, không làm lại.
+- **Mỗi việc chỉ có một chỗ.** Bỏ các phần trùng ý, ví dụ Gần đây vừa ở Home vừa ở sidebar.
+- **Lần mở đầu không có popup.**
+
+Ngoài phạm vi: menu chuột phải và thanh trên cùng (đã gọn), đổi tên hay icon app, xóa code.
+
+## 1. Hiện trạng
+
+Đọc code ngày 22/12 trên `feature/ui-neutral-u5`.
+
+| Chỗ | Hiện tại | File |
+|---|---|---|
+| Trang Home (màn hình đầu tiên) | Lời chào; 6 ô thư mục, Thùng rác, ổ đĩa; thư mục gần đây; file gần đây; khung chat AI với 3 gợi ý và nút duyệt lệnh | `pages/HomePage.tsx` (892 dòng) |
+| Menu "…" | 16 mục cố định, thêm panel của extension nếu có: Lên thư mục cha, Làm mới, Chat mới, Tab mới, Chia phải, Chia dưới, Bộ lọc nhanh, 7 panel (Xem trước, Tìm trong nội dung, Chat, Agents, Hiệu năng, Extension, Marketplace), Khung dưới, Settings | `components/explorer/top-bar/MoreMenu.tsx` |
+| Sidebar | 6 phần: Quick Access, Gần đây, Yêu thích, Bộ sưu tập, Ổ đĩa, Cây thư mục. Quick Access và Yêu thích cùng là "chỗ hay vào" | `components/explorer/LeftSidebar.tsx`; mặc định mở/đóng ở `hooks/use-sidebar-resize.ts:22` |
+| Settings | 14 tab: Chung, Trình duyệt file, Mở bằng, Menu chuột phải, AI Agent, Quyền (của agent), Lập chỉ mục, Phím tắt, Marketplace, Trợ năng, Sao lưu, Lịch sử thao tác, Phiên bản file, Giới thiệu | `pages/settings.tsx` |
+| Thanh trạng thái | Số mục, mục đã chọn và dung lượng, dung lượng trống; thêm nhánh git và số file đổi, vị trí con trỏ, mã hóa và kiểu xuống dòng khi mở editor | `components/StatusBar.tsx` |
+| Khung dưới | Terminal, Activity log, Changes, Clipboard, Notifications, Properties, Agents | `components/panels/BottomPanel.tsx` |
+| Lần mở đầu | Cảnh báo Beta, rồi tour tự chạy sau 0,8 giây. Mở khung chat lần đầu thì có thêm thẻ giới thiệu AI | `components/dialogs/BetaWarningDialog.tsx`, `hooks/use-xplorer-effects.ts:609`, `components/panels/ChatOnboarding.tsx` |
+| Nút AI ở chỗ khác | Hành động AI khi xem code | `components/previews/CodeAIActions.tsx` |
+
+Đường dẫn tính từ `apps/client/src/`.
+
+Đã gọn, giữ nguyên:
+
+- Thanh trên cùng sau U2.
+- Menu chuột phải: khoảng 10 mục chính, phần còn lại nằm trong "More".
+- Extension không cài sẵn: app chỉ nạp những gì người dùng đã cài.
+
+## 2. Mặc định mới
+
+| Chỗ | Công tắc tắt (mặc định) | Công tắc bật thêm |
+|---|---|---|
+| Home | **Vị trí:** 6 ô thư mục, Thùng rác, ổ đĩa. **Gần đây:** thư mục và file. Không lời chào, không chat AI | Khung chat AI như hiện nay |
+| Menu "…" | 9 mục: Lên thư mục cha, Làm mới, Tab mới, Chia khung ▸ (phải, dưới), Bộ lọc nhanh, Khung xem trước, Tìm trong nội dung, Khung dưới, Settings | Chat mới, Agents, Hiệu năng, Extension, Marketplace, panel của extension |
+| Sidebar | 2 phần: **Vị trí** (Quick Access và Yêu thích gộp lại) và **Ổ đĩa**. Gần đây, Bộ sưu tập, Cây thư mục bật riêng trong Settings | Không đổi: sidebar không theo công tắc, chọn riêng từng phần |
+| Settings | 5 tab: **Chung** (gồm Trợ năng, Sao lưu), **Trình duyệt file** (gồm Mở bằng, Hiện trong sidebar), **Tìm kiếm**, **Phím tắt**, **Giới thiệu** | AI Agent, Quyền, Menu chuột phải, Marketplace, Lịch sử thao tác, Phiên bản file |
+| Thanh trạng thái | Số mục, mục đã chọn và dung lượng, dung lượng trống | Git và thông tin editor |
+| Khung dưới | Activity log, Changes, Clipboard, Notifications, Properties | Terminal, Agents |
+| Xem code | Không có nút AI | Nút AI |
+| Lần mở đầu | Không popup. Tour vẫn mở được từ Settings → Chung | Như cột bên trái |
+| Phím tắt của phần bị ẩn | Không chạy | Chạy |
+
+Chỉ báo Vim đã là tùy chọn riêng: chỉ hiện khi người dùng bật chế độ Vim, nên giữ nguyên.
+
+## 3. Quyết định kỹ thuật
+
+- **Một cờ duy nhất:**
+  - Thêm `advancedFeatures` vào `lib/ui-state.ts`, theo mẫu của `coloredFileIcons`: các hàm load/save và một sự kiện khi đổi.
+  - Thêm hook `useAdvancedFeatures()`. Mọi chỗ ẩn/hiện đọc cùng cờ này, không tự đọc `localStorage`.
+- **Ẩn nghĩa là không render và không đăng ký phím tắt.**
+  - Code, dữ liệu và cấu hình AI giữ nguyên.
+  - Việc chạy nền (lập chỉ mục, phiên bản file) không đổi.
+- **Tắt công tắc khi khung AI, Agents hay Terminal đang mở:** đóng khung đó ngay, không cần khởi động lại.
+- **Nơi khác yêu cầu mở chat** (sự kiện `xplorer-ai-chat-request`) bị bỏ qua khi công tắc tắt.
+- **Sidebar lưu riêng** trong `sidebarSections`, không gắn với công tắc. Gộp Quick Access và Yêu thích chỉ ở phần hiển thị:
+  - Quick Access là thư mục hệ thống cố định.
+  - Yêu thích là bookmark lưu ở Rust (`TauriAPI.getBookmarks`).
+  - Hai nguồn dữ liệu này giữ nguyên.
+- **Gom tab Settings:**
+  - Tab mới render lại component của tab cũ, không viết lại nội dung.
+  - Mã tab cũ (ví dụ `accessibility`, `file-associations`) được chuyển sang tab mới, để chỗ nào đang mở thẳng tab cũ vẫn chạy.
+  - Tab nâng cao mở khi công tắc tắt thì về tab Chung.
+- **File gần 1000 dòng:**
+  - `HomePage.tsx` có 892 dòng. Tách khối chat AI ra `HomeAgentChat.tsx` thay vì sửa tại chỗ.
+  - `MainLayout.tsx` có 760 dòng. Không viết thêm vào file này.
+- **i18n:** key mới có ở cả 4 ngôn ngữ.
+
+## 4. Các bước
+
+| # | Việc | Người làm | Cần xong trước |
+|---|---|---|---|
+| S1 | **Công tắc và phần nâng cao.**<br>• Cờ, hook, công tắc trong Settings → Chung.<br>• Ẩn theo cờ ở menu "…" (gom Chia khung thành một mục), khung phải, khung dưới, xem code, thanh trạng thái, phím tắt.<br>• Bỏ cảnh báo Beta và tour tự chạy.<br>• Kiểm `AIResultRow` trong `SearchResultItem.tsx` có hiện khi chưa cấu hình AI không; nếu có thì ẩn theo cờ. | Claude | — |
+| S2 | **Home gọn:** tách khối chat AI ra component, chỉ hiện khi bật công tắc; bỏ lời chào | Antigravity | S1 |
+| S3 | **Sidebar:** gộp Vị trí; Gần đây, Bộ sưu tập, Cây thư mục thành tùy chọn, mặc định ẩn | Antigravity | S1 |
+| S4 | **Settings:** gom còn 5 tab; ẩn 6 tab nâng cao khi công tắc tắt; thêm mục "Hiện trong sidebar" | Claude | S1, S3 |
+| S5 | **Kiểm:** xem trên Mac ở cả hai trạng thái công tắc, đối chiếu danh sách chức năng, chạy test | Claude và người dùng | S1–S4 |
+
+S2 và S3 không sửa chung file nên chạy song song được, cách làm giống U3/U4:
+
+- Mỗi bước có worktree và nhánh riêng (`feature/ui-simple-s2`, `-s3`).
+- Bản giao việc ghi rõ file được sửa.
+- Claude chạy `tsc`, `vitest`, `eslint` và review.
+
+Nhánh chính của plan này: `feature/ui-simple`, tách từ `feature/ui-neutral-u5`, hoặc từ `claude/ui-neutral` nếu U5 đã được merge.
+
+## 5. Điều kiện hoàn thành
+
+- **Lập danh sách đối chiếu trước khi sửa:**
+  - Liệt kê mọi mục menu "…", tab Settings, tab khung dưới và phím tắt.
+  - Mỗi mục ghi "mặc định" hoặc "nâng cao".
+  - Sau khi sửa, kiểm từng mục ở cả hai trạng thái công tắc.
+- **Mở lần đầu với dữ liệu trống:**
+  - Không có popup.
+  - Home chỉ có Vị trí và Gần đây.
+  - Sidebar có 2 phần.
+  - Menu "…" có 9 mục.
+  - Settings có 5 tab.
+- **Bật công tắc:**
+  - Mọi mục "nâng cao" mở được như trước.
+  - Tắt lại thì ẩn ngay, không cần khởi động lại.
+- **Không còn dấu vết AI khi công tắc tắt:** không còn nút, gợi ý hay khung tự mở. Kiểm bằng cách bấm qua từng màn hình, rồi grep chỗ render `AgentService` và `xplorer-ai-chat-request`.
+- **`tsc`, `eslint` và test liên quan đạt.**
+  - Có test mới cho cờ và cho từng chỗ ẩn/hiện.
+  - Test cũ cho rằng các mục này luôn hiện thì bật cờ trong test.
+
+## 6. Người dùng đã chọn (22/12/2026)
+
+1. **Người đang dùng app, gồm cả người dùng, cũng về mặc định tắt.** Muốn dùng AI thì bật lại một lần.
+2. **Phím tắt của phần bị ẩn không chạy khi công tắc tắt,** để không có khung nào bất ngờ bật lên.
+3. **Giữ trang Home bản gọn,** không mở thẳng vào thư mục người dùng như Finder. Lý do: Home là nơi thấy file gần đây sau khi bỏ phần Gần đây khỏi sidebar.
+
+## 7. Rủi ro
+
+- Nhiều chỗ đọc cùng một cờ. Sót một chỗ thì tính năng lộ ra khi tắt hoặc mất khi bật. Danh sách đối chiếu ở phần 5 để bắt lỗi này.
+- Thêm nhiều file của Xplorer gốc bị sửa, nên gộp bản mới từ upstream sẽ khó hơn.
+- Người đã quen chỗ cũ (Quick Access tách khỏi Yêu thích, 14 tab) phải tìm lại.
+
+## 8. Thứ tự đề xuất
+
+U5 (xem trên Mac, pull request) → S1–S5 → đợt 3 của Phase 3.
+
+- **3.4b** (API coverage, Rust) không đụng giao diện nên làm song song được.
+- **3.8** (giao diện coverage) nên làm sau S4, để đặt đúng chỗ trong giao diện mới.

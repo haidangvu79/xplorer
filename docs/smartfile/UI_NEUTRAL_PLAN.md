@@ -107,7 +107,7 @@ U3 và U4 không đụng chung file nên làm song song được.
 - Bản giao việc ghi rõ file được sửa và quy tắc màu.
 - Claude chạy `tsc`, `vitest`, `eslint`, review diff và gửi lỗi lại trong cùng cuộc hội thoại.
 
-**Để sau:** Chat AI, Agent, Marketplace, Hiệu năng, Terminal và extension có sẵn vẫn nhận màu mới từ biến, nhưng chỉ sửa tay chỗ không đọc được. Việc làm đẹp các phần này không nằm trong plan.
+**Để sau:** Chat AI, Agent, Marketplace, Hiệu năng, Terminal và extension có sẵn vẫn nhận màu mới từ biến, nhưng chỉ sửa tay chỗ không đọc được. Việc làm đẹp các phần này không nằm trong plan. Ẩn chúng khỏi giao diện mặc định: xem `UI_SIMPLE_PLAN.md`.
 
 **Thứ tự chung:** merge đợt 2 → U1 đến U5 → đợt 3 (coverage, đo tốc độ, báo cáo Phase 3). Giao diện coverage của đợt 3 nhờ đó làm luôn trên giao diện mới.
 
