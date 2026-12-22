@@ -72,7 +72,7 @@ body {
   --secondary-foreground: #1a1a1a;
   --accent: #eeeeee;
   --accent-foreground: #1a1a1a;
-  --destructive: #c0392b;
+  --destructive: #a93226;
   --destructive-foreground: #ffffff;
   --ring: #7a7a7a;
   --xp-bg: #ffffff;
@@ -100,14 +100,16 @@ body {
   --xp-selected: #e4e4e4;
   --xp-focus: #7a7a7a;
   --xp-icon: #5c5c5c;
-  --xp-red: #c0392b;
-  --xp-green: #2e7d4f;
-  --xp-orange: #b45f1a;
-  --xp-yellow: #8a6a00;
-  --xp-pink: #a8446f;
-  --xp-cyan: #2b7483;
+  /* Text in these stays at 4.5:1 or more on white, the sidebar, the selected
+     row and a 20% tint of itself, which is the strongest tint used behind text. */
+  --xp-red: #a93226;
+  --xp-green: #276a43;
+  --xp-orange: #904c15;
+  --xp-yellow: #765a00;
+  --xp-pink: #983e64;
+  --xp-cyan: #266674;
   --xp-code-keyword: #7a3e9d;
-  --xp-code-function: #2563a8;
+  --xp-code-function: #245fa1;
   --glow-blue: none;
   --glow-purple: none;
   --glow-pink: none;
@@ -160,7 +162,7 @@ body {
   --xp-selected: #333333;
   --xp-focus: #9a9a9a;
   --xp-icon: #b0b0b0;
-  --xp-red: #ec8078;
+  --xp-red: #ec837b;
   --xp-green: #6cc596;
   --xp-orange: #e0a06a;
   --xp-yellow: #d9bd62;
@@ -226,7 +228,7 @@ body {
     --xp-selected: #333333;
     --xp-focus: #9a9a9a;
     --xp-icon: #b0b0b0;
-    --xp-red: #ec8078;
+    --xp-red: #ec837b;
     --xp-green: #6cc596;
     --xp-orange: #e0a06a;
     --xp-yellow: #d9bd62;

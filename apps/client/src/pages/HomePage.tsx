@@ -801,7 +801,7 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
                       <div className="flex gap-2">
                         <button
                           onClick={() => handleApproval(tc.id, 'allow_once')}
-                          className="rounded border border-xp-green/40 bg-xp-green/15 px-3 py-1 text-xs font-medium text-xp-green transition-colors hover:bg-xp-green/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+                          className="rounded border border-xp-green/40 bg-xp-green/15 px-3 py-1 text-xs font-medium text-xp-green transition-colors hover:bg-xp-green/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                         >
                           {t('home.thisTime')}
                         </button>

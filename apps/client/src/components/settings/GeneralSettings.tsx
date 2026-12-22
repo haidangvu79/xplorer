@@ -263,7 +263,7 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
             resetBetaWarning();
             setLocation('/');
           }}
-          className="flex items-center gap-2 rounded-md border border-xp-orange/40 bg-xp-orange/15 px-3 py-2 text-sm font-medium text-xp-orange transition-colors hover:bg-xp-orange/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+          className="flex items-center gap-2 rounded-md border border-xp-orange/40 bg-xp-orange/15 px-3 py-2 text-sm font-medium text-xp-orange transition-colors hover:bg-xp-orange/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >
           {t('settings.general.showWarning')}
         </button>

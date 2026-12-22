@@ -249,7 +249,7 @@ const GlobalIndexSettings = () => {
           onClick={() => update({ enabled: !settings.enabled })}
           className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
             settings.enabled
-              ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/25'
+              ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/20'
               : 'border-xp-border bg-xp-surface-light text-xp-text-secondary hover:text-xp-text'
           }`}
         >
@@ -296,7 +296,7 @@ const GlobalIndexSettings = () => {
             </button>
             <button
               onClick={() => run(() => TauriAPI.cancelGlobalScan())}
-              className="rounded-md border border-xp-red/40 bg-xp-red/15 px-4 py-2 text-sm font-medium text-xp-red transition-colors hover:bg-xp-red/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+              className="rounded-md border border-xp-red/40 bg-xp-red/15 px-4 py-2 text-sm font-medium text-xp-red transition-colors hover:bg-xp-red/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             >
               {t('settings.globalIndex.cancel')}
             </button>

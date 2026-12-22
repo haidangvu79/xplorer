@@ -10,7 +10,7 @@ export const Badge = ({ variant = 'default', className = '', children }: BadgePr
   const baseClasses =
     'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-xp-focus focus:ring-offset-2 focus:ring-offset-xp-bg';
 
-  // Meaning colours sit on an 8% tint: at 15% the text drops under 4.5:1 in Light.
+  // Meaning colours sit on a light tint of themselves, which keeps the text above 4.5:1.
   const variantClasses = {
     default: 'bg-xp-surface-light text-xp-text',
     secondary: 'bg-xp-surface-light text-xp-text-secondary',

@@ -144,7 +144,7 @@ export const PermToggle = ({ enabled, onChange }: { enabled: boolean; onChange: 
     onClick={onChange}
     className={`rounded-md border px-3 py-1 text-xs font-semibold tracking-wide transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
       enabled
-        ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/25'
+        ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/20'
         : 'border-xp-red/30 bg-xp-red/10 text-xp-red hover:bg-xp-red/20'
     }`}
   >

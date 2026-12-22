@@ -252,7 +252,7 @@ const TokenizerSettingsComponent = ({ className }: TokenizerSettingsProps) => {
           onClick={() => setSettings((prev) => ({ ...prev, enabled: !prev.enabled }))}
           className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
             settings.enabled
-              ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/25'
+              ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/20'
               : 'border-xp-border bg-xp-surface-light text-xp-text-secondary hover:text-xp-text'
           }`}
         >
@@ -270,7 +270,7 @@ const TokenizerSettingsComponent = ({ className }: TokenizerSettingsProps) => {
           onClick={() => toggleAutoWhitelist(!autoWhitelist)}
           className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
             autoWhitelist
-              ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/25'
+              ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/20'
               : 'border-xp-border bg-xp-surface-light text-xp-text-secondary hover:text-xp-text'
           }`}
         >
