@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AlertTriangle, FileIcon, FolderIcon, Scale, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { TauriAPI } from '@/lib/tauri-api';
 import { formatFileSize } from '@/lib/utils';
 
@@ -135,26 +132,26 @@ const CompareFilesDialog = ({
 
     if (!info) {
       return (
-        <Badge variant="destructive" className="text-xs">
+        <span className="inline-flex items-center rounded-full border border-xp-red/30 bg-xp-red/15 px-2.5 py-0.5 text-xs font-semibold text-xp-red">
           {t('dialogs.compareFiles.invalidFile')}
-        </Badge>
+        </span>
       );
     }
 
     if (info.isDir) {
       return (
-        <Badge variant="secondary" className="gap-1 text-xs">
+        <span className="inline-flex items-center gap-1 rounded-full border border-xp-border bg-xp-surface-light px-2.5 py-0.5 text-xs font-semibold text-xp-text-secondary">
           <FolderIcon className="h-3 w-3" />
           {t('dialogs.compareFiles.directoryNotSupported')}
-        </Badge>
+        </span>
       );
     }
 
     return (
-      <Badge variant="outline" className="gap-1 text-xs">
+      <span className="inline-flex items-center gap-1 rounded-full border border-xp-border bg-xp-surface-light px-2.5 py-0.5 text-xs font-semibold text-xp-text">
         <FileIcon className="h-3 w-3" />
         {formatFileSize(info.size)}
-      </Badge>
+      </span>
     );
   };
 
@@ -164,37 +161,45 @@ const CompareFilesDialog = ({
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="flex items-center gap-2">
-              <Scale className="h-5 w-5" />
+              <Scale className="h-5 w-5 text-xp-text-secondary" />
               {t('dialogs.compareFiles.title')}
             </DialogTitle>
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-8 items-center justify-center rounded-md px-2 text-xp-text-secondary transition-colors hover:bg-xp-surface-light hover:text-xp-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+            >
               <X className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="file1" className="text-sm font-medium">
+              <Label htmlFor="file1" className="text-sm font-medium text-xp-text">
                 {t('dialogs.compareFiles.firstFile')}
               </Label>
               <div className="flex gap-2">
-                <Input
+                <input
                   id="file1"
                   placeholder={t('dialogs.compareFiles.firstFilePlaceholder')}
                   value={file1Path}
                   onChange={(e) => handleFile1Change(e.target.value)}
-                  className="flex-1"
+                  className="h-10 flex-1 rounded-md border border-xp-border bg-xp-field px-3 py-2 text-sm text-xp-text placeholder:text-xp-text-muted focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                 />
-                <Button variant="outline" onClick={() => selectFile(1)} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => selectFile(1)}
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-xp-border bg-xp-surface px-4 py-2 text-sm font-medium text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+                >
                   {t('common.browse')}
-                </Button>
+                </button>
               </div>
               <div className="flex min-h-6 items-center">
                 {renderFileInfo(file1Info, file1Path)}
                 {file1Path && file1Info && (
-                  <span className="ml-2 truncate font-mono text-xs text-gray-600">
+                  <span className="ml-2 truncate font-mono text-xs text-xp-text-secondary">
                     {file1Info.name}
                   </span>
                 )}
@@ -202,25 +207,29 @@ const CompareFilesDialog = ({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="file2" className="text-sm font-medium">
+              <Label htmlFor="file2" className="text-sm font-medium text-xp-text">
                 {t('dialogs.compareFiles.secondFile')}
               </Label>
               <div className="flex gap-2">
-                <Input
+                <input
                   id="file2"
                   placeholder={t('dialogs.compareFiles.secondFilePlaceholder')}
                   value={file2Path}
                   onChange={(e) => handleFile2Change(e.target.value)}
-                  className="flex-1"
+                  className="h-10 flex-1 rounded-md border border-xp-border bg-xp-field px-3 py-2 text-sm text-xp-text placeholder:text-xp-text-muted focus:border-xp-focus focus:outline-none focus:ring-2 focus:ring-xp-focus/40"
                 />
-                <Button variant="outline" onClick={() => selectFile(2)} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => selectFile(2)}
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-xp-border bg-xp-surface px-4 py-2 text-sm font-medium text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+                >
                   {t('common.browse')}
-                </Button>
+                </button>
               </div>
               <div className="flex min-h-6 items-center">
                 {renderFileInfo(file2Info, file2Path)}
                 {file2Path && file2Info && (
-                  <span className="ml-2 truncate font-mono text-xs text-gray-600">
+                  <span className="ml-2 truncate font-mono text-xs text-xp-text-secondary">
                     {file2Info.name}
                   </span>
                 )}
@@ -229,15 +238,15 @@ const CompareFilesDialog = ({
           </div>
 
           {file1Path && file2Path && file1Path === file2Path && (
-            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-              <div className="text-sm text-yellow-800">
+            <div className="rounded-lg border border-xp-yellow/30 bg-xp-yellow/15 p-3">
+              <div className="text-sm text-xp-yellow">
                 <AlertTriangle size={14} className="mr-1 inline-block" />{' '}
                 {t('dialogs.compareFiles.sameFileWarning')}
               </div>
             </div>
           )}
 
-          <div className="space-y-1 text-xs text-gray-500">
+          <div className="space-y-1 text-xs text-xp-text-muted">
             <div>• {t('dialogs.compareFiles.hintRegularFiles')}</div>
             <div>• {t('dialogs.compareFiles.hintLargeFiles')}</div>
             <div>• {t('dialogs.compareFiles.hintBinaryFiles')}</div>
@@ -245,18 +254,23 @@ const CompareFilesDialog = ({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 border-t pt-4">
-          <Button variant="outline" onClick={onClose}>
+        <div className="flex justify-end gap-2 border-t border-xp-border pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-10 items-center justify-center rounded-md border border-xp-border bg-xp-surface px-4 py-2 text-sm font-medium text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+          >
             {t('common.cancel')}
-          </Button>
-          <Button
+          </button>
+          <button
+            type="button"
             onClick={handleCompare}
             disabled={!canCompare || file1Path === file2Path}
-            className="gap-2"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-xp-fill px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:pointer-events-none disabled:opacity-50"
           >
             <Scale className="h-4 w-4" />
             {t('dialogs.compareFiles.compareButton')}
-          </Button>
+          </button>
         </div>
       </DialogContent>
     </Dialog>

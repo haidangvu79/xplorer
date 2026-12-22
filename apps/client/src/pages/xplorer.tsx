@@ -16,6 +16,7 @@ import { useTerminal } from '@/hooks/use-terminal';
 import { useThemeManager } from '@/hooks/use-theme-manager';
 import { useFocusChangeTracker } from '@/hooks/use-focus-change-tracker';
 import { useLayoutState } from '@/hooks/use-layout-state';
+import { useAdvancedPanelGuard } from '@/hooks/use-advanced-features';
 import { useXplorerActions } from '@/hooks/use-xplorer-actions';
 import { useXplorerEffects } from '@/hooks/use-xplorer-effects';
 
@@ -55,6 +56,7 @@ const ExplorerUnified = () => {
 
   // ── Layout state ────────────────────────────────────────────────────────────
   const layout = useLayoutState();
+  useAdvancedPanelGuard(layout);
 
   // File conflict dialog state
   const [fileConflict, setFileConflict] = useState<{

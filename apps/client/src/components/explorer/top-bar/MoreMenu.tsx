@@ -23,10 +23,12 @@ import { useTranslation } from 'react-i18next';
 import AgentStatusIndicator from '@/components/panels/agent-manager/AgentStatusIndicator';
 import { useTopBarSlots } from '@/contexts/TopBarSlotsContext';
 import { useWindowEvent } from '@/hooks/use-window-event';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import { type FileCollection, getAllCollections, isQuickFilter } from '@/lib/collections';
 import { ROOT_PATH } from '@/lib/constants';
 import { extensionHost } from '@/lib/extension-host';
 import { TauriAPI } from '@/lib/tauri-api';
+import { isAdvancedRightPanel } from '@/lib/ui-state';
 import { renderIcon } from '@/lib/utils';
 import { MenuGroup, MenuItem, MenuSeparator } from './MenuItem';
 
@@ -86,7 +88,10 @@ const MoreMenu = ({
   const setOpen = slots?.setMenuOpen;
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [group, setGroup] = useState<'filters' | 'panels' | null>(null);
+  const [group, setGroup] = useState<'split' | 'filters' | 'panels' | null>(null);
+  const toggleGroup = (next: 'split' | 'filters' | 'panels') =>
+    setGroup(group === next ? null : next);
+  const advanced = useAdvancedFeatures();
   const extensionPanels = useExtensionPanels();
   const [quickFilters, setQuickFilters] = useState<FileCollection[]>(() =>
     getAllCollections().filter(isQuickFilter),
@@ -147,6 +152,12 @@ const MoreMenu = ({
     { id: 'marketplace', icon: <ShoppingCart size={14} />, label: t('topBar.panels.marketplace') },
   ];
 
+  const panelItems = panels
+    .filter(({ id }) => advanced || !isAdvancedRightPanel(id))
+    .map(({ id, icon, label }) => (
+      <MenuItem key={id} icon={icon} label={label} onSelect={() => onOpenPanel?.(id)} />
+    ));
+
   return (
     <div
       ref={rootRef}
@@ -195,7 +206,7 @@ const MoreMenu = ({
               onSelect={refetch}
             />
           )}
-          {!currentPath.startsWith('xplorer://') && (
+          {advanced && !currentPath.startsWith('xplorer://') && (
             <MenuItem
               icon={<MessageSquarePlus size={14} />}
               label={t('topBar.newChat')}
@@ -206,26 +217,35 @@ const MoreMenu = ({
           {onAddTab && (
             <MenuItem icon={<Plus size={14} />} label={t('topBar.newTab')} onSelect={onAddTab} />
           )}
-          {onSplitRight && (
-            <MenuItem
+          {(onSplitRight || onSplitDown) && (
+            <MenuGroup
               icon={<Columns size={14} />}
-              label={t('topBar.splitRight')}
-              onSelect={onSplitRight}
-            />
-          )}
-          {onSplitDown && (
-            <MenuItem
-              icon={<Rows size={14} />}
-              label={t('topBar.splitDown')}
-              onSelect={onSplitDown}
-            />
+              label={t('topBar.split')}
+              open={group === 'split'}
+              onToggle={() => toggleGroup('split')}
+            >
+              {onSplitRight && (
+                <MenuItem
+                  icon={<Columns size={14} />}
+                  label={t('topBar.splitRight')}
+                  onSelect={onSplitRight}
+                />
+              )}
+              {onSplitDown && (
+                <MenuItem
+                  icon={<Rows size={14} />}
+                  label={t('topBar.splitDown')}
+                  onSelect={onSplitDown}
+                />
+              )}
+            </MenuGroup>
           )}
           <MenuSeparator />
           <MenuGroup
             icon={<Filter size={14} />}
             label={t('topBar.quickFilters')}
             open={group === 'filters'}
-            onToggle={() => setGroup(group === 'filters' ? null : 'filters')}
+            onToggle={() => toggleGroup('filters')}
           >
             {quickFilters.map((col) => (
               <MenuItem
@@ -237,16 +257,19 @@ const MoreMenu = ({
               />
             ))}
           </MenuGroup>
-          <MenuGroup
-            icon={<PanelRight size={14} />}
-            label={t('topBar.panels.title')}
-            open={group === 'panels'}
-            onToggle={() => setGroup(group === 'panels' ? null : 'panels')}
-          >
-            {panels.map(({ id, icon, label }) => (
-              <MenuItem key={id} icon={icon} label={label} onSelect={() => onOpenPanel?.(id)} />
-            ))}
-          </MenuGroup>
+          {advanced ? (
+            <MenuGroup
+              icon={<PanelRight size={14} />}
+              label={t('topBar.panels.title')}
+              open={group === 'panels'}
+              onToggle={() => toggleGroup('panels')}
+            >
+              {panelItems}
+            </MenuGroup>
+          ) : (
+            // Only the basic panels are left: show them without a group
+            panelItems
+          )}
           {onToggleBottomPanel && (
             <MenuItem
               icon={<PanelBottom size={14} />}

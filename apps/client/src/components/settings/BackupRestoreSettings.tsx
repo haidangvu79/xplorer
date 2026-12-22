@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Upload, Clock, CheckCircle, AlertTriangle, FileJson } from 'lucide-react';
-import { SectionTitle, SettingRow, Divider } from './shared';
+import { SectionTitle, SettingRow } from './shared';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 
 const EXPORT_VERSION = '0.4.0';
@@ -239,10 +239,7 @@ const BackupRestoreSettings = () => {
 
   return (
     <div className="space-y-1">
-      <SectionTitle
-        title={t('settings.backup.exportSection')}
-        description={t('settings.backup.exportSectionDesc')}
-      />
+      <SectionTitle title={t('settings.tabs.backup')} />
 
       <SettingRow
         icon={Download}
@@ -251,7 +248,7 @@ const BackupRestoreSettings = () => {
       >
         <button
           onClick={handleExport}
-          className="bg-xp-accent flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          className="flex items-center gap-2 rounded-md bg-xp-fill px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >
           <Download size={14} />
           {t('settings.backup.exportButton')}
@@ -259,17 +256,11 @@ const BackupRestoreSettings = () => {
       </SettingRow>
 
       {lastExportDate && (
-        <div className="text-xp-text-secondary flex items-center gap-2 px-4 py-1.5 text-xs">
+        <div className="flex items-center gap-2 px-4 py-1.5 text-xs text-xp-text-secondary">
           <Clock size={12} className="shrink-0" />
           <span>{t('settings.backup.lastExported', { date: formatDate(lastExportDate) })}</span>
         </div>
       )}
-
-      <Divider />
-      <SectionTitle
-        title={t('settings.backup.importSection')}
-        description={t('settings.backup.importSectionDesc')}
-      />
 
       <SettingRow
         icon={Upload}
@@ -278,7 +269,7 @@ const BackupRestoreSettings = () => {
       >
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="border-xp-border bg-xp-surface text-xp-text hover:bg-xp-surface-light flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors"
+          className="flex items-center gap-2 rounded-md border border-xp-border bg-xp-surface px-3 py-2 text-sm font-medium text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >
           <Upload size={14} />
           {t('settings.backup.chooseFile')}
@@ -294,17 +285,17 @@ const BackupRestoreSettings = () => {
       />
 
       {importStatus.type === 'error' && (
-        <div className="mx-4 mt-2 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-400" />
+        <div className="mx-4 mt-2 flex items-start gap-2 rounded-lg border border-xp-red/30 bg-xp-red/10 p-3">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-xp-red" />
           <div>
-            <div className="text-sm font-medium text-red-400">
+            <div className="text-sm font-medium text-xp-red">
               {t('settings.backup.importErrorTitle')}
             </div>
-            <div className="mt-0.5 text-xs text-red-400/80">{importStatus.message}</div>
+            <div className="mt-0.5 text-xs text-xp-red">{importStatus.message}</div>
           </div>
           <button
             onClick={handleCancelImport}
-            className="ml-auto shrink-0 text-xs text-red-400/60 transition-colors hover:text-red-400"
+            className="ml-auto shrink-0 text-xs text-xp-red transition-opacity hover:opacity-80"
           >
             {t('settings.backup.dismiss')}
           </button>
@@ -312,18 +303,18 @@ const BackupRestoreSettings = () => {
       )}
 
       {importStatus.type === 'preview' && (
-        <div className="border-xp-border bg-xp-surface mx-4 mt-2 rounded-lg border p-4">
+        <div className="mx-4 mt-2 rounded-lg border border-xp-border bg-xp-surface p-4">
           <div className="mb-3 flex items-center gap-2">
-            <FileJson size={16} className="text-xp-accent" />
-            <span className="text-xp-text text-sm font-medium">
+            <FileJson size={16} className="text-xp-text-secondary" />
+            <span className="text-sm font-medium text-xp-text">
               {t('settings.backup.importPreviewTitle')}
             </span>
           </div>
 
-          <div className="text-xp-text-secondary mb-3 space-y-1 text-xs">
+          <div className="mb-3 space-y-1 text-xs text-xp-text-secondary">
             <div>
               {t('settings.backup.previewVersion')}{' '}
-              <span className="text-xp-text font-mono">{importStatus.payload.version}</span>
+              <span className="font-mono text-xp-text">{importStatus.payload.version}</span>
             </div>
             <div>
               {t('settings.backup.previewExported')}{' '}
@@ -331,7 +322,7 @@ const BackupRestoreSettings = () => {
             </div>
             <div>
               {t('settings.backup.previewTotalKeys')}{' '}
-              <span className="text-xp-text font-mono">
+              <span className="font-mono text-xp-text">
                 {Object.keys(importStatus.payload.settings).length}
               </span>
             </div>
@@ -339,37 +330,35 @@ const BackupRestoreSettings = () => {
 
           <div className="mb-4 space-y-2">
             {importStatus.categories.map((cat) => (
-              <div key={cat.label} className="bg-xp-bg/50 rounded-md px-3 py-2">
+              <div key={cat.label} className="rounded-md bg-xp-bg/50 px-3 py-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xp-text text-xs font-medium">{t(cat.label)}</span>
-                  <span className="text-xp-text-secondary font-mono text-[10px]">
+                  <span className="text-xs font-medium text-xp-text">{t(cat.label)}</span>
+                  <span className="font-mono text-[10px] text-xp-text-secondary">
                     {t('settings.backup.previewKeyCount', { count: cat.keys.length })}
                   </span>
                 </div>
-                <div className="text-xp-text-secondary/70 mt-1 font-mono text-[10px] leading-relaxed">
+                <div className="mt-1 font-mono text-[10px] leading-relaxed text-xp-text-muted">
                   {cat.keys.join(', ')}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mb-4 flex items-center gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2">
-            <AlertTriangle size={14} className="shrink-0 text-amber-400" />
-            <span className="text-xs text-amber-400/90">
-              {t('settings.backup.overwriteWarning')}
-            </span>
+          <div className="mb-4 flex items-center gap-2 rounded-md border border-xp-orange/30 bg-xp-orange/10 p-2">
+            <AlertTriangle size={14} className="shrink-0 text-xp-orange" />
+            <span className="text-xs text-xp-orange">{t('settings.backup.overwriteWarning')}</span>
           </div>
 
           <div className="flex justify-end gap-2">
             <button
               onClick={handleCancelImport}
-              className="border-xp-border bg-xp-surface text-xp-text hover:bg-xp-surface-light rounded-md border px-3 py-1.5 text-sm transition-colors"
+              className="rounded-md border border-xp-border bg-xp-surface px-3 py-1.5 text-sm text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             >
               {t('common.cancel')}
             </button>
             <button
               onClick={handleApplyImport}
-              className="bg-xp-accent flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+              className="flex items-center gap-1.5 rounded-md bg-xp-fill px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             >
               <CheckCircle size={14} />
               {t('settings.backup.applyImport')}
@@ -379,13 +368,13 @@ const BackupRestoreSettings = () => {
       )}
 
       {importStatus.type === 'success' && (
-        <div className="mx-4 mt-2 flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
-          <CheckCircle size={16} className="shrink-0 text-emerald-400" />
+        <div className="mx-4 mt-2 flex items-center gap-2 rounded-lg border border-xp-green/30 bg-xp-green/10 p-3">
+          <CheckCircle size={16} className="shrink-0 text-xp-green" />
           <div>
-            <div className="text-sm font-medium text-emerald-400">
+            <div className="text-sm font-medium text-xp-green">
               {t('settings.backup.importSuccessTitle')}
             </div>
-            <div className="mt-0.5 text-xs text-emerald-400/80">
+            <div className="mt-0.5 text-xs text-xp-green">
               {t('settings.backup.importSuccessDesc', { count: importStatus.count })}
             </div>
           </div>

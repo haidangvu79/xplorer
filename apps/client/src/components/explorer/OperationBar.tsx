@@ -5,8 +5,6 @@ import {
   ArrowUpDown,
   BarChart3,
   Check,
-  Clipboard,
-  Copy,
   FilePlus,
   FolderPlus,
   Info,
@@ -14,12 +12,11 @@ import {
   Package,
   PackageOpen,
   Rows3,
-  Scissors,
   Terminal,
-  Trash2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TopBarSlot } from '@/contexts/TopBarSlotsContext';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import type { SortField } from '@/lib/utils';
 import { MenuItem, MenuSeparator } from './top-bar/MenuItem';
 
@@ -47,8 +44,6 @@ interface OperationBarProps {
   groupByDate?: boolean;
   setGroupByDate?: (enabled: boolean) => void;
   handleCreateFolder: () => void;
-  handleDelete: () => void;
-  selectedFiles: Set<string>;
   setBottomPanelCollapsed: (collapsed: boolean) => void;
   setBottomPanelTab: (tab: 'terminal' | 'output' | 'git' | string) => void;
   onSelectAll?: () => void;
@@ -71,11 +66,6 @@ interface OperationBarProps {
   onCopyPath?: () => void;
   /** Current directory path (used for Open in Terminal fallback) */
   currentPath?: string;
-  /** Clipboard actions */
-  onCopy?: () => void;
-  onCut?: () => void;
-  onPaste?: () => void;
-  hasClipboard?: boolean;
 }
 
 const TRIGGER =
@@ -127,8 +117,6 @@ const OperationBar = ({
   groupByDate,
   setGroupByDate,
   handleCreateFolder,
-  handleDelete,
-  selectedFiles,
   setBottomPanelCollapsed,
   setBottomPanelTab,
   showSizeBadges,
@@ -138,12 +126,9 @@ const OperationBar = ({
   onExtract,
   onProperties,
   onCopyPath,
-  onCopy,
-  onCut,
-  onPaste,
-  hasClipboard,
 }: OperationBarProps) => {
   const { t } = useTranslation();
+  const advanced = useAdvancedFeatures();
   const [openDropdown, setOpenDropdown] = useState<'view' | 'sort' | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -175,7 +160,6 @@ const OperationBar = ({
     order: sortOrder === 'asc' ? 'ascending' : 'descending',
   });
   const viewLabel = t('operationBar.viewMode', { name: view?.name || 'Medium Icons' });
-  const nothingSelected = selectedFiles.size === 0;
 
   return (
     <>
@@ -262,38 +246,6 @@ const OperationBar = ({
           />
         )}
         <MenuSeparator />
-        {onCopy && (
-          <MenuItem
-            icon={<Copy size={14} />}
-            label={t('contextMenu.copy')}
-            onSelect={onCopy}
-            disabled={nothingSelected}
-          />
-        )}
-        {onCut && (
-          <MenuItem
-            icon={<Scissors size={14} />}
-            label={t('contextMenu.cut')}
-            onSelect={onCut}
-            disabled={nothingSelected}
-          />
-        )}
-        {onPaste && (
-          <MenuItem
-            icon={<Clipboard size={14} />}
-            label={t('contextMenu.paste')}
-            onSelect={onPaste}
-            disabled={!hasClipboard}
-          />
-        )}
-        <MenuItem
-          icon={<Trash2 size={14} />}
-          label={t('contextMenu.delete')}
-          onSelect={handleDelete}
-          disabled={nothingSelected}
-          danger
-        />
-        <MenuSeparator />
         {onCompress && (
           <MenuItem
             icon={<Package size={14} />}
@@ -315,14 +267,16 @@ const OperationBar = ({
             onSelect={onCopyPath}
           />
         )}
-        <MenuItem
-          icon={<Terminal size={14} />}
-          label={t('operationBar.openInTerminal')}
-          onSelect={() => {
-            setBottomPanelCollapsed(false);
-            setBottomPanelTab('terminal');
-          }}
-        />
+        {advanced && (
+          <MenuItem
+            icon={<Terminal size={14} />}
+            label={t('operationBar.openInTerminal')}
+            onSelect={() => {
+              setBottomPanelCollapsed(false);
+              setBottomPanelTab('terminal');
+            }}
+          />
+        )}
         {onToggleSizeBadges && (
           <MenuItem
             icon={<BarChart3 size={14} />}

@@ -8,6 +8,7 @@ import { toast } from '@/hooks/use-toast';
 import { isMac } from '@/lib/constants';
 import { TauriAPI } from '@/lib/tauri-api';
 import { DEFAULT_METADATA_FILTERS } from '@/lib/search-filters';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 const mockSetQuery = vi.fn();
 const mockSetActiveFilter = vi.fn();
@@ -761,7 +762,17 @@ describe('SearchResultsPanel', () => {
       );
     });
 
+    it('offers no AI search while advanced features are off', () => {
+      const { state } = makeSampleState();
+      vi.mocked(useLiveSearch).mockReturnValue(state);
+
+      render(<SearchResultsPanel {...defaultProps} basePath="/Users/u" />);
+      expect(screen.getByRole('combobox')).toBeInTheDocument();
+      expect(screen.queryByText('AI Search')).not.toBeInTheDocument();
+    });
+
     it('clears the active mark and calls clearSearch on Escape, and keeps AI mode input unchanged', () => {
+      saveAdvancedFeatures(true);
       const { state } = makeSampleState();
       vi.mocked(useLiveSearch).mockReturnValue(state);
 
@@ -782,6 +793,7 @@ describe('SearchResultsPanel', () => {
       expect(aiInput).not.toHaveAttribute('aria-expanded');
       expect(aiInput).not.toHaveAttribute('aria-controls');
       expect(aiInput).not.toHaveAttribute('aria-activedescendant');
+      saveAdvancedFeatures(false);
     });
   });
 });

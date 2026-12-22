@@ -5,7 +5,9 @@ import {
   formatKeyComboForDisplay,
   getCategoryForAction,
   getLabelForAction,
+  isAdvancedAction,
 } from '@/lib/shortcut-utils';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import {
   Search,
   FileText,
@@ -40,6 +42,7 @@ const CATEGORIES: Record<string, CategoryDef> = {
 };
 
 const KeyboardShortcutsSettings = () => {
+  const advanced = useAdvancedFeatures();
   const [shortcuts, setShortcuts] = useState<ShortcutBinding[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -160,6 +163,7 @@ const KeyboardShortcutsSettings = () => {
 
   const query = searchQuery.toLowerCase();
   const filtered = shortcuts.filter((s) => {
+    if (!advanced && isAdvancedAction(s.action)) return false;
     if (!query) return true;
     const desc = (s.description || '').toLowerCase();
     const id = s.id.toLowerCase();
@@ -188,7 +192,7 @@ const KeyboardShortcutsSettings = () => {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-12">
-        <div className="border-xp-accent h-6 w-6 animate-spin rounded-full border-b-2" />
+        <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-xp-text-secondary" />
       </div>
     );
   }
@@ -199,19 +203,19 @@ const KeyboardShortcutsSettings = () => {
       <div className="relative">
         <Search
           size={16}
-          className="text-xp-text-secondary absolute left-3 top-1/2 -translate-y-1/2"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-xp-text-secondary"
         />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search shortcuts..."
-          className="border-xp-border bg-xp-bg text-xp-text placeholder:text-xp-text-secondary/50 focus:border-xp-accent focus:ring-xp-accent h-9 w-full rounded-md border pl-9 pr-3 text-sm transition-colors focus:outline-none focus:ring-1"
+          className="h-9 w-full rounded-md border border-xp-border bg-xp-bg pl-9 pr-3 text-sm text-xp-text transition-colors placeholder:text-xp-text-muted focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
         />
         {searchQuery && (
           <button
             onClick={() => setSearchQuery('')}
-            className="text-xp-text-secondary hover:text-xp-text absolute right-2 top-1/2 -translate-y-1/2 rounded p-1"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-xp-text-secondary hover:text-xp-text"
           >
             <X size={14} />
           </button>
@@ -219,7 +223,7 @@ const KeyboardShortcutsSettings = () => {
       </div>
 
       {/* Shortcut count */}
-      <div className="text-xp-text-secondary px-1 text-xs">
+      <div className="px-1 text-xs text-xp-text-secondary">
         {filtered.length} shortcut{filtered.length !== 1 ? 's' : ''}
         {searchQuery ? ` matching "${searchQuery}"` : ''}
       </div>
@@ -233,21 +237,21 @@ const KeyboardShortcutsSettings = () => {
           const isCollapsed = collapsedCategories.has(cat);
 
           return (
-            <div key={cat} className="border-xp-border/50 overflow-hidden rounded-lg border">
+            <div key={cat} className="overflow-hidden rounded-lg border border-xp-border/50">
               {/* Category header */}
               <button
                 onClick={() => toggleCategory(cat)}
-                className="bg-xp-surface/50 hover:bg-xp-surface flex w-full items-center gap-2 px-4 py-2.5 text-left transition-colors"
+                className="flex w-full items-center gap-2 bg-xp-surface/50 px-4 py-2.5 text-left transition-colors hover:bg-xp-surface"
               >
                 {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                 <Icon size={15} className="text-xp-text-secondary" />
-                <span className="text-xp-text text-sm font-medium">{def.label}</span>
-                <span className="text-xp-text-secondary ml-auto text-xs">{items.length}</span>
+                <span className="text-sm font-medium text-xp-text">{def.label}</span>
+                <span className="ml-auto text-xs text-xp-text-secondary">{items.length}</span>
               </button>
 
               {/* Shortcut rows */}
               {!isCollapsed && (
-                <div className="divide-xp-border/30 divide-y">
+                <div className="divide-y divide-xp-border/30">
                   {items.map((shortcut) => {
                     const combo = getKeyComboString(shortcut);
                     const isEditing = editingId === shortcut.id;
@@ -258,17 +262,17 @@ const KeyboardShortcutsSettings = () => {
                       <div
                         key={shortcut.id}
                         className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${
-                          isEditing ? 'bg-xp-accent/5' : 'hover:bg-xp-surface-light/30'
+                          isEditing ? 'bg-xp-selected' : 'hover:bg-xp-surface-light/50'
                         }`}
                       >
                         {/* Label + description */}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-xp-text truncate text-sm">
+                            <span className="truncate text-sm text-xp-text">
                               {shortcut.description || getLabelForAction(shortcut.action)}
                             </span>
                             {isExtension && (
-                              <span className="bg-xp-purple/15 text-xp-purple inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium">
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-xp-border bg-xp-surface-light px-1.5 py-0.5 text-[10px] font-medium text-xp-text-secondary">
                                 <Puzzle size={10} />
                                 {extensionName}
                               </span>
@@ -290,9 +294,9 @@ const KeyboardShortcutsSettings = () => {
                             }
                           }}
                           title={isEditing ? 'Cancel editing' : 'Click to edit shortcut'}
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs transition-all ${
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
                             isEditing
-                              ? 'border-xp-accent bg-xp-accent/10 text-xp-accent animate-pulse'
+                              ? 'animate-pulse border-xp-focus bg-xp-selected text-xp-text'
                               : 'border-xp-border bg-xp-bg text-xp-text-secondary hover:border-xp-text-secondary hover:text-xp-text'
                           }`}
                         >
@@ -311,7 +315,7 @@ const KeyboardShortcutsSettings = () => {
                           <div className="flex items-center gap-1">
                             <button
                               onClick={handleConfirmEdit}
-                              className="bg-xp-accent hover:bg-xp-accent/80 shrink-0 rounded px-2 py-1 text-xs font-medium text-white transition-colors"
+                              className="shrink-0 rounded bg-xp-fill px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                             >
                               Save
                             </button>
@@ -321,7 +325,7 @@ const KeyboardShortcutsSettings = () => {
                                 setCapturedCombo(null);
                                 setConflict(null);
                               }}
-                              className="text-xp-text-secondary hover:text-xp-text hover:bg-xp-surface-light shrink-0 rounded px-2 py-1 text-xs transition-colors"
+                              className="shrink-0 rounded px-2 py-1 text-xs text-xp-text-secondary transition-colors hover:bg-xp-surface-light hover:text-xp-text"
                             >
                               Cancel
                             </button>
@@ -332,7 +336,7 @@ const KeyboardShortcutsSettings = () => {
                             <button
                               onClick={() => handleResetSingle(shortcut.id)}
                               title="Reset to default"
-                              className="text-xp-text-secondary/40 hover:text-xp-text-secondary shrink-0 rounded p-1 transition-colors"
+                              className="shrink-0 rounded p-1 text-xp-text-muted transition-colors hover:text-xp-text"
                             >
                               <RotateCcw size={13} />
                             </button>
@@ -350,8 +354,8 @@ const KeyboardShortcutsSettings = () => {
 
       {/* Conflict warning (shown when editing) */}
       {editingId && conflict && (
-        <div className="border-xp-yellow/30 bg-xp-yellow/5 flex items-center gap-2 rounded-md border px-4 py-2.5 text-sm">
-          <AlertTriangle size={16} className="text-xp-yellow shrink-0" />
+        <div className="flex items-center gap-2 rounded-md border border-xp-yellow/30 bg-xp-yellow/5 px-4 py-2.5 text-sm">
+          <AlertTriangle size={16} className="shrink-0 text-xp-yellow" />
           <span className="text-xp-text">
             Conflicts with:{' '}
             <span className="font-medium">{conflict.description || conflict.id}</span>
@@ -361,7 +365,7 @@ const KeyboardShortcutsSettings = () => {
 
       {/* Empty state */}
       {filtered.length === 0 && (
-        <div className="text-xp-text-secondary py-8 text-center">
+        <div className="py-8 text-center text-xp-text-secondary">
           {searchQuery ? `No shortcuts matching "${searchQuery}"` : 'No shortcuts configured'}
         </div>
       )}
@@ -370,7 +374,7 @@ const KeyboardShortcutsSettings = () => {
       <div className="pt-2">
         <button
           onClick={handleResetAll}
-          className="text-xp-text-secondary hover:text-xp-red hover:bg-xp-red/5 flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors"
+          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-xp-text-secondary transition-colors hover:bg-xp-red/5 hover:text-xp-red"
         >
           <RotateCcw size={14} />
           Reset all shortcuts to defaults

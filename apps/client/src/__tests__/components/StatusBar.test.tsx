@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import StatusBar from '@/components/StatusBar';
 import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 // Mock TauriAPI
 vi.mock('@/lib/tauri-api', () => ({
@@ -185,6 +186,24 @@ describe('StatusBar', () => {
   });
 
   describe('Git Branch', () => {
+    // Git details are an advanced feature
+    beforeEach(() => {
+      saveAdvancedFeatures(true);
+    });
+    afterEach(() => {
+      saveAdvancedFeatures(false);
+    });
+
+    it('neither looks up nor shows git while advanced features are off', async () => {
+      saveAdvancedFeatures(false);
+
+      render(<StatusBar {...defaultProps} currentPath="C:\\Users\\Test" />);
+
+      await waitFor(() => expect(TauriAPI.listDrives).toHaveBeenCalled());
+      expect(TauriAPI.findGitRepository).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: /openGitPanel/ })).not.toBeInTheDocument();
+    });
+
     it('shows git branch as a clickable button when path is in a git repository', async () => {
       vi.mocked(TauriAPI.findGitRepository).mockResolvedValueOnce('C:\\Users\\Test');
       vi.mocked(TauriAPI.getRepositoryInfo).mockResolvedValueOnce({

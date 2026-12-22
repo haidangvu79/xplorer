@@ -35,6 +35,12 @@ body {
   --xp-success: var(--xp-green);
   --xp-warning: var(--xp-orange);
   --xp-error: var(--xp-red);
+  /* Solid backgrounds that carry white text. Dark sets darker shades,
+     because its red, green, orange and yellow are made for text. */
+  --xp-red-fill: var(--xp-red);
+  --xp-green-fill: var(--xp-green);
+  --xp-orange-fill: var(--xp-orange);
+  --xp-yellow-fill: var(--xp-yellow);
   --xp-teal: var(--xp-cyan);
   --xp-surface-hover: var(--xp-surface-light);
   --xp-bg-hover: var(--xp-surface-light);
@@ -66,7 +72,7 @@ body {
   --secondary-foreground: #1a1a1a;
   --accent: #eeeeee;
   --accent-foreground: #1a1a1a;
-  --destructive: #c0392b;
+  --destructive: #a93226;
   --destructive-foreground: #ffffff;
   --ring: #7a7a7a;
   --xp-bg: #ffffff;
@@ -94,14 +100,16 @@ body {
   --xp-selected: #e4e4e4;
   --xp-focus: #7a7a7a;
   --xp-icon: #5c5c5c;
-  --xp-red: #c0392b;
-  --xp-green: #2e7d4f;
-  --xp-orange: #b45f1a;
-  --xp-yellow: #8a6a00;
-  --xp-pink: #a8446f;
-  --xp-cyan: #2b7483;
+  /* Text in these stays at 4.5:1 or more on white, the sidebar, the selected
+     row and a 20% tint of itself, which is the strongest tint used behind text. */
+  --xp-red: #a93226;
+  --xp-green: #276a43;
+  --xp-orange: #904c15;
+  --xp-yellow: #765a00;
+  --xp-pink: #983e64;
+  --xp-cyan: #266674;
   --xp-code-keyword: #7a3e9d;
-  --xp-code-function: #2563a8;
+  --xp-code-function: #245fa1;
   --glow-blue: none;
   --glow-purple: none;
   --glow-pink: none;
@@ -126,7 +134,7 @@ body {
   --secondary-foreground: #ededed;
   --accent: #2a2a2a;
   --accent-foreground: #ededed;
-  --destructive: #ec8078;
+  --destructive: #c34336;
   --destructive-foreground: #ffffff;
   --ring: #9a9a9a;
   --xp-bg: #1f1f1f;
@@ -154,10 +162,15 @@ body {
   --xp-selected: #333333;
   --xp-focus: #9a9a9a;
   --xp-icon: #b0b0b0;
-  --xp-red: #ec8078;
+  --xp-red: #ec837b;
   --xp-green: #6cc596;
   --xp-orange: #e0a06a;
   --xp-yellow: #d9bd62;
+  /* White text on these is at least 4.5:1; they stay 3:1 against #262626. */
+  --xp-red-fill: #c34336;
+  --xp-green-fill: #2f7e50;
+  --xp-orange-fill: #b45f1a;
+  --xp-yellow-fill: #8b6b01;
   --xp-pink: #dc8fb0;
   --xp-cyan: #74bccb;
   --xp-code-keyword: #c9a0e6;
@@ -187,7 +200,7 @@ body {
     --secondary-foreground: #ededed;
     --accent: #2a2a2a;
     --accent-foreground: #ededed;
-    --destructive: #ec8078;
+    --destructive: #c34336;
     --destructive-foreground: #ffffff;
     --ring: #9a9a9a;
     --xp-bg: #1f1f1f;
@@ -215,10 +228,14 @@ body {
     --xp-selected: #333333;
     --xp-focus: #9a9a9a;
     --xp-icon: #b0b0b0;
-    --xp-red: #ec8078;
+    --xp-red: #ec837b;
     --xp-green: #6cc596;
     --xp-orange: #e0a06a;
     --xp-yellow: #d9bd62;
+    --xp-red-fill: #c34336;
+    --xp-green-fill: #2f7e50;
+    --xp-orange-fill: #b45f1a;
+    --xp-yellow-fill: #8b6b01;
     --xp-pink: #dc8fb0;
     --xp-cyan: #74bccb;
     --xp-code-keyword: #c9a0e6;
@@ -297,17 +314,18 @@ body {
    Applied to html element so all rem-based sizes scale accordingly.
    ═══════════════════════════════════════════════════════════════════ */
 
-html.font-small {
-  font-size: 12px;
-}
-html.font-medium {
+/* Not named font-*: Tailwind's font-medium would also change the weight. */
+html.text-scale-small {
   font-size: 14px;
-} /* default */
-html.font-large {
-  font-size: 16px;
 }
-html.font-xl {
+html.text-scale-medium {
+  font-size: 16px;
+} /* default */
+html.text-scale-large {
   font-size: 18px;
+}
+html.text-scale-xl {
+  font-size: 20px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -344,11 +362,6 @@ html {
 ) {
   background-color: var(--xp-field);
   color: var(--xp-text);
-}
-
-/* Plain file icons in the neutral themes, unless coloured icons are on. */
-html:not(.color-icons, .theme-glass) .xp-file-icon {
-  color: var(--xp-icon, currentColor);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -974,4 +987,47 @@ html.high-contrast *:focus-visible {
 [data-msg-index]:focus-within .chat-feedback-buttons,
 [data-msg-index] .chat-feedback-buttons.chat-feedback-given {
   opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   FILE ICON COLOURS
+   Neutral by default; coloured per file type when html.color-icons or
+   html.theme-glass is set. User-picked folder colours use inline style,
+   which wins over both.
+   ═══════════════════════════════════════════════════════════════════ */
+
+html:not(.color-icons, .theme-glass) .xp-file-icon {
+  color: var(--xp-icon, var(--xp-text-secondary));
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-blue {
+  color: var(--xp-code-function);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-purple {
+  color: var(--xp-code-keyword);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-yellow {
+  color: var(--xp-yellow);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-green {
+  color: var(--xp-green);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-orange {
+  color: var(--xp-orange);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-red {
+  color: var(--xp-red);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-cyan {
+  color: var(--xp-cyan);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
+  color: var(--xp-text-muted);
 }

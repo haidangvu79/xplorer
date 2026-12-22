@@ -527,7 +527,7 @@ describe('Navigation Integration', () => {
       expect(navigateToPath).toHaveBeenCalledWith('D:\\Projects\\ProjectA');
     });
 
-    it('shows empty bookmarks message when no bookmarks exist', async () => {
+    it('shows no empty-bookmarks message when no bookmarks exist', async () => {
       mockGetBookmarks.mockResolvedValueOnce([]);
 
       render(
@@ -539,9 +539,10 @@ describe('Navigation Integration', () => {
         />,
       );
 
-      await waitFor(() => {
-        expect(screen.getByText('noBookmarks')).toBeInTheDocument();
-      });
+      // Favorites now sit inside Quick Access and add nothing when there are none
+      await waitFor(() => expect(mockGetBookmarks).toHaveBeenCalled());
+      expect(screen.getByText('quickAccess')).toBeInTheDocument();
+      expect(screen.queryByText('noBookmarks')).not.toBeInTheDocument();
     });
 
     it('removes a bookmark when the remove button is clicked', async () => {

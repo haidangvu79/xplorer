@@ -1,3 +1,4 @@
+import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { FileEntry, FolderSizeInfo } from '@/lib/tauri-api';
 
@@ -7,6 +8,7 @@ vi.unmock('@/lib/utils');
 
 import {
   cn,
+  getFileIcon,
   isVideoFile,
   isAudioFile,
   formatFileSize,
@@ -489,12 +491,12 @@ describe('applyFontSize', () => {
 
     const root = document.documentElement;
     expect(root.classList.remove).toHaveBeenCalledWith(
-      'font-small',
-      'font-medium',
-      'font-large',
-      'font-xl',
+      'text-scale-small',
+      'text-scale-medium',
+      'text-scale-large',
+      'text-scale-xl',
     );
-    expect(root.classList.add).toHaveBeenCalledWith('font-large');
+    expect(root.classList.add).toHaveBeenCalledWith('text-scale-large');
   });
 
   it('saves the font size to localStorage', () => {
@@ -507,12 +509,12 @@ describe('loadFontSize', () => {
   it('loads saved font size from localStorage', () => {
     store['xplorer:font-size'] = 'xl';
     loadFontSize();
-    expect(document.documentElement.classList.add).toHaveBeenCalledWith('font-xl');
+    expect(document.documentElement.classList.add).toHaveBeenCalledWith('text-scale-xl');
   });
 
   it('defaults to medium when no saved size exists', () => {
     loadFontSize();
-    expect(document.documentElement.classList.add).toHaveBeenCalledWith('font-medium');
+    expect(document.documentElement.classList.add).toHaveBeenCalledWith('text-scale-medium');
   });
 });
 
@@ -585,5 +587,60 @@ describe('applyCustomThemeVars', () => {
     expect(setProperty).toHaveBeenCalledWith('--xp-green', '#0f0');
     expect(setProperty).toHaveBeenCalledWith('--xp-yellow', '#ff0');
     expect(setProperty).toHaveBeenCalledWith('--xp-red', '#f00');
+  });
+});
+
+// ── getFileIcon ───────────────────────────────────────────────────────────
+
+describe('getFileIcon', () => {
+  const getIconProps = (entry: FileEntry): { className?: string; style?: React.CSSProperties } => {
+    const el = getFileIcon(entry);
+    expect(React.isValidElement(el)).toBe(true);
+    return (el as React.ReactElement<{ className?: string; style?: React.CSSProperties }>).props;
+  };
+
+  it('adds xp-file-icon marker and type colour class for files and folders', () => {
+    const dirProps = getIconProps(makeFile({ name: 'docs', path: '/docs', is_dir: true }));
+    expect(dirProps.className).toContain('xp-file-icon');
+    expect(dirProps.className).toContain('xp-file-icon-blue');
+    expect(dirProps.style).toBeUndefined();
+
+    const tsProps = getIconProps(makeFile({ name: 'app.ts' }));
+    expect(tsProps.className).toContain('xp-file-icon');
+    expect(tsProps.className).toContain('xp-file-icon-yellow');
+
+    const imgProps = getIconProps(makeFile({ name: 'photo.png' }));
+    expect(imgProps.className).toContain('xp-file-icon-purple');
+
+    const pdfProps = getIconProps(makeFile({ name: 'doc.pdf' }));
+    expect(pdfProps.className).toContain('xp-file-icon-red');
+
+    const jsonProps = getIconProps(makeFile({ name: 'data.json' }));
+    expect(jsonProps.className).toContain('xp-file-icon-green');
+
+    const zipProps = getIconProps(makeFile({ name: 'archive.zip' }));
+    expect(zipProps.className).toContain('xp-file-icon-orange');
+
+    const mp3Props = getIconProps(makeFile({ name: 'song.mp3' }));
+    expect(mp3Props.className).toContain('xp-file-icon-cyan');
+
+    const txtProps = getIconProps(makeFile({ name: 'notes.txt' }));
+    expect(txtProps.className).toContain('xp-file-icon-muted');
+  });
+
+  it('always applies user-picked folder colour via inline style', () => {
+    store['xplorer:folder-colors'] = JSON.stringify([
+      { path: '/home/user/work', colorId: 'red', label: 'Urgent' },
+    ]);
+    const coloredDir = getIconProps(
+      makeFile({ name: 'work', path: '/home/user/work', is_dir: true }),
+    );
+    expect(coloredDir.className).toContain('xp-file-icon');
+    expect(coloredDir.style).toEqual({ color: '#ef4444' });
+
+    const plainDir = getIconProps(
+      makeFile({ name: 'other', path: '/home/user/other', is_dir: true }),
+    );
+    expect(plainDir.style).toBeUndefined();
   });
 });

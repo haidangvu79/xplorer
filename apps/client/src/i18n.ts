@@ -50,6 +50,9 @@ i18n
       id: { translation: id },
     },
     fallbackLng: 'en',
+    // Resolves system locales such as "en-US" to a language the app has, so the
+    // saved setting always matches an option in Settings
+    supportedLngs: ['en', 'zh', 'ja', 'id'],
     detection: {
       order: ['xplorerSettings', 'navigator'],
       caches: ['xplorerSettings'],

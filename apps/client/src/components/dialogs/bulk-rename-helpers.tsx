@@ -293,7 +293,7 @@ export const DiffText = ({ spans }: { spans: DiffSpan[] }) => {
               // eslint-disable-next-line react/no-array-index-key
               key={i}
               style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.25)',
+                backgroundColor: 'color-mix(in srgb, var(--xp-red) 18%, transparent)',
                 color: 'var(--xp-red)',
                 textDecoration: 'line-through',
                 borderRadius: 2,
@@ -310,7 +310,7 @@ export const DiffText = ({ spans }: { spans: DiffSpan[] }) => {
             // eslint-disable-next-line react/no-array-index-key
             key={i}
             style={{
-              backgroundColor: 'rgba(34, 197, 94, 0.25)',
+              backgroundColor: 'color-mix(in srgb, var(--xp-green) 18%, transparent)',
               color: 'var(--xp-green)',
               borderRadius: 2,
               padding: '0 1px',

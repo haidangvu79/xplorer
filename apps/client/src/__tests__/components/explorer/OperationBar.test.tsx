@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import OperationBar from '@/components/explorer/OperationBar';
 import type { SortField } from '@/lib/utils';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 describe('OperationBar', () => {
   const mockViewModes: Record<string, { id: string; name: string; icon: React.ReactNode }> = {
@@ -30,8 +31,6 @@ describe('OperationBar', () => {
     toggleSortOrder: vi.fn(),
     sortOptions: mockSortOptions,
     handleCreateFolder: vi.fn(),
-    handleDelete: vi.fn(),
-    selectedFiles: new Set<string>(),
     setBottomPanelCollapsed: vi.fn(),
     setBottomPanelTab: vi.fn(),
     onSelectAll: vi.fn(),
@@ -63,28 +62,28 @@ describe('OperationBar', () => {
       expect(screen.getByRole('menuitem', { name: 'newFolder' })).toBeInTheDocument();
     });
 
-    it('renders the terminal item', () => {
+    it('hides the terminal item while advanced features are off', () => {
+      render(<OperationBar {...mockProps} />);
+
+      expect(screen.queryByRole('menuitem', { name: 'openInTerminal' })).not.toBeInTheDocument();
+    });
+
+    it('renders the terminal item with advanced features on', () => {
+      saveAdvancedFeatures(true);
       render(<OperationBar {...mockProps} />);
 
       expect(screen.getByRole('menuitem', { name: 'openInTerminal' })).toBeInTheDocument();
+      saveAdvancedFeatures(false);
     });
   });
 
-  describe('Delete', () => {
-    it('disables delete when no files are selected', () => {
+  describe('Clipboard and delete', () => {
+    it('leaves copy, cut, paste and delete to the context menu and shortcuts', () => {
       render(<OperationBar {...mockProps} />);
 
-      expect(screen.getByRole('menuitem', { name: 'delete' })).toBeDisabled();
-    });
-
-    it('enables delete when files are selected', () => {
-      const selectedProps = {
-        ...mockProps,
-        selectedFiles: new Set(['file1.txt', 'file2.txt']),
-      };
-      render(<OperationBar {...selectedProps} />);
-
-      expect(screen.getByRole('menuitem', { name: 'delete' })).toBeEnabled();
+      for (const name of ['copy', 'cut', 'paste', 'delete']) {
+        expect(screen.queryByRole('menuitem', { name })).not.toBeInTheDocument();
+      }
     });
   });
 
@@ -98,21 +97,10 @@ describe('OperationBar', () => {
       expect(mockProps.handleCreateFolder).toHaveBeenCalledTimes(1);
     });
 
-    it('calls handleDelete when delete button is clicked', () => {
-      const selectedProps = {
-        ...mockProps,
-        selectedFiles: new Set(['file1.txt']),
-      };
-      render(<OperationBar {...selectedProps} />);
-
-      const deleteButton = screen.getByRole('menuitem', { name: 'delete' });
-      fireEvent.click(deleteButton);
-
-      expect(mockProps.handleDelete).toHaveBeenCalledTimes(1);
-    });
-
     it('opens terminal when terminal button is clicked', () => {
+      saveAdvancedFeatures(true);
       render(<OperationBar {...mockProps} />);
+      saveAdvancedFeatures(false);
 
       const terminalButton = screen.getByRole('menuitem', { name: 'openInTerminal' });
       fireEvent.click(terminalButton);
@@ -247,11 +235,6 @@ describe('OperationBar', () => {
     it('handles missing view mode gracefully', () => {
       const invalidProps = { ...mockProps, viewMode: 'nonexistent' };
       expect(() => render(<OperationBar {...invalidProps} />)).not.toThrow();
-    });
-
-    it('handles empty selectedFiles set', () => {
-      const emptySelectedProps = { ...mockProps, selectedFiles: new Set<string>() };
-      expect(() => render(<OperationBar {...emptySelectedProps} />)).not.toThrow();
     });
   });
 });

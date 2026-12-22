@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Command } from '@/components/CommandPalette';
 import type { FileEntry } from '@/lib/tauri-api';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 
 export interface UseCommandPaletteCommandsOptions {
   currentPath: string;
@@ -43,8 +44,9 @@ export const useCommandPaletteCommands = ({
   handleDelete,
 }: UseCommandPaletteCommandsOptions): Command[] => {
   const { t } = useTranslation();
+  const advanced = useAdvancedFeatures();
   return useMemo(
-    () => [
+    (): Command[] => [
       {
         id: 'home',
         title: t('commands.goHome'),
@@ -131,22 +133,26 @@ export const useCommandPaletteCommands = ({
         category: t('commands.categories.panels'),
         action: () => setRightSidebarCollapsed((prev) => !prev),
       },
-      {
-        id: 'toggle-terminal',
-        title: t('commands.toggleTerminal'),
-        shortcut: 'Ctrl+`',
-        category: t('commands.categories.panels'),
-        action: () => {
-          // If panel is open and already showing terminal, collapse it
-          if (!bottomPanelCollapsed && bottomPanelTab === 'terminal') {
-            setBottomPanelCollapsed(true);
-          } else {
-            // Otherwise open and switch to terminal
-            setBottomPanelCollapsed(false);
-            setBottomPanelTab('terminal');
-          }
-        },
-      },
+      ...(advanced
+        ? [
+            {
+              id: 'toggle-terminal',
+              title: t('commands.toggleTerminal'),
+              shortcut: 'Ctrl+`',
+              category: t('commands.categories.panels'),
+              action: () => {
+                // If panel is open and already showing terminal, collapse it
+                if (!bottomPanelCollapsed && bottomPanelTab === 'terminal') {
+                  setBottomPanelCollapsed(true);
+                } else {
+                  // Otherwise open and switch to terminal
+                  setBottomPanelCollapsed(false);
+                  setBottomPanelTab('terminal');
+                }
+              },
+            },
+          ]
+        : []),
       {
         id: 'toggle-left-sidebar',
         title: t('commands.toggleSidebar'),
@@ -201,6 +207,7 @@ export const useCommandPaletteCommands = ({
     ],
     [
       t,
+      advanced,
       currentPath,
       navigateWithHistory,
       historyIndex,

@@ -7,6 +7,7 @@ import { toast } from '@/hooks/use-toast';
 import type { TabItem } from '@/types/split-view';
 import type { VimModeState } from '@/hooks/use-vim-mode';
 import VimModeIndicator from '@/components/explorer/VimModeIndicator';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import TokenizerStatusIndicator from '@/components/ui/TokenizerStatusIndicator';
 import { GitBranch } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -160,6 +161,8 @@ interface GitInfo {
 
 const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: StatusBarProps) => {
   const { t } = useTranslation();
+  // Git and editor details are developer information: advanced features only
+  const advanced = useAdvancedFeatures();
   const [gitInfo, setGitInfo] = useState<GitInfo | null>(null);
   const [freeSpace, setFreeSpace] = useState<string | null>(null);
   const [encoding, setEncoding] = useState<string | null>(null);
@@ -183,10 +186,11 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
 
   // The file path to analyze (editor file takes priority over selection)
   const analysisFilePath = React.useMemo(() => {
+    if (!advanced) return null;
     if (isEditorMode && activeTab?.path) return activeTab.path;
     if (singleSelectedTextFile) return singleSelectedTextFile.path;
     return null;
-  }, [isEditorMode, activeTab?.path, singleSelectedTextFile]);
+  }, [advanced, isEditorMode, activeTab?.path, singleSelectedTextFile]);
 
   // Compute selection size
   const selectionSize = React.useMemo(() => {
@@ -202,7 +206,7 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
 
   // Fetch git info (branch + file status counts)
   const refreshGitInfo = useCallback(async () => {
-    if (currentPath.startsWith('xplorer://')) return;
+    if (!advanced || currentPath.startsWith('xplorer://')) return;
     try {
       const repoPath = await TauriAPI.findGitRepository(currentPath);
       if (repoPath) {
@@ -219,14 +223,19 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
     } catch {
       setGitInfo(null);
     }
-  }, [currentPath]);
+  }, [advanced, currentPath]);
 
   // Refresh when path changes
   useEffect(() => {
+    if (!advanced) {
+      setGitInfo(null);
+      prevPathRef.current = '';
+      return;
+    }
     if (currentPath.startsWith('xplorer://') || currentPath === prevPathRef.current) return;
     prevPathRef.current = currentPath;
     refreshGitInfo();
-  }, [currentPath, refreshGitInfo]);
+  }, [advanced, currentPath, refreshGitInfo]);
 
   // Re-fetch when extension switches branches
   useEffect(() => {
@@ -402,7 +411,7 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
       {/* Right section */}
       <div className="flex items-center gap-2">
         {/* Cursor position (editor mode only) */}
-        {isEditorMode && cursorPos && (
+        {advanced && isEditorMode && cursorPos && (
           <>
             <Badge
               title={t('statusBar.cursorPosition')}

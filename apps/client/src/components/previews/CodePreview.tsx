@@ -1,9 +1,10 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { xpPrismTheme } from './prism-theme';
 import { PreviewProps } from '@/lib/preview-factory';
 import { TauriAPI } from '@/lib/tauri-api';
 import { PreviewSkeleton } from '@/components/ui/Skeleton';
 import CodeAIActions from './CodeAIActions';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 
 const SyntaxHighlighter = lazy(() =>
   import('react-syntax-highlighter/dist/esm/prism-light').then(async (m) => {
@@ -117,6 +118,7 @@ const getLanguageFromExtension = (filename: string): string => {
 };
 
 const CodePreview = ({ file, onError, onLoad }: PreviewProps) => {
+  const advanced = useAdvancedFeatures();
   const [content, setContent] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -160,8 +162,8 @@ const CodePreview = ({ file, onError, onLoad }: PreviewProps) => {
       {loading && <PreviewSkeleton />}
 
       {error ? (
-        <div className="bg-xp-surface border-xp-border flex flex-1 items-center justify-center rounded border">
-          <div className="text-xp-text-muted text-center">
+        <div className="flex flex-1 items-center justify-center rounded border border-xp-border bg-xp-surface">
+          <div className="text-center text-xp-text-muted">
             <svg className="mx-auto mb-2 h-12 w-12" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
@@ -177,22 +179,25 @@ const CodePreview = ({ file, onError, onLoad }: PreviewProps) => {
       {!error && content && (
         <div className="flex flex-1 flex-col">
           {/* AI-powered code actions */}
-          <CodeAIActions
-            filePath={file.path}
-            language={language}
-            content={content}
-            fileName={file.name}
-          />
+          {advanced && (
+            <CodeAIActions
+              filePath={file.path}
+              language={language}
+              content={content}
+              fileName={file.name}
+            />
+          )}
           <div className="mb-2 flex items-center justify-between px-2">
-            <span className="text-xp-text-muted bg-xp-bg rounded px-2 py-1 text-xs">
+            <span className="rounded bg-xp-bg px-2 py-1 text-xs text-xp-text-muted">
               {language}
             </span>
           </div>
-          <div className="bg-xp-surface border-xp-border flex-1 overflow-hidden rounded border">
+          <div className="flex-1 overflow-hidden rounded border border-xp-border bg-xp-surface">
             <Suspense fallback={<PreviewSkeleton />}>
               <SyntaxHighlighter
                 language={language}
-                style={oneDark}
+                style={xpPrismTheme}
+                lineNumberStyle={{ color: 'var(--xp-text-muted)' }}
                 customStyle={{
                   margin: 0,
                   padding: '12px',

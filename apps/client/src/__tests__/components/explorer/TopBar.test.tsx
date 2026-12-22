@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TopBar from '@/components/explorer/TopBar';
 import { PaneSlots, TopBarSlot, TopBarSlotsProvider } from '@/contexts/TopBarSlotsContext';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({
@@ -90,15 +91,30 @@ describe('TopBar', () => {
   });
 
   describe('More menu', () => {
+    afterEach(() => {
+      saveAdvancedFeatures(false);
+    });
+
     it.each([
       ['goUp', 'navigateUp'],
       ['refresh', 'refetch'],
       ['newTab', 'onAddTab'],
-      ['splitRight', 'onSplitRight'],
-      ['splitDown', 'onSplitDown'],
     ] as const)('%s calls %s and closes the menu', (label, handler) => {
       renderBar();
       openMenu();
+      fireEvent.click(menuItem(label));
+      expect(mockProps[handler]).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['splitRight', 'onSplitRight'],
+      ['splitDown', 'onSplitDown'],
+    ] as const)('%s sits in the split group and calls %s', (label, handler) => {
+      renderBar();
+      openMenu();
+      expect(screen.queryByRole('menuitem', { name: label })).not.toBeInTheDocument();
+      fireEvent.click(menuItem('split'));
       fireEvent.click(menuItem(label));
       expect(mockProps[handler]).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -113,17 +129,55 @@ describe('TopBar', () => {
     it.each([
       ['preview', 'preview'],
       ['contentSearch', 'tokenizer'],
-      ['chat', 'chat'],
-      ['agents', 'agent-manager'],
-      ['performance', 'performance'],
-      ['extensions', 'extensions'],
-      ['marketplace', 'marketplace'],
-    ])('opens the %s panel', (label, id) => {
+    ])('opens the %s panel straight from the menu', (label, id) => {
       renderBar();
       openMenu();
-      fireEvent.click(menuItem('title'));
       fireEvent.click(menuItem(label));
       expect(mockProps.onOpenPanel).toHaveBeenCalledWith(id);
+    });
+
+    it('hides new chat and the advanced panels while advanced features are off', () => {
+      renderBar();
+      openMenu();
+      for (const name of [
+        'newChat',
+        'title',
+        'chat',
+        'agents',
+        'performance',
+        'extensions',
+        'marketplace',
+      ]) {
+        expect(screen.queryByRole('menuitem', { name })).not.toBeInTheDocument();
+      }
+    });
+
+    describe('with advanced features on', () => {
+      beforeEach(() => {
+        saveAdvancedFeatures(true);
+      });
+
+      it.each([
+        ['preview', 'preview'],
+        ['contentSearch', 'tokenizer'],
+        ['chat', 'chat'],
+        ['agents', 'agent-manager'],
+        ['performance', 'performance'],
+        ['extensions', 'extensions'],
+        ['marketplace', 'marketplace'],
+      ])('opens the %s panel from the panels group', (label, id) => {
+        renderBar();
+        openMenu();
+        fireEvent.click(menuItem('title'));
+        fireEvent.click(menuItem(label));
+        expect(mockProps.onOpenPanel).toHaveBeenCalledWith(id);
+      });
+
+      it('offers a new chat', () => {
+        renderBar();
+        openMenu();
+        expect(menuItem('newChat')).toBeInTheDocument();
+      });
     });
 
     it('shows whether the bottom panel is open', () => {

@@ -141,7 +141,7 @@ const CreateSymlinkDialog = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <Link2 size={20} style={{ color: 'var(--xp-accent-text)' }} />
+            <Link2 size={20} style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }} />
             <h2
               style={{
                 fontSize: '1.25rem',
@@ -266,7 +266,7 @@ const CreateSymlinkDialog = ({
                 padding: '0.5rem 0.75rem',
                 border: '1px solid var(--xp-border)',
                 borderRadius: '0.375rem',
-                backgroundColor: 'var(--xp-bg)',
+                backgroundColor: 'var(--xp-field)',
                 color: 'var(--xp-text)',
                 fontSize: '0.875rem',
                 outline: 'none',
@@ -274,8 +274,9 @@ const CreateSymlinkDialog = ({
                 opacity: processing ? 0.5 : 1,
               }}
               onFocus={(e) => {
-                e.currentTarget.style.boxShadow = '0 0 0 2px var(--xp-blue)';
-                e.currentTarget.style.borderColor = 'var(--xp-blue)';
+                e.currentTarget.style.boxShadow =
+                  '0 0 0 2px color-mix(in srgb, var(--xp-focus) 40%, transparent)';
+                e.currentTarget.style.borderColor = 'var(--xp-focus)';
               }}
               onBlur={(e) => {
                 e.currentTarget.style.boxShadow = 'none';
@@ -294,15 +295,15 @@ const CreateSymlinkDialog = ({
                 gap: '0.5rem',
                 padding: '0.75rem',
                 borderRadius: '0.375rem',
-                backgroundColor: 'rgba(234, 179, 8, 0.1)',
-                border: '1px solid rgba(234, 179, 8, 0.3)',
+                backgroundColor: 'color-mix(in srgb, var(--xp-yellow) 15%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--xp-yellow) 35%, transparent)',
               }}
             >
               <AlertTriangle
                 size={16}
-                style={{ color: '#eab308', marginTop: '0.125rem', flexShrink: 0 }}
+                style={{ color: 'var(--xp-yellow)', marginTop: '0.125rem', flexShrink: 0 }}
               />
-              <span style={{ fontSize: '0.8rem', color: '#eab308', lineHeight: 1.5 }}>
+              <span style={{ fontSize: '0.8rem', color: 'var(--xp-yellow)', lineHeight: 1.5 }}>
                 {t('dialogs.symlink.windowsAdminWarning')}
               </span>
             </div>
@@ -317,15 +318,15 @@ const CreateSymlinkDialog = ({
                 gap: '0.5rem',
                 padding: '0.75rem',
                 borderRadius: '0.375rem',
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
+                backgroundColor: 'color-mix(in srgb, var(--xp-red) 15%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--xp-red) 35%, transparent)',
               }}
             >
               <AlertTriangle
                 size={16}
-                style={{ color: '#ef4444', marginTop: '0.125rem', flexShrink: 0 }}
+                style={{ color: 'var(--xp-red)', marginTop: '0.125rem', flexShrink: 0 }}
               />
-              <span style={{ fontSize: '0.8rem', color: '#ef4444' }}>{error}</span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--xp-red)' }}>{error}</span>
             </div>
           )}
 
@@ -344,7 +345,7 @@ const CreateSymlinkDialog = ({
                   width: '1.25rem',
                   height: '1.25rem',
                   border: '2px solid transparent',
-                  borderBottomColor: 'var(--xp-blue)',
+                  borderBottomColor: 'var(--xp-text-secondary)',
                   borderRadius: '50%',
                   animation: 'spin 1s linear infinite',
                 }}

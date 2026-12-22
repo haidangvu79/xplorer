@@ -16,6 +16,8 @@ import type { ClipboardEntry } from '@/hooks/use-clipboard-history';
 import type { FileChangeSet } from '@/hooks/use-focus-change-tracker';
 import type { BottomPanelTabId } from '@/hooks/use-layout-state';
 import { extensionHost } from '@/lib/extension-host';
+import { isAdvancedBottomTab } from '@/lib/ui-state';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 
 type BottomPanelTab = BottomPanelTabId;
 
@@ -89,6 +91,7 @@ const BottomPanel = ({
   propertiesFilePath,
 }: BottomPanelProps) => {
   const { t } = useTranslation();
+  const advanced = useAdvancedFeatures();
   const { unreadCount } = useNotificationHistory();
   const [activityLogFilter, setActivityLogFilter] = useState<ActivityLogFilter>('all');
 
@@ -121,6 +124,12 @@ const BottomPanel = ({
 
   if (bottomPanelCollapsed) return null;
 
+  // Terminal, agents and extension tabs are advanced features
+  const visibleCoreTabs = advanced
+    ? CORE_TABS
+    : CORE_TABS.filter((tab) => !isAdvancedBottomTab(tab));
+  const visibleExtensionTabs = advanced ? extensionBottomTabs : [];
+
   // Check if the active tab is an extension tab
   const isExtensionTab = !CORE_TABS.includes(bottomPanelTab);
 
@@ -150,13 +159,13 @@ const BottomPanel = ({
 
   return (
     <div
-      className="bg-xp-surface border-xp-border flex flex-shrink-0 flex-col border-t"
+      className="flex flex-shrink-0 flex-col border-t border-xp-border bg-xp-surface"
       style={{ height: height ?? 192 }}
     >
       {/* Bottom Panel Tabs */}
-      <div className="border-xp-border flex border-b" role="tablist" aria-label="Bottom panel tabs">
+      <div className="flex border-b border-xp-border" role="tablist" aria-label="Bottom panel tabs">
         {/* Core tabs */}
-        {CORE_TABS.map((tab) => (
+        {visibleCoreTabs.map((tab) => (
           <button
             key={tab}
             role="tab"
@@ -166,7 +175,7 @@ const BottomPanel = ({
             onClick={() => setBottomPanelTab(tab)}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
               bottomPanelTab === tab
-                ? 'bg-xp-bg border-xp-blue text-xp-blue border-b-2'
+                ? 'border-b-2 border-xp-blue bg-xp-bg text-xp-blue'
                 : 'hover:bg-xp-surface-light'
             }`}
           >
@@ -177,7 +186,7 @@ const BottomPanel = ({
               </span>
             )}
             {tab === 'notifications' && unreadCount > 0 && (
-              <span className="bg-xp-blue/20 text-xp-blue ml-0.5 rounded px-1 text-[10px] font-bold">
+              <span className="ml-0.5 rounded bg-xp-blue/20 px-1 text-[10px] font-bold text-xp-blue">
                 {unreadCount}
               </span>
             )}
@@ -185,7 +194,7 @@ const BottomPanel = ({
         ))}
 
         {/* Extension-provided bottom tabs */}
-        {extensionBottomTabs.map((extTab) => (
+        {visibleExtensionTabs.map((extTab) => (
           <button
             key={extTab.id}
             role="tab"
@@ -195,7 +204,7 @@ const BottomPanel = ({
             onClick={() => setBottomPanelTab(extTab.id as BottomPanelTab)}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
               bottomPanelTab === extTab.id
-                ? 'bg-xp-bg border-xp-blue text-xp-blue border-b-2'
+                ? 'border-b-2 border-xp-blue bg-xp-bg text-xp-blue'
                 : 'hover:bg-xp-surface-light'
             }`}
           >
@@ -206,7 +215,7 @@ const BottomPanel = ({
 
         <button
           onClick={() => setBottomPanelCollapsed(true)}
-          className="hover:bg-xp-surface-light ml-auto px-2"
+          className="ml-auto px-2 hover:bg-xp-surface-light"
           title="Close (Ctrl+J)"
           aria-label="Close bottom panel"
         >
@@ -231,7 +240,7 @@ const BottomPanel = ({
           {!isExtensionTab && (
             <React.Suspense
               fallback={
-                <div className="text-xp-text-muted flex h-full items-center justify-center text-xs">
+                <div className="flex h-full items-center justify-center text-xs text-xp-text-muted">
                   Loading...
                 </div>
               }
@@ -270,7 +279,7 @@ const BottomPanel = ({
                     onNavigate={onNavigate}
                   />
                 ) : (
-                  <div className="text-xp-text-muted flex h-full items-center justify-center text-xs">
+                  <div className="flex h-full items-center justify-center text-xs text-xp-text-muted">
                     <svg
                       className="mr-2 h-4 w-4 text-green-400"
                       fill="currentColor"
@@ -357,7 +366,7 @@ const ActivityLogContent = ({
   return (
     <div className="flex h-full flex-col">
       {/* Sub-filter toolbar */}
-      <div className="border-xp-border bg-xp-surface-light/30 flex flex-shrink-0 items-center gap-1 border-b px-3 py-1.5">
+      <div className="flex flex-shrink-0 items-center gap-1 border-b border-xp-border bg-xp-surface-light/30 px-3 py-1.5">
         {ACTIVITY_LOG_FILTERS.map((f) => (
           <button
             key={f.value}
@@ -379,7 +388,7 @@ const ActivityLogContent = ({
         {(activityLogFilter === 'all' || activityLogFilter === 'output') && (
           <div>
             {activityLogFilter === 'all' && (
-              <div className="text-xp-text-muted bg-xp-surface-light/20 border-xp-border/50 sticky top-0 z-[1] border-b px-3 py-1 text-[10px] font-semibold uppercase tracking-wider">
+              <div className="sticky top-0 z-[1] border-b border-xp-border/50 bg-xp-surface-light/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-xp-text-muted">
                 Output
               </div>
             )}
@@ -411,13 +420,13 @@ const ActivityLogContent = ({
         {(activityLogFilter === 'all' || activityLogFilter === 'activity') && (
           <div>
             {activityLogFilter === 'all' && (
-              <div className="text-xp-text-muted bg-xp-surface-light/20 border-xp-border/50 sticky top-0 z-[1] border-b px-3 py-1 text-[10px] font-semibold uppercase tracking-wider">
+              <div className="sticky top-0 z-[1] border-b border-xp-border/50 bg-xp-surface-light/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-xp-text-muted">
                 Activity
               </div>
             )}
             <React.Suspense
               fallback={
-                <div className="text-xp-text-muted flex h-16 items-center justify-center text-xs">
+                <div className="flex h-16 items-center justify-center text-xs text-xp-text-muted">
                   Loading...
                 </div>
               }
@@ -431,13 +440,13 @@ const ActivityLogContent = ({
         {(activityLogFilter === 'all' || activityLogFilter === 'history') && (
           <div>
             {activityLogFilter === 'all' && (
-              <div className="text-xp-text-muted bg-xp-surface-light/20 border-xp-border/50 sticky top-0 z-[1] border-b px-3 py-1 text-[10px] font-semibold uppercase tracking-wider">
+              <div className="sticky top-0 z-[1] border-b border-xp-border/50 bg-xp-surface-light/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-xp-text-muted">
                 History
               </div>
             )}
             <React.Suspense
               fallback={
-                <div className="text-xp-text-muted flex h-16 items-center justify-center text-xs">
+                <div className="flex h-16 items-center justify-center text-xs text-xp-text-muted">
                   Loading...
                 </div>
               }

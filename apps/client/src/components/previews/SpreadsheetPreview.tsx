@@ -81,19 +81,19 @@ const SpreadsheetPreview = ({ file, onError, onLoad }: PreviewProps) => {
 
   return (
     <div className="mt-4">
-      <h4 className="text-xp-text-muted mb-2 text-xs font-medium">Spreadsheet Preview</h4>
+      <h4 className="mb-2 text-xs font-medium text-xp-text-muted">Spreadsheet Preview</h4>
 
       {loading && (
-        <div className="bg-xp-surface border-xp-border text-xp-text-muted rounded border p-4 text-center">
+        <div className="rounded border border-xp-border bg-xp-surface p-4 text-center text-xp-text-muted">
           <div className="animate-pulse">
-            <div className="bg-xp-bg mb-2 h-48 w-full rounded" />
+            <div className="mb-2 h-48 w-full rounded bg-xp-bg" />
             <p className="text-xs">Loading spreadsheet...</p>
           </div>
         </div>
       )}
 
       {error ? (
-        <div className="bg-xp-surface border-xp-border text-xp-text-muted rounded border p-4 text-center">
+        <div className="rounded border border-xp-border bg-xp-surface p-4 text-center text-xp-text-muted">
           <svg className="mx-auto mb-2 h-8 w-8" fill="currentColor" viewBox="0 0 20 20">
             <path
               fillRule="evenodd"
@@ -114,10 +114,10 @@ const SpreadsheetPreview = ({ file, onError, onLoad }: PreviewProps) => {
                 <button
                   key={sheet.name}
                   onClick={() => setActiveSheet(sheets.indexOf(sheet))}
-                  className={`whitespace-nowrap rounded px-2 py-1 text-xs ${
+                  className={`whitespace-nowrap rounded px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
                     sheets.indexOf(sheet) === activeSheet
-                      ? 'bg-xp-blue text-white'
-                      : 'bg-xp-bg border-xp-border hover:bg-xp-surface-light border'
+                      ? 'bg-xp-fill text-white'
+                      : 'border border-xp-border bg-xp-bg text-xp-text hover:bg-xp-surface-light'
                   }`}
                 >
                   {sheet.name}
@@ -127,7 +127,7 @@ const SpreadsheetPreview = ({ file, onError, onLoad }: PreviewProps) => {
           )}
 
           {/* Table */}
-          <div className="bg-xp-surface border-xp-border overflow-hidden rounded border">
+          <div className="overflow-hidden rounded border border-xp-border bg-xp-surface">
             <div className="max-h-64 overflow-auto">
               <table className="w-full text-xs">
                 <tbody>
@@ -138,7 +138,7 @@ const SpreadsheetPreview = ({ file, onError, onLoad }: PreviewProps) => {
                         <td
                           // eslint-disable-next-line react/no-array-index-key
                           key={cellIndex}
-                          className="border-xp-border text-xp-text max-w-20 truncate border-b border-r px-2 py-1"
+                          className="max-w-20 truncate border-b border-r border-xp-border px-2 py-1 text-xp-text"
                           title={String(cell)}
                         >
                           {String(cell)}
@@ -152,7 +152,7 @@ const SpreadsheetPreview = ({ file, onError, onLoad }: PreviewProps) => {
           </div>
 
           {currentSheet?.data.length >= 50 && (
-            <p className="text-xp-text-muted mt-2 text-center text-xs">
+            <p className="mt-2 text-center text-xs text-xp-text-muted">
               Showing first 50 rows. Double-click to open full file.
             </p>
           )}

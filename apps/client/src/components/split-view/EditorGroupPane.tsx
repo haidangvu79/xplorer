@@ -34,7 +34,6 @@ export interface SharedPaneActions {
   handleFileOpen: (file: FileEntry) => void;
   handleFileRightClick: (file: FileEntry, event: React.MouseEvent, groupId: string) => void;
   handleBackgroundRightClick: (event: React.MouseEvent, groupId: string) => void;
-  handleDelete: (selectedFiles: Set<string>, refetch: () => void) => void;
   handleCreateFolder: (currentPath: string, refetch: () => void) => void;
 
   // Theme
@@ -179,7 +178,6 @@ const EditorGroupPane = ({
     handleFileOpen,
     handleFileRightClick,
     handleBackgroundRightClick,
-    handleDelete,
     handleCreateFolder,
     onGDriveNavigate: _onGDriveNavigate,
     onGDriveFileSelect: _onGDriveFileSelect,
@@ -601,7 +599,6 @@ const EditorGroupPane = ({
         currentPath={currentPath}
         groupId={group.id}
         handleCreateFolder={() => handleCreateFolder(currentPath, refetch)}
-        handleDelete={() => handleDelete(selectedFiles, refetch)}
         handleFileClick={handleFileClick}
         handleFileDoubleClick={handleFileDoubleClick}
         onFileRightClick={onFileRightClick}

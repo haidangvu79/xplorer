@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import OperationBar from '@/components/explorer/OperationBar';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 describe('OperationBar', () => {
   const mockProps = {
@@ -22,8 +23,6 @@ describe('OperationBar', () => {
       modified: { id: 'modified', name: 'Modified', icon: '📅' },
     },
     handleCreateFolder: vi.fn(),
-    handleDelete: vi.fn(),
-    selectedFiles: new Set<string>(),
     setBottomPanelCollapsed: vi.fn(),
     setBottomPanelTab: vi.fn(),
   };
@@ -106,38 +105,11 @@ describe('OperationBar', () => {
     expect(mockProps.handleCreateFolder).toHaveBeenCalled();
   });
 
-  it('enables delete when files are selected', () => {
-    const propsWithSelection = {
-      ...mockProps,
-      selectedFiles: new Set(['C:\\Users\\Test\\file1.txt']),
-    };
-    render(<OperationBar {...propsWithSelection} />);
-
-    const deleteButton = screen.getByRole('menuitem', { name: 'delete' });
-    expect(deleteButton).toBeEnabled();
-  });
-
-  it('disables delete when no files are selected', () => {
-    render(<OperationBar {...mockProps} />);
-
-    expect(screen.getByRole('menuitem', { name: 'delete' })).toBeDisabled();
-  });
-
-  it('calls handleDelete when delete button is clicked', () => {
-    const propsWithSelection = {
-      ...mockProps,
-      selectedFiles: new Set(['C:\\Users\\Test\\file1.txt']),
-    };
-    render(<OperationBar {...propsWithSelection} />);
-
-    const deleteButton = screen.getByRole('menuitem', { name: 'delete' });
-    fireEvent.click(deleteButton);
-
-    expect(mockProps.handleDelete).toHaveBeenCalled();
-  });
-
   it('opens terminal panel when terminal button is clicked', () => {
+    // The built-in terminal is an advanced feature
+    saveAdvancedFeatures(true);
     render(<OperationBar {...mockProps} />);
+    saveAdvancedFeatures(false);
 
     const terminalButton = screen.getByRole('menuitem', { name: 'openInTerminal' });
     fireEvent.click(terminalButton);

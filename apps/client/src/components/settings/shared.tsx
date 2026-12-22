@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { Monitor, FolderOpen, AlertTriangle } from 'lucide-react';
 import {
@@ -28,8 +29,8 @@ export const Toggle = ({
     role="switch"
     aria-checked={checked}
     aria-label={label}
-    className={`focus-visible:ring-xp-accent relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-xp-bg ${
-      checked ? 'bg-xp-accent' : 'bg-xp-border'
+    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus focus-visible:ring-offset-2 focus-visible:ring-offset-xp-bg ${
+      checked ? 'bg-xp-fill' : 'bg-xp-border'
     }`}
     onClick={() => onChange(!checked)}
   >
@@ -99,7 +100,7 @@ export const SectionTitle = ({ title, description }: { title: string; descriptio
     <h3 className="text-xs font-semibold uppercase tracking-wider text-xp-text-secondary">
       {title}
     </h3>
-    {description && <p className="mt-0.5 text-xs text-xp-text-secondary/70">{description}</p>}
+    {description && <p className="mt-0.5 text-xs text-xp-text-muted">{description}</p>}
   </div>
 );
 
@@ -132,7 +133,7 @@ export const ColorField = ({
         const v = e.target.value;
         if (/^#[0-9a-fA-F]{0,6}$/.test(v) || v === '') onChange(v || '#000000');
       }}
-      className="w-[90px] rounded border border-xp-border bg-xp-bg px-2 py-1 font-mono text-xs text-xp-text"
+      className="w-[90px] rounded border border-xp-border bg-xp-field px-2 py-1 font-mono text-xs text-xp-text focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
     />
   </div>
 );
@@ -142,10 +143,10 @@ export const PermToggle = ({ enabled, onChange }: { enabled: boolean; onChange: 
   <button
     type="button"
     onClick={onChange}
-    className={`rounded-md px-3 py-1 text-xs font-semibold tracking-wide transition-all ${
+    className={`rounded-md border px-3 py-1 text-xs font-semibold tracking-wide transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
       enabled
-        ? 'border border-emerald-500/40 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'
-        : 'border border-red-500/20 bg-red-500/10 text-red-400/70 hover:bg-red-500/20'
+        ? 'border-xp-green/40 bg-xp-green/15 text-xp-green hover:bg-xp-green/20'
+        : 'border-xp-red/30 bg-xp-red/10 text-xp-red hover:bg-xp-red/20'
     }`}
   >
     {enabled ? 'ON' : 'OFF'}
@@ -154,6 +155,7 @@ export const PermToggle = ({ enabled, onChange }: { enabled: boolean; onChange: 
 
 /** Windows-only system integration settings (default/context-menu handler). */
 export const SystemIntegrationSettings = () => {
+  const { t } = useTranslation();
   const [isDefaultHandler, setIsDefaultHandler] = useState(false);
   const [contextMenuInstalled, setContextMenuInstalled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -174,10 +176,24 @@ export const SystemIntegrationSettings = () => {
   }, [isWindows]);
 
   if (!isWindows) return null;
-  if (loading) return <div className="px-4 py-2 text-sm text-xp-text-muted">Loading...</div>;
+  const title = (
+    <>
+      <Divider />
+      <SectionTitle title={t('settings.general.systemIntegration')} />
+    </>
+  );
+  if (loading) {
+    return (
+      <>
+        {title}
+        <div className="px-4 py-2 text-sm text-xp-text-muted">Loading...</div>
+      </>
+    );
+  }
 
   return (
     <>
+      {title}
       <SettingRow
         icon={Monitor}
         label="Default File Explorer"
@@ -228,7 +244,7 @@ export const SystemIntegrationSettings = () => {
         />
       </SettingRow>
       {isDefaultHandler && (
-        <div className="flex items-center gap-2 px-4 py-2 text-xs text-amber-400">
+        <div className="flex items-center gap-2 px-4 py-2 text-xs text-xp-orange">
           <AlertTriangle size={12} />
           Folders will open in Xplorer. Disable to restore Windows Explorer.
         </div>

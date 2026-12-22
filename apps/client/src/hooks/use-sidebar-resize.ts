@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 
-type SectionId = 'quickAccess' | 'recent' | 'favorites' | 'collections' | 'drives' | 'fileTree';
+type SectionId = 'quickAccess' | 'recent' | 'collections' | 'drives' | 'fileTree';
 
 interface UseSidebarResizeReturn {
   sectionCollapsed: Record<SectionId, boolean>;
@@ -21,7 +21,6 @@ const useSidebarResize = (): UseSidebarResizeReturn => {
     return {
       quickAccess: false,
       recent: true,
-      favorites: true,
       collections: true,
       drives: false,
       fileTree: true,

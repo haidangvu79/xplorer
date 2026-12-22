@@ -3,7 +3,7 @@ import { TauriAPI, type FileEntry, type ConflictFileInfo } from '@/lib/tauri-api
 import { PATH_SEPARATOR, detectSep } from '@/lib/constants';
 import { isEditableFile } from '@/lib/editable-files';
 import { formatError } from '@/lib/file-operation-helpers';
-import { showConfirmationToast, showInputToast } from '@/components/ui/Toast';
+import { showInputToast } from '@/components/ui/Toast';
 import type { TabItem, EditorGroup } from '@/types/split-view';
 import type { SharedPaneActions } from '@/components/split-view/EditorGroupPane';
 import type { WorkspaceLayoutUiState } from '@/lib/workspace-layouts';
@@ -326,30 +326,6 @@ export const useXplorerActions = (deps: XplorerActionsDeps) => {
         ctxMenuRef.current.handleFileRightClick(file, event),
       handleBackgroundRightClick: (event: React.MouseEvent, _groupId: string) =>
         ctxMenuRef.current.handleBackgroundRightClick(event),
-      handleDelete: async (_selectedFiles: Set<string>, refetchFn: () => void) => {
-        if (_selectedFiles.size === 0) return;
-        const confirmed = await showConfirmationToast({
-          title: 'Move to Recycle Bin',
-          description: `Are you sure you want to move ${_selectedFiles.size} item(s) to the recycle bin?`,
-          confirmText: 'Move to Recycle Bin',
-          cancelText: 'Cancel',
-        });
-        if (!confirmed) return;
-        try {
-          for (const fp of Array.from(_selectedFiles)) await TauriAPI.moveToTrash(fp);
-          refetchFn();
-          toastRef.current({
-            title: 'Moved to Recycle Bin',
-            description: `Moved ${_selectedFiles.size} item(s)`,
-          });
-        } catch (err) {
-          toastRef.current({
-            variant: 'destructive',
-            title: 'Delete Failed',
-            description: formatError(err),
-          });
-        }
-      },
       handleCreateFolder: async (path: string, refetchFn: () => void) => {
         const folderName = await showInputToast({
           title: 'Create New Folder',

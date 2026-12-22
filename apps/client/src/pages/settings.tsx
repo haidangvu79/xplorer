@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { TauriAPI } from '@/lib/tauri-api';
+import { isMac } from '@/lib/constants';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,17 +10,14 @@ import {
   FolderOpen,
   Bot,
   Search,
-  Accessibility,
   Shield,
   Keyboard,
   Store,
-  HardDrive,
   ClipboardList,
   History,
   MousePointerClick,
   Settings2,
   ChevronRight,
-  FileCode,
   RefreshCw,
   Heart,
   Github,
@@ -33,7 +32,6 @@ import {
 } from '@/lib/agent-service';
 import TokenizerSettings from '@/components/TokenizerSettings';
 import GlobalIndexSettings from '@/components/GlobalIndexSettings';
-import BackupRestoreSettings from '@/components/settings/BackupRestoreSettings';
 import AuditLogSettings from '@/components/settings/AuditLogSettings';
 import VersioningSettings from '@/components/settings/VersioningSettings';
 import ContextMenuRulesCard from '@/components/settings/ContextMenuRulesCard';
@@ -42,9 +40,6 @@ import GeneralSettings from '@/components/settings/GeneralSettings';
 import ExplorerSettings from '@/components/settings/ExplorerSettings';
 import AISettings from '@/components/settings/AISettings';
 import PermissionsSettings from '@/components/settings/PermissionsSettings';
-import AccessibilitySettings from '@/components/settings/AccessibilitySettings';
-import FileAssociationsSettings from '@/components/settings/FileAssociationsSettings';
-import { loadFontSize } from '@/lib/utils';
 import {
   AppSettings,
   DEFAULT_SETTINGS,
@@ -56,18 +51,25 @@ import {
 type SettingsTab =
   | 'general'
   | 'explorer'
-  | 'file-associations'
   | 'context-menu'
   | 'ai'
   | 'permissions'
   | 'indexing'
   | 'shortcuts'
-  | 'accessibility'
   | 'marketplace'
-  | 'backup'
   | 'audit'
   | 'versioning'
   | 'about';
+
+/** Shown only while advanced features are on. */
+const ADVANCED_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>([
+  'context-menu',
+  'ai',
+  'permissions',
+  'marketplace',
+  'audit',
+  'versioning',
+]);
 
 type TabDef = { id: SettingsTab; label: string; icon: React.ElementType; description: string };
 
@@ -83,12 +85,6 @@ const buildTabs = (t: (key: string) => string): TabDef[] => [
     label: t('settings.tabs.explorer'),
     icon: FolderOpen,
     description: t('settings.tabs.explorerDesc'),
-  },
-  {
-    id: 'file-associations',
-    label: t('settings.tabs.fileAssociations'),
-    icon: FileCode,
-    description: t('settings.tabs.fileAssociationsDesc'),
   },
   {
     id: 'context-menu',
@@ -127,18 +123,6 @@ const buildTabs = (t: (key: string) => string): TabDef[] => [
     description: t('settings.tabs.marketplaceDesc'),
   },
   {
-    id: 'accessibility',
-    label: t('settings.tabs.accessibility'),
-    icon: Accessibility,
-    description: t('settings.tabs.accessibilityDesc'),
-  },
-  {
-    id: 'backup',
-    label: t('settings.tabs.backup'),
-    icon: HardDrive,
-    description: t('settings.tabs.backupDesc'),
-  },
-  {
     id: 'audit',
     label: t('settings.tabs.audit'),
     icon: ClipboardList,
@@ -169,7 +153,7 @@ const MarketplaceSettings = ({
 }) => (
   <div className="space-y-1">
     <div className="mb-1 px-4 pb-1 pt-2">
-      <h3 className="text-xp-text-secondary text-xs font-semibold uppercase tracking-wider">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-xp-text-secondary">
         {t('settings.marketplace.updatesSection')}
       </h3>
     </div>
@@ -191,8 +175,14 @@ const MarketplaceSettings = ({
 const Settings = () => {
   const [, setLocation] = useLocation();
   const { t } = useTranslation();
-  const tabs = buildTabs(t);
-  const [activeTab, setActiveTab] = useState<SettingsTab>('general');
+  const advanced = useAdvancedFeatures();
+  const allTabs = buildTabs(t);
+  const basicTabs = allTabs.filter((tab) => !ADVANCED_TABS.has(tab.id));
+  const advancedTabs = advanced ? allTabs.filter((tab) => ADVANCED_TABS.has(tab.id)) : [];
+  const [selectedTab, setSelectedTab] = useState<SettingsTab>('general');
+  // The switch can be turned off from another window while an advanced tab is open
+  const activeTab = advanced || !ADVANCED_TABS.has(selectedTab) ? selectedTab : 'general';
+  const activeTabDef = allTabs.find((tab) => tab.id === activeTab);
 
   const [settings, setSettings] = useState<AppSettings>(() => {
     try {
@@ -319,17 +309,33 @@ const Settings = () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   }, [settings]);
 
-  useEffect(() => {
-    loadFontSize();
-    if (settings.reducedMotion) document.documentElement.classList.add('reduce-motion');
-    if (settings.enhancedFocus) document.documentElement.classList.add('enhanced-focus');
-    if (settings.highContrast) document.documentElement.classList.add('high-contrast');
-    // Mount-only: apply persisted accessibility settings on init
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const updateSetting = (key: string, value: string | boolean | number) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const renderTabButton = (tab: TabDef) => {
+    const Icon = tab.icon;
+    const isActive = activeTab === tab.id;
+    return (
+      <button
+        key={tab.id}
+        onClick={() => setSelectedTab(tab.id)}
+        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus ${
+          isActive
+            ? 'bg-xp-selected text-xp-text'
+            : 'text-xp-text-secondary hover:bg-xp-surface-light hover:text-xp-text'
+        }`}
+      >
+        <Icon size={18} className={isActive ? 'text-xp-text' : ''} />
+        <div className="min-w-0 flex-1">
+          <div className={`truncate text-sm font-medium ${isActive ? 'text-xp-text' : ''}`}>
+            {tab.label}
+          </div>
+          <div className="truncate text-[10px] text-xp-text-muted">{tab.description}</div>
+        </div>
+        {isActive && <ChevronRight size={14} className="shrink-0 text-xp-text-secondary" />}
+      </button>
+    );
   };
 
   const renderTabContent = () => {
@@ -344,8 +350,6 @@ const Settings = () => {
         );
       case 'explorer':
         return <ExplorerSettings settings={settings} updateSetting={updateSetting} />;
-      case 'file-associations':
-        return <FileAssociationsSettings />;
       case 'context-menu':
         return <ContextMenuRulesCard />;
       case 'ai':
@@ -387,10 +391,6 @@ const Settings = () => {
             t={t}
           />
         );
-      case 'accessibility':
-        return <AccessibilitySettings settings={settings} updateSetting={updateSetting} />;
-      case 'backup':
-        return <BackupRestoreSettings />;
       case 'audit':
         return <AuditLogSettings />;
       case 'versioning':
@@ -398,51 +398,51 @@ const Settings = () => {
       case 'about':
         return (
           <div className="space-y-6 px-4 py-2">
-            <div className="border-xp-border rounded-lg border p-6 text-center">
-              <h2 className="text-xp-text mb-1 text-2xl font-bold">Xplorer</h2>
-              <p className="text-xp-text-muted text-sm">v1.0.0-alpha.1</p>
-              <p className="text-xp-text-secondary mt-3 text-sm">
+            <div className="rounded-lg border border-xp-border p-6 text-center">
+              <h2 className="mb-1 text-2xl font-bold text-xp-text">Xplorer</h2>
+              <p className="text-sm text-xp-text-muted">v1.0.0-alpha.1</p>
+              <p className="mt-3 text-sm text-xp-text-secondary">
                 {t('settings.about.description')}
               </p>
             </div>
 
-            <div className="border-xp-border rounded-lg border p-4">
-              <h3 className="text-xp-text mb-3 text-sm font-semibold">
+            <div className="rounded-lg border border-xp-border p-4">
+              <h3 className="mb-3 text-sm font-semibold text-xp-text">
                 {t('settings.about.links')}
               </h3>
               <div className="space-y-2">
                 <button
                   onClick={() => TauriAPI.openUrl('https://github.com/kimlimjustin/xplorer')}
-                  className="text-xp-text hover:bg-xp-surface-light flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors"
+                  className="flex w-full items-center gap-3 rounded-md p-2 text-left text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                 >
                   <Github size={18} className="text-xp-text-muted" />
                   <span className="text-sm">GitHub Repository</span>
-                  <ExternalLink size={14} className="text-xp-text-muted ml-auto" />
+                  <ExternalLink size={14} className="ml-auto text-xp-text-muted" />
                 </button>
                 <button
                   onClick={() => TauriAPI.openUrl('https://xplorer.space')}
-                  className="text-xp-text hover:bg-xp-surface-light flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors"
+                  className="flex w-full items-center gap-3 rounded-md p-2 text-left text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                 >
                   <ExternalLink size={18} className="text-xp-text-muted" />
                   <span className="text-sm">xplorer.space</span>
-                  <ExternalLink size={14} className="text-xp-text-muted ml-auto" />
+                  <ExternalLink size={14} className="ml-auto text-xp-text-muted" />
                 </button>
               </div>
             </div>
 
-            <div className="border-xp-blue/30 bg-xp-blue/5 rounded-lg border p-5">
+            <div className="rounded-lg border border-xp-border bg-xp-surface p-5">
               <div className="flex items-start gap-3">
-                <Heart size={20} className="text-xp-blue mt-0.5 flex-shrink-0" />
+                <Heart size={20} className="mt-0.5 flex-shrink-0 text-xp-text-secondary" />
                 <div>
-                  <h3 className="text-xp-text text-sm font-semibold">
+                  <h3 className="text-sm font-semibold text-xp-text">
                     {t('settings.about.sponsorTitle')}
                   </h3>
-                  <p className="text-xp-text-secondary mt-1 text-sm leading-relaxed">
+                  <p className="mt-1 text-sm leading-relaxed text-xp-text-secondary">
                     {t('settings.about.sponsorDescription')}
                   </p>
                   <button
                     onClick={() => TauriAPI.openUrl('https://github.com/sponsors/kimlimjustin')}
-                    className="bg-xp-blue hover:bg-xp-blue/80 mt-3 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-white transition-colors"
+                    className="mt-3 inline-flex items-center gap-2 rounded-md bg-xp-fill px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                   >
                     <Heart size={14} />
                     {t('settings.about.sponsorButton')}
@@ -451,29 +451,33 @@ const Settings = () => {
               </div>
             </div>
 
-            <p className="text-xp-text-muted text-center text-xs">{t('settings.about.license')}</p>
+            <p className="text-center text-xs text-xp-text-muted">{t('settings.about.license')}</p>
           </div>
         );
     }
   };
 
   return (
-    <div className="bg-xp-bg text-xp-text flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-xp-bg text-xp-text">
       {/* Header */}
-      <div className="border-xp-border/50 bg-xp-bg/80 shrink-0 border-b backdrop-blur-sm">
+      <div
+        className="shrink-0 border-b border-xp-border/50 bg-xp-bg/80 backdrop-blur-sm"
+        // Keeps the back button clear of the macOS window buttons
+        style={isMac ? { paddingTop: '20px' } : undefined}
+      >
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-4">
           <button
             onClick={() => setLocation('/')}
-            className="text-xp-text-secondary hover:bg-xp-surface hover:text-xp-text flex h-8 w-8 items-center justify-center rounded-md transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-xp-text-secondary transition-colors hover:bg-xp-surface-light hover:text-xp-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             title={t('settings.backToApp')}
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="text-xp-text text-lg font-semibold leading-tight">
+            <h1 className="text-lg font-semibold leading-tight text-xp-text">
               {t('settings.title')}
             </h1>
-            <p className="text-xp-text-secondary text-xs">{t('settings.subtitle')}</p>
+            <p className="text-xs text-xp-text-secondary">{t('settings.subtitle')}</p>
           </div>
         </div>
       </div>
@@ -482,50 +486,28 @@ const Settings = () => {
       <div className="flex-1 overflow-hidden">
         <div className="mx-auto flex h-full max-w-6xl">
           {/* Sidebar */}
-          <nav className="border-xp-border/50 w-56 shrink-0 overflow-y-auto border-r px-3 py-4">
+          <nav className="w-56 shrink-0 overflow-y-auto border-r border-xp-border/50 px-3 py-4">
             <div className="space-y-1">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all ${
-                      isActive
-                        ? 'bg-xp-accent/15 text-xp-accent'
-                        : 'text-xp-text-secondary hover:bg-xp-surface hover:text-xp-text'
-                    }`}
-                  >
-                    <Icon size={18} className={isActive ? 'text-xp-accent' : ''} />
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className={`truncate text-sm font-medium ${isActive ? 'text-xp-accent' : ''}`}
-                      >
-                        {tab.label}
-                      </div>
-                      <div className="text-xp-text-secondary/60 truncate text-[10px]">
-                        {tab.description}
-                      </div>
-                    </div>
-                    {isActive && <ChevronRight size={14} className="text-xp-accent/60 shrink-0" />}
-                  </button>
-                );
-              })}
+              {basicTabs.map(renderTabButton)}
+              {advancedTabs.length > 0 && (
+                <>
+                  <h2 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-xp-text-secondary">
+                    {t('settings.general.advanced')}
+                  </h2>
+                  {advancedTabs.map(renderTabButton)}
+                </>
+              )}
             </div>
           </nav>
 
           {/* Content */}
-          <main className="flex-1 overflow-y-auto px-2 py-4">
+          {/* The key gives every tab its own scroll position, starting at the top */}
+          <main key={activeTab} className="flex-1 overflow-y-auto px-2 py-4">
             <div className="max-w-2xl">
               {/* Tab heading */}
               <div className="mb-4 px-4">
-                <h2 className="text-xp-text text-xl font-semibold">
-                  {tabs.find((t) => t.id === activeTab)?.label}
-                </h2>
-                <p className="text-xp-text-secondary mt-0.5 text-sm">
-                  {tabs.find((t) => t.id === activeTab)?.description}
-                </p>
+                <h2 className="text-xl font-semibold text-xp-text">{activeTabDef?.label}</h2>
+                <p className="mt-0.5 text-sm text-xp-text-secondary">{activeTabDef?.description}</p>
               </div>
 
               {/* Settings content */}

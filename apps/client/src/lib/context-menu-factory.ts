@@ -8,6 +8,7 @@ import { extensionHost } from '@/lib/extension-host';
 import { getRecentEntries, type ClipboardEntry } from '@/hooks/use-clipboard-history';
 import type { SortField } from '@/lib/utils';
 import { shouldShowMenuItem } from '@/lib/context-menu-rules';
+import { loadAdvancedFeatures } from '@/lib/ui-state';
 import {
   FolderOpen,
   ExternalLink,
@@ -378,6 +379,7 @@ export class ContextMenuFactory {
         : i18n.t('contextMenu.delete'),
       icon: mi(Trash2),
       shortcut: 'Delete',
+      danger: true,
       action: () => {
         const filesToDelete = isMultiSelect ? selectedFilesList.map(entryFromPath) : [file];
         this.actions.delete(filesToDelete);
@@ -454,6 +456,7 @@ export class ContextMenuFactory {
         ? i18n.t('contextMenu.secureDeleteItems', { count: selectedFiles.size })
         : i18n.t('contextMenu.secureDelete'),
       icon: mi(ShieldAlert),
+      danger: true,
       action: () => {
         const filesToSecureDelete = isMultiSelect ? selectedFilesList.map(entryFromPath) : [file];
         this.actions.secureDelete(filesToSecureDelete);
@@ -569,12 +572,14 @@ export class ContextMenuFactory {
 
     // Directory-specific advanced actions
     if (this.config.enableAdvanced && file.is_dir) {
-      moreItems.push({
-        id: 'open-terminal',
-        label: i18n.t('contextMenu.openInTerminal'),
-        icon: mi(Terminal),
-        action: () => this.actions.openInTerminal(file.path),
-      });
+      if (loadAdvancedFeatures()) {
+        moreItems.push({
+          id: 'open-terminal',
+          label: i18n.t('contextMenu.openInTerminal'),
+          icon: mi(Terminal),
+          action: () => this.actions.openInTerminal(file.path),
+        });
+      }
 
       if (this.actions.calculateFolderSize) {
         moreItems.push({
@@ -775,7 +780,7 @@ export class ContextMenuFactory {
       }
 
       // Open in Terminal (for files, opens parent directory)
-      if (!file.is_dir) {
+      if (!file.is_dir && loadAdvancedFeatures()) {
         moreItems.push({
           id: 'open-terminal',
           label: i18n.t('contextMenu.openInTerminal'),
@@ -824,8 +829,8 @@ export class ContextMenuFactory {
             backgroundColor: c.hex,
             border:
               currentFolderColor?.colorId === c.id
-                ? '2px solid #fff'
-                : '1px solid rgba(255,255,255,0.2)',
+                ? '2px solid var(--xp-text)'
+                : '1px solid var(--xp-border)',
             flexShrink: 0,
           },
         }),
@@ -845,7 +850,7 @@ export class ContextMenuFactory {
               width: 12,
               height: 12,
               borderRadius: '50%',
-              border: '1.5px solid rgba(255,255,255,0.4)',
+              border: '1.5px solid var(--xp-text-muted)',
               position: 'relative',
             },
           }),
@@ -1058,20 +1063,22 @@ export class ContextMenuFactory {
       },
     ];
 
-    // Add "New Chat" option — available in any folder
-    newSubmenu.push({
-      id: 'new-chat',
-      label: i18n.t('contextMenu.chat'),
-      icon: mi(MessageSquare),
-      action: async () => {
-        try {
-          await TauriAPI.createChatFile(currentPath);
-          this.actions.refresh();
-        } catch (error) {
-          console.error('Failed to create chat file:', error);
-        }
-      },
-    });
+    // Add "New Chat" option — available in any folder with advanced features on
+    if (loadAdvancedFeatures()) {
+      newSubmenu.push({
+        id: 'new-chat',
+        label: i18n.t('contextMenu.chat'),
+        icon: mi(MessageSquare),
+        action: async () => {
+          try {
+            await TauriAPI.createChatFile(currentPath);
+            this.actions.refresh();
+          } catch (error) {
+            console.error('Failed to create chat file:', error);
+          }
+        },
+      });
+    }
 
     items.push({
       id: 'new',
@@ -1111,7 +1118,7 @@ export class ContextMenuFactory {
     items.push({ id: 'sep-selection', label: '', separator: true });
 
     // Terminal
-    if (this.config.enableAdvanced) {
+    if (this.config.enableAdvanced && loadAdvancedFeatures()) {
       items.push({
         id: 'open-terminal',
         label: i18n.t('contextMenu.openInTerminal'),

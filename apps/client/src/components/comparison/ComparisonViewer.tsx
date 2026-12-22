@@ -175,28 +175,28 @@ const DiffRowEnhanced = ({
   const isPadding = lineNum === undefined;
 
   // Background color
-  let bgColor = 'transparent';
+  let bgColor: string | undefined;
   let gutterBg = 'transparent';
   let gutterMarker = ' ';
   let gutterColor = 'var(--xp-text-muted)';
 
   if (row.type === 'removed') {
     if (side === 'left') {
-      bgColor = 'rgba(248, 113, 113, 0.08)';
-      gutterBg = 'rgba(248, 113, 113, 0.15)';
+      bgColor = 'color-mix(in srgb, var(--xp-red) 12%, transparent)';
+      gutterBg = 'color-mix(in srgb, var(--xp-red) 20%, transparent)';
       gutterMarker = '-';
       gutterColor = 'var(--xp-red)';
     } else {
-      bgColor = 'rgba(255, 255, 255, 0.02)';
+      bgColor = 'var(--xp-bg)';
     }
   } else if (row.type === 'added') {
     if (side === 'right') {
-      bgColor = 'rgba(52, 211, 153, 0.08)';
-      gutterBg = 'rgba(52, 211, 153, 0.15)';
+      bgColor = 'color-mix(in srgb, var(--xp-green) 12%, transparent)';
+      gutterBg = 'color-mix(in srgb, var(--xp-green) 20%, transparent)';
       gutterMarker = '+';
       gutterColor = 'var(--xp-green)';
     } else {
-      bgColor = 'rgba(255, 255, 255, 0.02)';
+      bgColor = 'var(--xp-bg)';
     }
   }
 
@@ -209,16 +209,11 @@ const DiffRowEnhanced = ({
   return (
     <div
       data-diff-idx={dataIdx}
+      className={bgColor === undefined ? 'hover:bg-xp-surface-light' : undefined}
       style={{
         display: 'flex',
-        backgroundColor: bgColor,
+        ...(bgColor !== undefined ? { backgroundColor: bgColor } : {}),
         minHeight: 20,
-      }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.filter = 'brightness(1.15)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLElement).style.filter = '';
       }}
     >
       {/* Line number gutter */}
@@ -274,21 +269,21 @@ const UnifiedDiffRow = ({
   language: string;
   dataIdx: number;
 }) => {
-  let bgColor = 'transparent';
+  let bgColor: string | undefined;
   let gutterBg = 'transparent';
   let marker = ' ';
   let markerColor = 'var(--xp-text-muted)';
   let content = '';
 
   if (row.type === 'removed') {
-    bgColor = 'rgba(248, 113, 113, 0.08)';
-    gutterBg = 'rgba(248, 113, 113, 0.15)';
+    bgColor = 'color-mix(in srgb, var(--xp-red) 12%, transparent)';
+    gutterBg = 'color-mix(in srgb, var(--xp-red) 20%, transparent)';
     marker = '-';
     markerColor = 'var(--xp-red)';
     content = row.contentLeft;
   } else if (row.type === 'added') {
-    bgColor = 'rgba(52, 211, 153, 0.08)';
-    gutterBg = 'rgba(52, 211, 153, 0.15)';
+    bgColor = 'color-mix(in srgb, var(--xp-green) 12%, transparent)';
+    gutterBg = 'color-mix(in srgb, var(--xp-green) 20%, transparent)';
     marker = '+';
     markerColor = 'var(--xp-green)';
     content = row.contentRight;
@@ -301,12 +296,11 @@ const UnifiedDiffRow = ({
   return (
     <div
       data-diff-idx={dataIdx}
-      style={{ display: 'flex', backgroundColor: bgColor, minHeight: 20 }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.filter = 'brightness(1.15)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLElement).style.filter = '';
+      className={row.type === 'unchanged' ? 'hover:bg-xp-surface-light' : undefined}
+      style={{
+        display: 'flex',
+        ...(bgColor !== undefined ? { backgroundColor: bgColor } : {}),
+        minHeight: 20,
       }}
     >
       {/* Left line number */}
@@ -371,34 +365,16 @@ const UnifiedDiffRow = ({
 // ─── Collapsed section ───────────────────────────────────────────────────
 const CollapsedSection = ({ count, onExpand }: { count: number; onExpand: () => void }) => {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2px 0',
-        minHeight: 24,
-        cursor: 'pointer',
-        backgroundColor: 'rgba(var(--xp-blue-rgb), 0.06)',
-        borderTop: '1px solid rgba(var(--xp-blue-rgb), 0.15)',
-        borderBottom: '1px solid rgba(var(--xp-blue-rgb), 0.15)',
-        transition: 'background-color 0.15s',
-      }}
+    <button
+      type="button"
       onClick={onExpand}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(var(--xp-blue-rgb), 0.12)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(var(--xp-blue-rgb), 0.06)';
-      }}
+      className="flex min-h-[24px] w-full cursor-pointer items-center justify-center border-y border-xp-border bg-xp-surface-light py-0.5 text-xp-text-secondary transition-colors hover:bg-xp-selected hover:text-xp-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-xp-focus"
       title={`Click to expand ${count} unchanged lines`}
     >
-      <ChevronDown
-        style={{ width: 12, height: 12, color: 'var(--xp-accent-text)', marginRight: 6 }}
-      />
-      <span style={{ fontSize: 11, color: 'var(--xp-accent-text)', userSelect: 'none' }}>
+      <ChevronDown style={{ width: 12, height: 12, marginRight: 6 }} />
+      <span style={{ fontSize: 11, userSelect: 'none' }}>
         Show {count} unchanged line{count !== 1 ? 's' : ''}
       </span>
-    </div>
+    </button>
   );
 };

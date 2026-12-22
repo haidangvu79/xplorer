@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Sparkles, Monitor, Eye } from 'lucide-react';
-import { Toggle, SettingRow, SectionTitle, Divider, type AppSettings } from './shared';
+import { Toggle, SettingRow, SectionTitle, type AppSettings } from './shared';
 
 interface AccessibilitySettingsProps {
   settings: AppSettings;
@@ -12,15 +12,15 @@ const AccessibilitySettings = ({ settings, updateSetting }: AccessibilitySetting
 
   return (
     <div className="space-y-1">
-      <SectionTitle title="Motion" />
+      <SectionTitle title={t('settings.tabs.accessibility')} />
       <SettingRow
         icon={Sparkles}
-        label="Reduce Motion"
-        description="Disable animations and transitions for comfort"
+        label={t('settings.accessibility.reduceMotion')}
+        description={t('settings.accessibility.reduceMotionDesc')}
       >
         <Toggle
           id="reducedMotion"
-          label="Reduce Motion"
+          label={t('settings.accessibility.reduceMotion')}
           checked={settings.reducedMotion}
           onChange={(v) => {
             updateSetting('reducedMotion', v);
@@ -28,17 +28,14 @@ const AccessibilitySettings = ({ settings, updateSetting }: AccessibilitySetting
           }}
         />
       </SettingRow>
-
-      <Divider />
-      <SectionTitle title="Focus" />
       <SettingRow
         icon={Monitor}
-        label="Enhanced Focus Indicators"
-        description="Show strong outlines for keyboard navigation"
+        label={t('settings.accessibility.enhancedFocus')}
+        description={t('settings.accessibility.enhancedFocusDesc')}
       >
         <Toggle
           id="enhancedFocus"
-          label="Enhanced Focus Indicators"
+          label={t('settings.accessibility.enhancedFocus')}
           checked={settings.enhancedFocus}
           onChange={(v) => {
             updateSetting('enhancedFocus', v);
@@ -46,9 +43,6 @@ const AccessibilitySettings = ({ settings, updateSetting }: AccessibilitySetting
           }}
         />
       </SettingRow>
-
-      <Divider />
-      <SectionTitle title={t('settings.accessibility.contrast')} />
       <SettingRow
         icon={Eye}
         label={t('settings.accessibility.highContrast')}

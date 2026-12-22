@@ -9,6 +9,7 @@ import {
   useSearchKeyboard,
 } from '@/hooks/use-search-keyboard';
 import { toast } from '@/hooks/use-toast';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import {
   DEFAULT_METADATA_FILTERS,
   isAbsolutePath,
@@ -77,7 +78,10 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
     ref,
   ) => {
     const { t } = useTranslation();
-    const [searchMode, setSearchMode] = useState<SearchMode>('local');
+    // AI search is an advanced feature: without it, search stays local
+    const advanced = useAdvancedFeatures();
+    const [chosenSearchMode, setSearchMode] = useState<SearchMode>('local');
+    const searchMode: SearchMode = advanced ? chosenSearchMode : 'local';
 
     // ── Local search ────────────────────────────────────────────────────────
     const {
@@ -664,10 +668,14 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         <NoResultsState
           query={localQuery}
           searchMode="local"
-          onSwitchToAi={() => {
-            setSearchMode('ai');
-            setAiQuery(localQuery);
-          }}
+          onSwitchToAi={
+            advanced
+              ? () => {
+                  setSearchMode('ai');
+                  setAiQuery(localQuery);
+                }
+              : undefined
+          }
         />
       );
     };
@@ -704,7 +712,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         ) : (
           <>
             {/* Search mode toggle */}
-            <SearchModeToggle searchMode={searchMode} setSearchMode={setSearchMode} />
+            {advanced && <SearchModeToggle searchMode={searchMode} setSearchMode={setSearchMode} />}
 
             {/* Type chips, scope switch & collapsible metadata filters (local mode only) */}
             {searchMode === 'local' && (

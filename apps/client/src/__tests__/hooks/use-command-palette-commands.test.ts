@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 import {
   useCommandPaletteCommands,
   type UseCommandPaletteCommandsOptions,
@@ -243,6 +244,18 @@ describe('useCommandPaletteCommands', () => {
   });
 
   describe('panel commands', () => {
+    afterEach(() => {
+      saveAdvancedFeatures(false);
+    });
+
+    it('leaves out Toggle Terminal while advanced features are off', () => {
+      const { result } = renderHook(() =>
+        useCommandPaletteCommands(makeOptions() as UseCommandPaletteCommandsOptions),
+      );
+
+      expect(result.current.find((c) => c.id === 'toggle-terminal')).toBeUndefined();
+    });
+
     it('Toggle Preview Panel toggles right sidebar', () => {
       const setRightSidebarCollapsed = vi.fn();
       const opts = makeOptions({ setRightSidebarCollapsed });
@@ -256,6 +269,7 @@ describe('useCommandPaletteCommands', () => {
     });
 
     it('Toggle Terminal opens bottom panel and switches to terminal tab when collapsed', () => {
+      saveAdvancedFeatures(true);
       const setBottomPanelCollapsed = vi.fn();
       const setBottomPanelTab = vi.fn();
       const opts = makeOptions({
@@ -275,6 +289,7 @@ describe('useCommandPaletteCommands', () => {
     });
 
     it('Toggle Terminal collapses bottom panel when already showing terminal', () => {
+      saveAdvancedFeatures(true);
       const setBottomPanelCollapsed = vi.fn();
       const setBottomPanelTab = vi.fn();
       const opts = makeOptions({

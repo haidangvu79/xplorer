@@ -250,7 +250,7 @@ describe('VideoPreview', () => {
 
       const progressBar = screen.getByDisplayValue('25');
       const expectedGradient =
-        'linear-gradient(to right, #7aa2f7 0%, #7aa2f7 25%, #1a1b26 25%, #1a1b26 100%)';
+        'linear-gradient(to right, var(--xp-fill) 0%, var(--xp-fill) 25%, var(--xp-border) 25%, var(--xp-border) 100%)';
       expect(progressBar).toHaveStyle({ background: expectedGradient });
     });
   });
