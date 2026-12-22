@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import FileGrid from '@/components/explorer/FileGrid';
+import { REVEAL_FILE_EVENT } from '@/hooks/use-select-when-listed';
 import { FileEntry, FolderSizeInfo } from '@/lib/tauri-api';
 
 // Mock the drag/drop hooks
@@ -189,6 +190,27 @@ describe('FileGrid', () => {
       const unselectedFile = screen.getByText('document.txt').closest('[role="option"]');
       expect(unselectedFile?.className).not.toContain('bg-xp-selected');
     });
+  });
+
+  it('scrolls to a file opened from the search results', () => {
+    vi.useFakeTimers();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const reveal = (path: string) => {
+      window.dispatchEvent(new CustomEvent(REVEAL_FILE_EVENT, { detail: { path } }));
+      vi.runAllTimers();
+    };
+    try {
+      render(<FileGrid {...mockProps} />);
+      reveal('C:\\Users\\Test\\not-here.txt');
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      reveal(mockFiles[2].path);
+      expect(scrollIntoView.mock.contexts).toEqual([
+        screen.getByText('image.png').closest('[data-file-path]'),
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   describe('View Modes', () => {

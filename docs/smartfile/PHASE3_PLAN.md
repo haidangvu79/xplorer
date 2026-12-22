@@ -1,6 +1,6 @@
 # PHASE3_PLAN — Ổ ngoài, coverage và giao diện tìm kiếm
 
-Trạng thái: **bản v2, Claude và Antigravity (Gemini Neon High) đã thống nhất. Chờ người dùng duyệt, chưa code.** Nhánh: `smartfile-phase3`.
+Trạng thái (22/12/2026): **xong 3.0–3.9**, kết quả ở `PHASE3_REPORT.md`. Đợt 1 và 2 đã gộp vào `claude/ui-neutral`; đợt 3 (3.4b, 3.8, 3.9) ở nhánh `feature/phase3-wave3`.
 
 ## Mục tiêu
 

@@ -1310,6 +1310,18 @@ export interface GlobalScanIssue {
   message: string;
 }
 
+/** missing: nothing at that path; other_volume: another disk is there; unknown: cannot be told */
+export type GlobalOfflineReason = 'missing' | 'other_volume' | 'unknown';
+
+/** A connected disk that is not (completely) indexed */
+export interface GlobalUnindexedVolume {
+  path: string;
+  totalBytes: number;
+  usedBytes: number;
+  network: boolean;
+  partlyIndexed: boolean;
+}
+
 export interface GlobalRootStatus {
   path: string;
   state: GlobalRootState;
@@ -1324,6 +1336,12 @@ export interface GlobalRootStatus {
   issueCount: number;
   issues: GlobalScanIssue[];
   excludedCount: number;
+  /** Set while the root is offline, once its disk has been looked at */
+  offlineReason: GlobalOfflineReason | null;
+  /** On a network share: changes are not followed */
+  network: boolean;
+  /** Why the root cannot be watched for changes */
+  watchError: string | null;
 }
 
 export interface GlobalIndexStatus {
@@ -1339,6 +1357,7 @@ export interface GlobalIndexStatus {
   estimatedMemoryBytes: number;
   roots: GlobalRootStatus[];
   coveredRoots: string[];
+  unindexedVolumes: GlobalUnindexedVolume[];
   lastError: string | null;
   indexFile: string;
   /** Live updates (file system watcher) */

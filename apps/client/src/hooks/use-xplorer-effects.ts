@@ -62,11 +62,9 @@ export interface XplorerEffectsDeps {
   selectedFiles: Set<string>;
   setSelectedFiles: React.Dispatch<React.SetStateAction<Set<string>>>;
   selectedFile: FileEntry | null;
-  setSelectedFile: React.Dispatch<React.SetStateAction<FileEntry | null>>;
   filteredFiles: FileEntry[];
   refetch: () => void;
   toast: (opts: Toast) => void;
-  pendingSelectRef: React.MutableRefObject<string | null>;
   topBarRef: React.RefObject<TopBarHandle | null>;
   leftSidebarRef?: React.RefObject<LeftSidebarHandle | null>;
 
@@ -153,11 +151,9 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
     selectedFiles,
     setSelectedFiles,
     selectedFile,
-    setSelectedFile,
     filteredFiles,
     refetch,
     toast,
-    pendingSelectRef,
     topBarRef: _topBarRef,
     leftSidebarRef,
     navigateWithHistory,
@@ -215,19 +211,6 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
       setShowChangeSummaryToast(true);
     }
   }, [fileChanges, setShowChangeSummaryToast]);
-
-  // ── Auto-select file after navigating from search results ──────────────────
-  useEffect(() => {
-    if (pendingSelectRef.current && files.length > 0) {
-      const target = pendingSelectRef.current;
-      pendingSelectRef.current = null;
-      const file = files.find((f) => f.path === target);
-      if (file) {
-        setSelectedFile(file);
-        setSelectedFiles(new Set([file.path]));
-      }
-    }
-  }, [files, pendingSelectRef, setSelectedFile, setSelectedFiles]);
 
   // The search box lives in the left sidebar, so show that first.
   const focusSearch = () => {

@@ -3,6 +3,7 @@
 // A path such as /Volumes/USB does not say which disk is mounted there, and
 // device numbers change on every mount. The volume UUID stays the same.
 
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 use super::store::Segment;
@@ -78,7 +79,8 @@ pub fn device_id(_path: &Path) -> Option<u64> {
 }
 
 /// Where the disk of an indexed root is now.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Presence {
     /// The root exists, on the volume it was scanned on.
     Here,
@@ -124,6 +126,8 @@ pub struct Mount {
     pub from: String,
     pub device: u64,
     pub local: bool,
+    /// Shown to the user as a disk (not one of the system's own volumes).
+    pub browsable: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -176,6 +180,7 @@ pub fn mounts_with_space() -> Vec<(Mount, Space)> {
                 device: unsafe { std::mem::transmute::<libc::fsid_t, [u32; 2]>(m.f_fsid) }[0]
                     as u64,
                 local: m.f_flags & libc::MNT_LOCAL as u32 != 0,
+                browsable: m.f_flags & libc::MNT_DONTBROWSE as u32 == 0,
             };
             let space = Space {
                 total: m.f_blocks * u64::from(m.f_bsize),
@@ -189,6 +194,51 @@ pub fn mounts_with_space() -> Vec<(Mount, Space)> {
 #[cfg(not(target_os = "macos"))]
 pub fn mounts() -> Vec<Mount> {
     Vec::new()
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn mounts_with_space() -> Vec<(Mount, Space)> {
+    Vec::new()
+}
+
+/// A connected disk that no indexed folder covers completely.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnindexedVolume {
+    pub path: String,
+    pub total_bytes: u64,
+    pub used_bytes: u64,
+    pub network: bool,
+    /// Some folder on it is indexed, but not the whole disk.
+    pub partly_indexed: bool,
+}
+
+/// Disks in `mounts` that could be added to `roots` (normalized). The startup
+/// disk is left out: the home folder is what is worth indexing there.
+pub fn unindexed(
+    mounts: &[(Mount, Space)],
+    roots: &[String],
+    stay_on_volume: bool,
+) -> Vec<UnindexedVolume> {
+    let below =
+        |path: &str, dir: &str| dir == "/" || super::store::strip_path_prefix(path, dir).is_some();
+    mounts
+        .iter()
+        .filter(|(m, _)| m.browsable && is_removable(&m.on))
+        .filter(|(m, _)| {
+            // A root above the disk reaches it only if it may cross disks.
+            !roots
+                .iter()
+                .any(|r| *r == m.on || (!stay_on_volume && below(&m.on, r)))
+        })
+        .map(|(m, space)| UnindexedVolume {
+            path: m.on.clone(),
+            total_bytes: space.total,
+            used_bytes: space.total.saturating_sub(space.free),
+            network: !m.local,
+            partly_indexed: roots.iter().any(|r| below(r, &m.on)),
+        })
+        .collect()
 }
 
 /// The mount that holds `path`: the deepest mount point above it.
@@ -225,12 +275,57 @@ mod tests {
             from: String::new(),
             device: 1,
             local: true,
+            browsable: true,
         };
         let table = [m("/"), m("/Volumes/USB"), m("/Volumes/USB 2")];
         let at = |p: &str| mount_of(&table, p).unwrap().on.clone();
         assert_eq!(at("/Volumes/USB/Docs"), "/Volumes/USB");
         assert_eq!(at("/Volumes/USB 2"), "/Volumes/USB 2");
         assert_eq!(at("/Users/u"), "/");
+    }
+
+    #[test]
+    fn offers_connected_disks_that_are_not_indexed() {
+        let mount = |on: &str, local: bool, browsable: bool| {
+            let m = Mount {
+                on: on.into(),
+                from: String::new(),
+                device: 1,
+                local,
+                browsable,
+            };
+            (
+                m,
+                Space {
+                    total: 100,
+                    free: 40,
+                },
+            )
+        };
+        let table = [
+            mount("/", true, true),
+            mount("/System/Volumes/Data", true, false),
+            mount("/Volumes/Hidden", true, false),
+            mount("/Volumes/Done", true, true),
+            mount("/Volumes/USB", true, true),
+            mount("/Volumes/USB 2", true, true),
+            mount("/Volumes/Share", false, true),
+        ];
+        let roots = ["/Users/u", "/Volumes/Done", "/Volumes/USB 2/Photos"].map(String::from);
+        let found = unindexed(&table, &roots, true);
+        let paths: Vec<&str> = found.iter().map(|v| v.path.as_str()).collect();
+        assert_eq!(paths, ["/Volumes/USB", "/Volumes/USB 2", "/Volumes/Share"]);
+        assert_eq!(found[0].used_bytes, 60);
+        assert_eq!(
+            found.iter().map(|v| v.partly_indexed).collect::<Vec<_>>(),
+            [false, true, false]
+        );
+        assert!(found[2].network && !found[0].network);
+
+        // "/" reaches other disks only when it may leave its own.
+        let all = ["/".to_string()];
+        assert_eq!(unindexed(&table, &all, true).len(), 4);
+        assert!(unindexed(&table, &all, false).is_empty());
     }
 
     #[test]

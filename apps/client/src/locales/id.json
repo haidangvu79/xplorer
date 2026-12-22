@@ -539,7 +539,28 @@
       "notWatching": "Tidak dipantau",
       "rootUpdated": "diperbarui {{time}}",
       "liveSummary": "Pembaruan langsung: {{changes}} perubahan diterapkan · perubahan terakhir {{lastChange}} · rekonsiliasi terakhir {{lastReconcile}}",
-      "unsavedChanges": "Perubahan belum disimpan (disimpan otomatis)"
+      "unsavedChanges": "Perubahan belum disimpan (disimpan otomatis)",
+      "scanRoot": "Pindai",
+      "scanRootLabel": "Pindai ulang {{path}}",
+      "networkHint": "Folder jaringan: perubahan tidak dipantau. Pindai ulang untuk memperbarui.",
+      "watchErrorHint": "Perubahan tidak dipantau ({{error}}). Pindai ulang untuk memperbarui.",
+      "reason": {
+        "missing": "Folder ini atau disknya tidak terhubung. Hasil terakhir disimpan dan kembali saat terhubung lagi.",
+        "other_volume": "Disk lain sekarang berada di lokasi ini, jadi hasil lama disimpan. Untuk mengindeks disk baru, hapus folder ini dari daftar, simpan, lalu tambahkan lagi.",
+        "unknown": "Tidak dapat dipastikan apakah ini disk yang sama. Pindai untuk menggunakannya lagi."
+      },
+      "issue": {
+        "permission_denied": "akses ditolak",
+        "not_found": "hilang saat pemindaian",
+        "io": "tidak dapat dibaca"
+      },
+      "volumes": "Disk terhubung yang belum diindeks",
+      "volumesDesc": "File di disk ini tidak muncul dalam pencarian global.",
+      "volumeSpace": "{{used}} terpakai dari {{total}}",
+      "volumePartly": "sebagian folder sudah diindeks",
+      "volumeNetwork": "disk jaringan, mungkin lambat",
+      "addVolume": "Tambahkan ke indeks",
+      "addVolumeLabel": "Tambahkan {{path}} ke indeks"
     },
     "tokenizer": {
       "title": "File Tokenizer",

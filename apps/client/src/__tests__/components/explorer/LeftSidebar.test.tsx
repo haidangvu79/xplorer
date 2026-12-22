@@ -118,6 +118,7 @@ describe('LeftSidebar', () => {
     files: mockFiles,
     navigateToPath: vi.fn(),
     handleFileClick: vi.fn(),
+    selectWhenListed: vi.fn(),
     handleFileRightClick: vi.fn(),
     getFileIcon: vi.fn((file: FileEntry) => (file.is_dir ? '📁' : '📄')),
     sortBy: 'name',

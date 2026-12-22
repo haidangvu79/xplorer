@@ -28,6 +28,7 @@ import { useSplitLayout } from '@/hooks/use-split-layout';
 import { useCrossTabSelection } from '@/hooks/use-cross-tab-selection';
 import { applyCollectionToFiles } from '@/lib/collections';
 import { usePaneSync } from '@/hooks/use-pane-sync';
+import { useSelectWhenListed } from '@/hooks/use-select-when-listed';
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -37,7 +38,6 @@ const ExplorerUnified = () => {
   // Refs
   const topBarRef = useRef<TopBarHandle>(null);
   const leftSidebarRef = useRef<LeftSidebarHandle>(null);
-  const pendingSelectRef = useRef<string | null>(null);
 
   // ── Split layout ──────────────────────────────────────────────────────────
   const splitLayout = useSplitLayout();
@@ -92,6 +92,7 @@ const ExplorerUnified = () => {
   const paneRefetchRef = useRef<() => void>(() => {});
   const files = paneFiles;
   const refetch = useCallback(() => paneRefetchRef.current(), []);
+  const selectWhenListed = useSelectWhenListed({ files, setSelectedFile, setSelectedFiles });
 
   // Dialog manager
   const dialogManager = useDialogManager({
@@ -204,7 +205,6 @@ const ExplorerUnified = () => {
     selectedFiles,
     setSelectedFiles,
     setSelectedFile,
-    files,
     refetch,
     toast,
     fileOps,
@@ -217,7 +217,7 @@ const ExplorerUnified = () => {
     handleGDriveFileSelect,
     setPaneFiles,
     paneRefetchRef,
-    pendingSelectRef,
+    selectWhenListed,
     topBarRef,
     leftSidebarRef,
     dismissFileChanges,
@@ -252,11 +252,9 @@ const ExplorerUnified = () => {
     selectedFiles,
     setSelectedFiles,
     selectedFile,
-    setSelectedFile,
     filteredFiles,
     refetch,
     toast,
-    pendingSelectRef,
     topBarRef,
     leftSidebarRef,
     navigateWithHistory: actions.navigateWithHistory,
@@ -329,7 +327,7 @@ const ExplorerUnified = () => {
     <MainLayout
       topBarRef={topBarRef}
       leftSidebarRef={leftSidebarRef}
-      pendingSelectRef={pendingSelectRef}
+      selectWhenListed={selectWhenListed}
       currentPath={currentPath}
       files={files}
       filteredFiles={filteredFiles}

@@ -50,9 +50,13 @@ const status = (over: Record<string, unknown> = {}) => ({
       issueCount: 1,
       issues: [{ path: '/Users/u/Desktop', kind: 'permission_denied', message: 'EPERM' }],
       excludedCount: 3,
+      offlineReason: null,
+      network: false,
+      watchError: null,
     },
   ],
   coveredRoots: [],
+  unindexedVolumes: [],
   lastError: null,
   indexFile: '/tmp/idx.bin',
   watching: true,
@@ -109,6 +113,96 @@ describe('GlobalIndexSettings', () => {
     expect(api.setGlobalIndexSettings).toHaveBeenCalledWith(
       expect.objectContaining({ roots: ['~', '/Volumes/Backup'] }),
     );
+  });
+
+  const root = (over: Record<string, unknown>) =>
+    api.getGlobalIndexStatus.mockResolvedValue(
+      status({ roots: [{ ...status().roots[0], issues: [], issueCount: 0, ...over }] }),
+    );
+
+  it('scans a single folder again', async () => {
+    render(<GlobalIndexSettings />);
+    fireEvent.click(await screen.findByText('scanRoot'));
+    await waitFor(() => expect(api.startGlobalScan).toHaveBeenCalledWith(['/Users/u']));
+    expect(api.setGlobalIndexSettings).not.toHaveBeenCalled();
+  });
+
+  it('saves edited settings before scanning a single folder', async () => {
+    render(<GlobalIndexSettings />);
+    fireEvent.click(await screen.findByLabelText('includeHidden'));
+    fireEvent.click(screen.getByText('scanRoot'));
+    await waitFor(() => expect(api.startGlobalScan).toHaveBeenCalledWith(['/Users/u']));
+    expect(api.setGlobalIndexSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ includeHidden: true }),
+    );
+  });
+
+  it.each([
+    ['missing', true],
+    ['other_volume', true],
+    ['unknown', false],
+  ])('explains why a folder is offline: %s', async (reason, scanDisabled) => {
+    root({ state: 'offline', offlineReason: reason, watching: false });
+    render(<GlobalIndexSettings />);
+    expect(await screen.findByText(reason)).toBeTruthy();
+    // A scan cannot bring back a disk that is not there
+    expect((screen.getByText('scanRoot') as HTMLButtonElement).disabled).toBe(scanDisabled);
+  });
+
+  it('says when changes to a folder are not followed', async () => {
+    root({ network: true, watchError: 'too many files', watching: false });
+    render(<GlobalIndexSettings />);
+    expect(await screen.findByText('networkHint')).toBeTruthy();
+    expect(screen.getByText('watchErrorHint')).toBeTruthy();
+    expect(screen.queryByText('deniedHint')).toBeNull();
+  });
+
+  it('names the problem of each unreadable folder', async () => {
+    render(<GlobalIndexSettings />);
+    fireEvent.click(await screen.findByText('showIssues'));
+    expect(screen.getByText('/Users/u/Desktop')).toBeTruthy();
+    expect(screen.getByText('permission_denied').title).toBe('EPERM');
+  });
+
+  describe('connected disks that are not indexed', () => {
+    const usb = {
+      path: '/Volumes/USB',
+      totalBytes: 100,
+      usedBytes: 60,
+      network: false,
+      partlyIndexed: true,
+    };
+
+    it('adds a disk to the folders and scans only that disk', async () => {
+      api.getGlobalIndexStatus.mockResolvedValue(status({ unindexedVolumes: [usb] }));
+      render(<GlobalIndexSettings />);
+      expect(await screen.findByText('/Volumes/USB')).toBeTruthy();
+      expect(screen.getByText(/volumePartly/)).toBeTruthy();
+      fireEvent.click(screen.getByText('addVolume'));
+      await waitFor(() => expect(api.startGlobalScan).toHaveBeenCalledWith(['/Volumes/USB']));
+      expect(api.setGlobalIndexSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ roots: ['~', '/Volumes/USB'] }),
+      );
+    });
+
+    it('does not scan or list the disk when it could not be saved', async () => {
+      api.getGlobalIndexStatus.mockResolvedValue(status({ unindexedVolumes: [usb] }));
+      api.setGlobalIndexSettings.mockRejectedValue('disk full');
+      render(<GlobalIndexSettings />);
+      fireEvent.click(await screen.findByText('addVolume'));
+      await waitFor(() => expect(mockToast).toHaveBeenCalled());
+      expect(api.startGlobalScan).not.toHaveBeenCalled();
+      expect(screen.getAllByText('/Volumes/USB')).toHaveLength(1);
+    });
+
+    it('waits for a running scan', async () => {
+      api.getGlobalIndexStatus.mockResolvedValue(
+        status({ scanning: true, unindexedVolumes: [usb] }),
+      );
+      render(<GlobalIndexSettings />);
+      expect(((await screen.findByText('addVolume')) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByText('scanRoot') as HTMLButtonElement).disabled).toBe(true);
+    });
   });
 
   it('offers pause and cancel while scanning', async () => {

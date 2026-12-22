@@ -86,7 +86,14 @@ vi.mock('@/lib/tauri-api', () => ({
       }),
     ),
     getGlobalIndexStatus: vi.fn(() =>
-      Promise.resolve({ enabled: true, totalEntries: 0, roots: [], scanning: false }),
+      Promise.resolve({
+        enabled: true,
+        totalEntries: 0,
+        roots: [],
+        coveredRoots: [],
+        unindexedVolumes: [],
+        scanning: false,
+      }),
     ),
     getGlobalIndexSettings: vi.fn(() =>
       Promise.resolve({
