@@ -1369,3 +1369,105 @@ export interface GlobalIndexStatus {
   lastReconcileAt: number;
   unsavedChanges: boolean;
 }
+
+// ── SmartFile content search ─────────────────────────────────────────────────
+
+export interface ContentIndexSettings {
+  /** Off until the user switches it on: it reads private files */
+  enabled: boolean;
+  /** PDF, Word, Excel, PowerPoint */
+  documents: boolean;
+  text: boolean;
+  code: boolean;
+  data: boolean;
+  /** Text kept per file; the rest of a longer file is not searched */
+  maxTextKb: number;
+  /** Larger PDF and Office files are not opened */
+  maxFileMb: number;
+  /** Indexing stops when the index is this large */
+  maxIndexMb: number;
+}
+
+export type ContentIndexState =
+  | 'off'
+  | 'starting'
+  | 'working'
+  | 'idle'
+  | 'paused'
+  | 'full'
+  | 'error';
+
+/** Why a file has no searchable text. no_text: a PDF made of pictures, usually a scan */
+export type ContentProblem =
+  | 'no_text'
+  | 'locked'
+  | 'damaged'
+  | 'too_large'
+  | 'unsupported'
+  | 'not_text'
+  | 'limit_reached'
+  | 'crashed'
+  | 'unreadable';
+
+/** total = done + pending + all problems */
+export interface ContentIndexStatus {
+  state: ContentIndexState;
+  total: number;
+  /** Files whose text can be searched */
+  done: number;
+  pending: number;
+  problems: Array<{ problem: ContentProblem; count: number }>;
+  /** Files in the cloud only; they are never downloaded for this */
+  cloudOnly: number;
+  /** Files on disks that are not connected; still searchable */
+  offline: number;
+  /** Path of the file being read */
+  current: string | null;
+  indexBytes: number;
+  lastError: string | null;
+}
+
+export interface ContentQuery {
+  /** Words; in "double quotes" only the exact phrase counts */
+  text: string;
+  extensions?: string[];
+  sizeMin?: number;
+  sizeMax?: number;
+  /** Unix seconds, inclusive */
+  modifiedAfter?: number;
+  modifiedBefore?: number;
+  /** Only files below this absolute path */
+  scope?: string;
+  limit?: number;
+}
+
+export interface ContentExcerpt {
+  text: string;
+  /** Matches as [start, end) in `text` */
+  marks: Array<[number, number]>;
+  /** The words appear with the accents of the query */
+  exact: boolean;
+}
+
+export interface ContentResult {
+  path: string;
+  name: string;
+  extension: string;
+  size: number;
+  /** Unix seconds */
+  modified: number;
+  /** The disk holding this file is not connected */
+  offline: boolean;
+  matched: 'phrase' | 'near' | 'words';
+  /** null: ask for it with `contentExcerpt` */
+  excerpt: ContentExcerpt | null;
+}
+
+export interface ContentSearchResponse {
+  results: ContentResult[];
+  /** There are more files than `limit` */
+  more: boolean;
+  /** A newer query took over; ignore this answer */
+  cancelled: boolean;
+  elapsedMs: number;
+}
