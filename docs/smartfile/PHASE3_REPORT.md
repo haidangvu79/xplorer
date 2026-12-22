@@ -2,7 +2,7 @@
 
 Ngày: 22/12/2026. Máy đo: MacBook Apple M1 Pro, macOS (Darwin 25.6). Kế hoạch: `PHASE3_PLAN.md`.
 
-**Kết luận: xong các bước 3.0–3.9.** Đợt 1 và 2 đã có trong `claude/ui-neutral`. Đợt 3 nằm trên nhánh `feature/phase3-wave3`.
+**Kết luận: xong các bước 3.0–3.9.** Cả ba đợt đã có trong `claude/ui-neutral`.
 
 ## Đợt 3 làm gì
 
