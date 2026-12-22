@@ -16,7 +16,9 @@ import {
   saveSidebarOptionalSections,
   saveTheme,
   startColoredFileIcons,
+  startDisplaySettings,
 } from '@/lib/ui-state';
+import { loadFontSize } from '@/lib/utils';
 
 const save = (state: unknown) => localStorage.setItem(STORAGE_KEYS.UI_STATE, JSON.stringify(state));
 const saved = () => JSON.parse(localStorage.getItem(STORAGE_KEYS.UI_STATE) ?? '{}');
@@ -30,6 +32,24 @@ describe('ui-state', () => {
 
   afterEach(() => {
     localStorage.clear();
+  });
+
+  it('applies the saved font size and accessibility options at startup', () => {
+    const { classList } = document.documentElement;
+    localStorage.setItem(
+      STORAGE_KEYS.SETTINGS,
+      JSON.stringify({ reducedMotion: true, highContrast: true, enhancedFocus: false }),
+    );
+    startDisplaySettings();
+    expect(loadFontSize).toHaveBeenCalled();
+    expect(classList.contains('reduce-motion')).toBe(true);
+    expect(classList.contains('high-contrast')).toBe(true);
+    expect(classList.contains('enhanced-focus')).toBe(false);
+
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, 'not json');
+    startDisplaySettings();
+    expect(classList.contains('reduce-motion')).toBe(false);
+    expect(classList.contains('high-contrast')).toBe(false);
   });
 
   it('keeps advanced features off unless saved as on, and announces changes', () => {

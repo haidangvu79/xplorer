@@ -21,6 +21,7 @@ import { resetBetaWarning } from '@/components/dialogs/BetaWarningDialog';
 import { applyFontSize, type ThemeDef } from '@/lib/utils';
 import { useAllThemes } from '@/lib/theme-registry';
 import {
+  applyAccessibility,
   loadSavedTheme,
   saveTheme,
   loadColoredFileIcons,
@@ -296,6 +297,8 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
             setSettings(DEFAULT_SETTINGS);
             setTheme(DEFAULT_SETTINGS.theme);
             saveTheme(DEFAULT_SETTINGS.theme);
+            applyFontSize('medium');
+            applyAccessibility(DEFAULT_SETTINGS);
             setColoredIcons(false);
             saveColoredFileIcons(false);
             saveAdvancedFeatures(false);

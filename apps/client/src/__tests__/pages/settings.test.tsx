@@ -173,6 +173,7 @@ vi.mock('@/components/settings/ContextMenuRulesCard', () => ({
 }));
 
 import Settings from '@/pages/settings';
+import { applyFontSize } from '@/lib/utils';
 
 /** Helper to click a sidebar tab by label text */
 const clickSidebarTab = (label: string) => {
@@ -592,6 +593,14 @@ describe('Settings Page', () => {
       await waitFor(() => {
         expect(screen.getByText('resetAll')).toBeInTheDocument();
       });
+    });
+
+    it('resets the font size and accessibility options on screen, not only the saved values', async () => {
+      document.documentElement.classList.add('high-contrast');
+      render(<Settings />);
+      fireEvent.click(await screen.findByText('resetAll'));
+      expect(applyFontSize).toHaveBeenCalledWith('medium');
+      expect(document.documentElement.classList.contains('high-contrast')).toBe(false);
     });
   });
 

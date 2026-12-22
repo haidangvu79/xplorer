@@ -314,17 +314,18 @@ body {
    Applied to html element so all rem-based sizes scale accordingly.
    ═══════════════════════════════════════════════════════════════════ */
 
-html.font-small {
-  font-size: 12px;
-}
-html.font-medium {
+/* Not named font-*: Tailwind's font-medium would also change the weight. */
+html.text-scale-small {
   font-size: 14px;
-} /* default */
-html.font-large {
-  font-size: 16px;
 }
-html.font-xl {
+html.text-scale-medium {
+  font-size: 16px;
+} /* default */
+html.text-scale-large {
   font-size: 18px;
+}
+html.text-scale-xl {
+  font-size: 20px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════

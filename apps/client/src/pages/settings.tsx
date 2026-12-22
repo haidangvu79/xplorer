@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { TauriAPI } from '@/lib/tauri-api';
+import { isMac } from '@/lib/constants';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +45,6 @@ import AISettings from '@/components/settings/AISettings';
 import PermissionsSettings from '@/components/settings/PermissionsSettings';
 import AccessibilitySettings from '@/components/settings/AccessibilitySettings';
 import FileAssociationsSettings from '@/components/settings/FileAssociationsSettings';
-import { loadFontSize } from '@/lib/utils';
 import {
   AppSettings,
   DEFAULT_SETTINGS,
@@ -319,15 +319,6 @@ const Settings = () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   }, [settings]);
 
-  useEffect(() => {
-    loadFontSize();
-    if (settings.reducedMotion) document.documentElement.classList.add('reduce-motion');
-    if (settings.enhancedFocus) document.documentElement.classList.add('enhanced-focus');
-    if (settings.highContrast) document.documentElement.classList.add('high-contrast');
-    // Mount-only: apply persisted accessibility settings on init
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const updateSetting = (key: string, value: string | boolean | number) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
@@ -460,7 +451,11 @@ const Settings = () => {
   return (
     <div className="flex min-h-screen flex-col bg-xp-bg text-xp-text">
       {/* Header */}
-      <div className="shrink-0 border-b border-xp-border/50 bg-xp-bg/80 backdrop-blur-sm">
+      <div
+        className="shrink-0 border-b border-xp-border/50 bg-xp-bg/80 backdrop-blur-sm"
+        // Keeps the back button clear of the macOS window buttons
+        style={isMac ? { paddingTop: '20px' } : undefined}
+      >
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-4">
           <button
             onClick={() => setLocation('/')}

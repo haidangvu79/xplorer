@@ -491,12 +491,12 @@ describe('applyFontSize', () => {
 
     const root = document.documentElement;
     expect(root.classList.remove).toHaveBeenCalledWith(
-      'font-small',
-      'font-medium',
-      'font-large',
-      'font-xl',
+      'text-scale-small',
+      'text-scale-medium',
+      'text-scale-large',
+      'text-scale-xl',
     );
-    expect(root.classList.add).toHaveBeenCalledWith('font-large');
+    expect(root.classList.add).toHaveBeenCalledWith('text-scale-large');
   });
 
   it('saves the font size to localStorage', () => {
@@ -509,12 +509,12 @@ describe('loadFontSize', () => {
   it('loads saved font size from localStorage', () => {
     store['xplorer:font-size'] = 'xl';
     loadFontSize();
-    expect(document.documentElement.classList.add).toHaveBeenCalledWith('font-xl');
+    expect(document.documentElement.classList.add).toHaveBeenCalledWith('text-scale-xl');
   });
 
   it('defaults to medium when no saved size exists', () => {
     loadFontSize();
-    expect(document.documentElement.classList.add).toHaveBeenCalledWith('font-medium');
+    expect(document.documentElement.classList.add).toHaveBeenCalledWith('text-scale-medium');
   });
 });
 

@@ -604,8 +604,13 @@ export const viewModes = {
 // Font size utility functions
 export const applyFontSize = (size: 'small' | 'medium' | 'large' | 'xl') => {
   const root = document.documentElement;
-  root.classList.remove('font-small', 'font-medium', 'font-large', 'font-xl');
-  root.classList.add(`font-${size}`);
+  root.classList.remove(
+    'text-scale-small',
+    'text-scale-medium',
+    'text-scale-large',
+    'text-scale-xl',
+  );
+  root.classList.add(`text-scale-${size}`);
   localStorage.setItem(STORAGE_KEYS.FONT_SIZE, size);
 };
 

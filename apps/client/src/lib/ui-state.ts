@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@/lib/storage-keys';
-import { applyTheme, watchSystemTheme, DEFAULT_THEME } from '@/lib/utils';
+import { applyTheme, loadFontSize, watchSystemTheme, DEFAULT_THEME } from '@/lib/utils';
 
 /** Raise when stored UI state needs a one-time change; see `migrateUiState`. */
 const UI_STATE_VERSION = 2;
@@ -119,6 +119,29 @@ export const isAdvancedBottomTab = (id: string): boolean => !BASIC_BOTTOM_TABS.h
 /** Applies the saved coloured file icon preference before the first render. */
 export const startColoredFileIcons = (): void => {
   applyColoredFileIcons(loadColoredFileIcons());
+};
+
+interface AccessibilityPrefs {
+  reducedMotion?: boolean;
+  enhancedFocus?: boolean;
+  highContrast?: boolean;
+}
+
+export const applyAccessibility = (prefs: AccessibilityPrefs): void => {
+  const { classList } = document.documentElement;
+  classList.toggle('reduce-motion', prefs.reducedMotion === true);
+  classList.toggle('enhanced-focus', prefs.enhancedFocus === true);
+  classList.toggle('high-contrast', prefs.highContrast === true);
+};
+
+/** Applies the saved font size and accessibility options before the first render. */
+export const startDisplaySettings = (): void => {
+  loadFontSize();
+  try {
+    applyAccessibility(JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) ?? '{}') ?? {});
+  } catch {
+    applyAccessibility({});
+  }
 };
 
 /** Applies the saved theme and keeps following macOS while it is `system`. */
