@@ -531,7 +531,28 @@
       "notWatching": "Not watched",
       "rootUpdated": "updated {{time}}",
       "liveSummary": "Live updates: {{changes}} changes applied · last change {{lastChange}} · last reconcile {{lastReconcile}}",
-      "unsavedChanges": "Unsaved changes (saved automatically)"
+      "unsavedChanges": "Unsaved changes (saved automatically)",
+      "scanRoot": "Scan",
+      "scanRootLabel": "Scan {{path}} again",
+      "networkHint": "Network folder: changes are not followed. Scan it again to update.",
+      "watchErrorHint": "Changes are not followed ({{error}}). Scan again to update.",
+      "reason": {
+        "missing": "This folder or its disk is not connected. Its last results are kept and come back when it does.",
+        "other_volume": "Another disk is at this path now, so the old results are kept. To index the new disk, remove this folder from the list, save, then add it again.",
+        "unknown": "It is not certain that this is the same disk. Scan it to use it again."
+      },
+      "issue": {
+        "permission_denied": "access denied",
+        "not_found": "disappeared during the scan",
+        "io": "could not be read"
+      },
+      "volumes": "Connected disks not indexed",
+      "volumesDesc": "Files on these disks do not show up in the global search.",
+      "volumeSpace": "{{used}} used of {{total}}",
+      "volumePartly": "some folders are indexed",
+      "volumeNetwork": "network disk, may be slow",
+      "addVolume": "Add to index",
+      "addVolumeLabel": "Add {{path}} to the index"
     },
     "tokenizer": {
       "title": "File Tokenizer",

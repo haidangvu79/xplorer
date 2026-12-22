@@ -539,7 +539,28 @@
       "notWatching": "未監視",
       "rootUpdated": "{{time}} に更新",
       "liveSummary": "ライブ更新: {{changes}} 件の変更を反映 · 最終変更 {{lastChange}} · 最終照合 {{lastReconcile}}",
-      "unsavedChanges": "未保存の変更あり(自動保存されます)"
+      "unsavedChanges": "未保存の変更あり(自動保存されます)",
+      "scanRoot": "スキャン",
+      "scanRootLabel": "{{path}} を再スキャン",
+      "networkHint": "ネットワークフォルダ: 変更は追跡されません。更新するには再スキャンしてください。",
+      "watchErrorHint": "変更を追跡していません({{error}})。更新するには再スキャンしてください。",
+      "reason": {
+        "missing": "このフォルダまたはディスクは接続されていません。前回の結果は保持され、再接続すると元に戻ります。",
+        "other_volume": "現在このパスには別のディスクがあるため、以前の結果を保持しています。新しいディスクを索引に追加するには、このフォルダをリストから削除して保存し、もう一度追加してください。",
+        "unknown": "同じディスクかどうか確認できません。使用するにはスキャンしてください。"
+      },
+      "issue": {
+        "permission_denied": "アクセス拒否",
+        "not_found": "スキャン中に消えました",
+        "io": "読み取れません"
+      },
+      "volumes": "索引されていない接続中のディスク",
+      "volumesDesc": "これらのディスクのファイルはグローバル検索に表示されません。",
+      "volumeSpace": "{{total}} 中 {{used}} 使用",
+      "volumePartly": "一部のフォルダは索引済み",
+      "volumeNetwork": "ネットワークディスク(遅い場合があります)",
+      "addVolume": "索引に追加",
+      "addVolumeLabel": "{{path}} を索引に追加"
     },
     "tokenizer": {
       "title": "File Tokenizer",

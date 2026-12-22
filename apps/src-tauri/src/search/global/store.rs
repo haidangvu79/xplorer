@@ -112,6 +112,9 @@ pub struct Segment {
     /// until the disk goes away.
     #[serde(skip)]
     pub(crate) verified: bool,
+    /// Why the root is offline, as of the last look at its disk.
+    #[serde(skip)]
+    pub(crate) offline_reason: Option<super::volume::Presence>,
     #[serde(skip)]
     ext_lookup: HashMap<String, u16>,
     /// Lazily built (parent, name) -> id lookup; see `update.rs`.
@@ -138,6 +141,7 @@ impl Segment {
             updated_at: 0,
             volume_uuid: None,
             verified: false,
+            offline_reason: None,
             ext_lookup: HashMap::new(),
             child_index: None,
         }

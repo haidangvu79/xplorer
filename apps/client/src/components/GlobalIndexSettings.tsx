@@ -4,24 +4,13 @@ import {
   TauriAPI,
   type GlobalIndexSettings as Settings,
   type GlobalIndexStatus,
-  type GlobalRootStatus,
 } from '@/lib/tauri-api';
+import IndexCoverage from '@/components/settings/IndexCoverage';
 import { useToast } from '@/hooks/use-toast';
 import { formatFileSize } from '@/lib/utils';
 
 const POLL_SCANNING_MS = 1_000;
 const POLL_IDLE_MS = 5_000;
-
-const STATE_COLORS: Record<GlobalRootStatus['state'], string> = {
-  ready: 'bg-xp-green',
-  partial: 'bg-xp-yellow',
-  offline: 'bg-xp-text-muted',
-  denied: 'bg-xp-red',
-  pending: 'bg-xp-text-muted',
-};
-
-const formatTime = (unixSecs: number): string =>
-  unixSecs > 0 ? new Date(unixSecs * 1000).toLocaleString() : '—';
 
 interface ListEditorProps {
   title: string;
@@ -84,73 +73,6 @@ const ListEditor = ({
   );
 };
 
-const RootRow = ({ root }: { root: GlobalRootStatus }) => {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const denied = root.issues.some((i) => i.kind === 'permission_denied') || root.state === 'denied';
-  return (
-    <li className="border-b border-xp-border py-2 last:border-b-0">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_COLORS[root.state]}`} />
-          <code className="truncate text-xp-text">{root.path}</code>
-        </div>
-        <span className="flex shrink-0 items-center gap-2 text-xs text-xp-text-muted">
-          <span
-            className={root.watching ? 'text-xp-green' : 'text-xp-text-muted'}
-            title={
-              root.updatedAt > 0
-                ? t('settings.globalIndex.rootUpdated', { time: formatTime(root.updatedAt) })
-                : undefined
-            }
-          >
-            {root.watching
-              ? t('settings.globalIndex.watching')
-              : t('settings.globalIndex.notWatching')}
-          </span>
-          {t(`settings.globalIndex.state.${root.state}`)}
-        </span>
-      </div>
-      <div className="mt-1 pl-4 text-xs text-xp-text-muted">
-        {t('settings.globalIndex.rootSummary', {
-          entries: root.entries.toLocaleString(),
-          excluded: root.excludedCount.toLocaleString(),
-          issues: root.issueCount.toLocaleString(),
-          scanned: formatTime(root.scannedAt),
-          seconds: (root.scanDurationMs / 1000).toFixed(1),
-        })}
-        {root.updatedAt > 0 && (
-          <> · {t('settings.globalIndex.rootUpdated', { time: formatTime(root.updatedAt) })}</>
-        )}
-        {root.issueCount > 0 && (
-          <button onClick={() => setOpen(!open)} className="ml-2 text-xp-text underline">
-            {open ? t('settings.globalIndex.hideIssues') : t('settings.globalIndex.showIssues')}
-          </button>
-        )}
-      </div>
-      {denied && (
-        <p className="mt-1 pl-4 text-xs text-xp-yellow">{t('settings.globalIndex.deniedHint')}</p>
-      )}
-      {open && (
-        <ul className="mt-1 space-y-0.5 pl-4">
-          {root.issues.map((i) => (
-            <li key={`${i.path}-${i.kind}`} className="text-xs text-xp-text-muted">
-              <code>{i.path}</code> — {i.kind}
-            </li>
-          ))}
-          {root.issueCount > root.issues.length && (
-            <li className="text-xs text-xp-text-muted">
-              {t('settings.globalIndex.moreIssues', {
-                count: root.issueCount - root.issues.length,
-              })}
-            </li>
-          )}
-        </ul>
-      )}
-    </li>
-  );
-};
-
 const GlobalIndexSettings = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -184,10 +106,11 @@ const GlobalIndexSettings = () => {
     setDirty(true);
   };
 
-  const save = async (): Promise<boolean> => {
-    if (!settings) return false;
+  const save = async (next: Settings | null = settings): Promise<boolean> => {
+    if (!next) return false;
     try {
-      await TauriAPI.setGlobalIndexSettings(settings);
+      await TauriAPI.setGlobalIndexSettings(next);
+      setSettings(next);
       setDirty(false);
       await refreshStatus();
       return true;
@@ -214,9 +137,18 @@ const GlobalIndexSettings = () => {
     await refreshStatus();
   };
 
-  const scanNow = async () => {
+  const scan = (roots?: string[]) => run(() => TauriAPI.startGlobalScan(roots));
+
+  /** Scan with the rules on screen: all folders, or only `roots` */
+  const saveAndScan = async (roots?: string[]) => {
     if (dirty && !(await save())) return;
-    await run(() => TauriAPI.startGlobalScan());
+    await scan(roots);
+  };
+
+  const addVolume = async (path: string) => {
+    if (!settings) return;
+    if (!(await save({ ...settings, roots: [...settings.roots, path] }))) return;
+    await scan([path]);
   };
 
   if (!settings) {
@@ -268,7 +200,7 @@ const GlobalIndexSettings = () => {
         <div className="flex-1" />
         {dirty && (
           <button
-            onClick={save}
+            onClick={() => save()}
             className="rounded-md bg-xp-fill px-4 py-2 text-sm text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
           >
             {t('settings.globalIndex.save')}
@@ -276,7 +208,7 @@ const GlobalIndexSettings = () => {
         )}
         {!scanning ? (
           <button
-            onClick={scanNow}
+            onClick={() => saveAndScan()}
             disabled={!settings.enabled}
             className="rounded-md bg-xp-fill px-4 py-2 text-sm text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:opacity-50"
           >
@@ -323,32 +255,13 @@ const GlobalIndexSettings = () => {
 
       {status?.lastError && <p className="text-sm text-xp-red">{status.lastError}</p>}
 
-      {status && status.roots.length > 0 && (
-        <div className="rounded-lg border border-xp-border bg-xp-surface p-4">
-          <h3 className="mb-2 font-medium text-xp-text">{t('settings.globalIndex.coverage')}</h3>
-          <ul>
-            {status.roots.map((r) => (
-              <RootRow key={r.path} root={r} />
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-xp-text-muted">
-            {t('settings.globalIndex.liveSummary', {
-              changes: status.changesApplied.toLocaleString(),
-              lastChange: formatTime(status.lastChangeAt),
-              lastReconcile: formatTime(status.lastReconcileAt),
-            })}
-            {status.unsavedChanges && (
-              <span className="ml-2 text-xp-yellow">
-                {t('settings.globalIndex.unsavedChanges')}
-              </span>
-            )}
-          </p>
-          {status.coveredRoots.length > 0 && (
-            <p className="mt-2 text-xs text-xp-text-muted">
-              {t('settings.globalIndex.coveredRoots', { roots: status.coveredRoots.join(', ') })}
-            </p>
-          )}
-        </div>
+      {status && (
+        <IndexCoverage
+          status={status}
+          canScan={settings.enabled && status.enabled && !scanning}
+          onScanRoot={(path) => saveAndScan([path])}
+          onAddVolume={addVolume}
+        />
       )}
 
       <ListEditor

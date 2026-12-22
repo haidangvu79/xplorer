@@ -19,7 +19,7 @@ use super::query::{self, GlobalQuery, GlobalSearchResponse};
 use super::scanner::{self, ScanControl, ScanOutcome};
 use super::settings::{self, GlobalIndexSettings};
 use super::store::{RootState, ScanIssue, Segment};
-use super::volume::{self, Presence};
+use super::volume::{self, Presence, UnindexedVolume};
 
 /// Issues returned per root in the status (the segment keeps up to MAX_ISSUES).
 const STATUS_ISSUES_PER_ROOT: usize = 20;
@@ -46,6 +46,12 @@ pub struct RootStatus {
     pub issue_count: u64,
     pub issues: Vec<ScanIssue>,
     pub excluded_count: u64,
+    /// Set while the root is offline, once its disk has been looked at.
+    pub offline_reason: Option<Presence>,
+    /// On a network share: changes are not followed.
+    pub network: bool,
+    /// Why the root cannot be watched for changes.
+    pub watch_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,6 +71,8 @@ pub struct GlobalIndexStatus {
     pub roots: Vec<RootStatus>,
     /// Configured roots skipped because another root already contains them.
     pub covered_roots: Vec<String>,
+    /// Connected disks that are not (completely) indexed.
+    pub unindexed_volumes: Vec<UnindexedVolume>,
     pub last_error: Option<String>,
     pub index_file: String,
     /// Live updates
@@ -88,6 +96,8 @@ pub struct GlobalIndex {
     /// One watcher per root, so that a disk coming or going does not
     /// interrupt the others.
     live: Mutex<HashMap<String, LiveWatcher>>,
+    /// Roots whose watcher could not be started, and why.
+    watch_errors: Mutex<HashMap<String, String>>,
     pub(crate) dirty: AtomicBool,
     pub(crate) changes_applied: AtomicU64,
     pub(crate) last_change_at: AtomicU64,
@@ -134,6 +144,7 @@ impl GlobalIndex {
             index_path,
             persist_settings,
             live: Mutex::new(HashMap::new()),
+            watch_errors: Mutex::new(HashMap::new()),
             dirty: AtomicBool::new(false),
             changes_applied: AtomicU64::new(0),
             last_change_at: AtomicU64::new(0),
@@ -264,7 +275,7 @@ impl GlobalIndex {
         }
         wanted.retain(|r| !Self::is_on_network(std::path::Path::new(r)));
 
-        let mut failed = Vec::new();
+        let mut failed = HashMap::new();
         {
             let mut live = lock(&self.live);
             live.retain(|root, _| wanted.contains(root));
@@ -276,17 +287,19 @@ impl GlobalIndex {
                     Ok(w) => {
                         live.insert(root, w);
                     }
-                    Err(e) => failed.push(format!("{root}: {e}")),
+                    Err(e) => {
+                        warn!("[GlobalIndex] not watching {root}: {e}");
+                        failed.insert(root, e);
+                    }
                 }
             }
         }
-        if !failed.is_empty() {
-            self.set_error(Some(format!("Not watching: {}", failed.join("; "))));
-        }
+        *lock(&self.watch_errors) = failed;
     }
 
     pub(crate) fn unwatch(&self, root: &str) {
         lock(&self.live).remove(root);
+        lock(&self.watch_errors).remove(root);
     }
 
     pub fn stop_live(&self) {
@@ -507,6 +520,10 @@ impl GlobalIndex {
         let settings = self.settings();
         let (roots, covered) = settings::normalize_roots(&settings.roots);
         let watched = self.watched_roots();
+        let watch_errors = lock(&self.watch_errors).clone();
+        let mounts = volume::mounts_with_space();
+        let table: Vec<_> = mounts.iter().map(|(m, _)| m.clone()).collect();
+        let on_network = |r: &str| volume::mount_of(&table, r).is_some_and(|m| !m.local);
         let segs = self.snapshot();
         let guards: Vec<_> = segs.iter().map(read).collect();
         let root_status = roots
@@ -528,6 +545,9 @@ impl GlobalIndex {
                         .cloned()
                         .collect(),
                     excluded_count: s.excluded_count,
+                    offline_reason: s.offline_reason,
+                    network: on_network(r),
+                    watch_error: watch_errors.get(r).cloned(),
                 },
                 None => RootStatus {
                     path: r.clone(),
@@ -540,6 +560,9 @@ impl GlobalIndex {
                     issue_count: 0,
                     issues: Vec::new(),
                     excluded_count: 0,
+                    offline_reason: None,
+                    network: on_network(r),
+                    watch_error: None,
                 },
             })
             .collect();
@@ -556,6 +579,7 @@ impl GlobalIndex {
             estimated_memory_bytes: guards.iter().map(|s| s.estimated_bytes()).sum(),
             roots: root_status,
             covered_roots: covered,
+            unindexed_volumes: volume::unindexed(&mounts, &roots, settings.stay_on_volume),
             last_error: lock(&self.last_error).clone(),
             index_file: self.index_path.to_string_lossy().to_string(),
             watching: !watched.is_empty(),
@@ -624,6 +648,10 @@ mod tests {
         std::fs::rename(&root_path, root_path.with_extension("away")).unwrap();
         idx.run_scan(None);
         assert_eq!(idx.status().roots[0].state, RootState::Offline);
+        assert_eq!(
+            idx.status().roots[0].offline_reason,
+            Some(Presence::Missing)
+        );
         assert_eq!(idx.search(&q("contract")).results.len(), 1);
         std::fs::rename(root_path.with_extension("away"), &root_path).unwrap();
     }

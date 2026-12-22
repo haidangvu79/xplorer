@@ -34,8 +34,10 @@ impl GlobalIndex {
                 seg.state = RootState::Offline;
             }
             seg.verified = false;
+            seg.offline_reason = Some(presence);
             return presence;
         }
+        seg.offline_reason = None;
         if seg.is_empty() {
             return presence;
         }

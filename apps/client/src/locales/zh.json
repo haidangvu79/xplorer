@@ -539,7 +539,28 @@
       "notWatching": "未监控",
       "rootUpdated": "更新于 {{time}}",
       "liveSummary": "实时更新：已应用 {{changes}} 项更改 · 最近更改 {{lastChange}} · 最近核对 {{lastReconcile}}",
-      "unsavedChanges": "有未保存的更改（将自动保存）"
+      "unsavedChanges": "有未保存的更改（将自动保存）",
+      "scanRoot": "扫描",
+      "scanRootLabel": "重新扫描 {{path}}",
+      "networkHint": "网络文件夹：不会跟踪更改。请重新扫描以更新。",
+      "watchErrorHint": "未跟踪更改（{{error}}）。请重新扫描以更新。",
+      "reason": {
+        "missing": "此文件夹或其磁盘未连接。上次的结果会保留，重新连接后恢复。",
+        "other_volume": "此路径现在是另一个磁盘，因此保留了旧结果。要索引新磁盘，请从列表中移除此文件夹并保存，然后重新添加。",
+        "unknown": "无法确定这是否是同一个磁盘。请扫描后再使用。"
+      },
+      "issue": {
+        "permission_denied": "拒绝访问",
+        "not_found": "扫描期间消失",
+        "io": "无法读取"
+      },
+      "volumes": "已连接但未索引的磁盘",
+      "volumesDesc": "全局搜索不会显示这些磁盘上的文件。",
+      "volumeSpace": "已用 {{used}}，共 {{total}}",
+      "volumePartly": "部分文件夹已索引",
+      "volumeNetwork": "网络磁盘，可能较慢",
+      "addVolume": "添加到索引",
+      "addVolumeLabel": "将 {{path}} 添加到索引"
     },
     "tokenizer": {
       "title": "File Tokenizer",

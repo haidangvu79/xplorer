@@ -214,6 +214,14 @@ fn r3_other_disk_at_the_same_path_does_not_replace_the_index() {
     s.idx.run_scan(None);
     assert_eq!(hits(&s.idx, "kept"), 1, "after scan");
     assert_eq!(hits(&s.idx, "stranger"), 0, "after scan");
+    let reason = |idx: &GlobalIndex| idx.status().roots[0].offline_reason;
+    assert_eq!(reason(&s.idx), Some(super::volume::Presence::OtherVolume));
+
+    // The reason goes away with the problem.
+    other.detach();
+    s.disk.attach(&s.mnt);
+    s.idx.reconcile_all();
+    assert_eq!(reason(&s.idx), None);
 }
 
 // R2: the same disk comes back with another device number.
