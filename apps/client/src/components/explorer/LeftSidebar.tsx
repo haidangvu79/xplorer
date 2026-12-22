@@ -32,6 +32,8 @@ interface LeftSidebarProps {
   currentPath: string;
   navigateToPath: (path: string) => void;
   handleFileClick: (file: FileEntry) => void;
+  /** Select a file in the folder that is open or about to open */
+  selectWhenListed: (path: string) => void;
   handleFileRightClick?: (file: FileEntry, event: React.MouseEvent) => void;
   handleFileOpen?: (file: FileEntry) => void;
   getFileIcon: (file: FileEntry) => React.ReactNode;
@@ -51,6 +53,7 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
     currentPath,
     navigateToPath,
     handleFileClick,
+    selectWhenListed,
     handleFileRightClick,
     handleFileOpen,
     getFileIcon,
@@ -133,7 +136,7 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
           ref={searchPanelRef}
           basePath={currentPath}
           navigateToPath={navigateToPath}
-          onFileSelect={handleFileClick}
+          onFileSelect={(file) => selectWhenListed(file.path)}
           onFileOpen={handleFileOpen}
           open={searchPanelOpen}
           onOpenChange={(open) => {

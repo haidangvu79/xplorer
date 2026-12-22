@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { FileEntry, FolderSizeInfo, FileTag, TauriAPI } from '@/lib/tauri-api';
 import { useDroppable } from '@/hooks/use-droppable';
+import { REVEAL_FILE_EVENT } from '@/hooks/use-select-when-listed';
 import { useGridLayout } from '@/hooks/use-grid-layout';
 import { useTypeAheadSearch } from '@/hooks/use-type-ahead-search';
 import { useGridKeyboardNav } from '@/hooks/use-grid-keyboard-nav';
@@ -21,6 +22,9 @@ import {
   CROSS_TAB_SELECTION_EVENT,
   type CrossTabSelectionEventDetail,
 } from '@/hooks/use-cross-tab-selection';
+
+/** Longer than the frame in which a pane restores its scroll position */
+const REVEAL_DELAY_MS = 50;
 
 interface FileGridProps {
   files: FileEntry[];
@@ -444,6 +448,30 @@ const FileGrid = ({
     overscan: 5,
     enabled: needsVirtualization,
   });
+
+  // Bring a file opened from the search results into view
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onReveal = (e: Event) => {
+      const { path } = (e as CustomEvent<{ path: string }>).detail;
+      const index = files.findIndex((f) => f.path === path);
+      if (index < 0) return;
+      // Once the pane has restored the scroll position it keeps across
+      // refreshes. Animation frames stop while the window is in the background.
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (needsVirtualization) {
+          virtualizer.scrollToIndex(Math.floor(index / columns), { align: 'center' });
+          return;
+        }
+        document
+          .querySelector(`[data-file-path="${CSS.escape(path)}"]`)
+          ?.scrollIntoView({ block: 'nearest' });
+      }, REVEAL_DELAY_MS);
+    };
+    window.addEventListener(REVEAL_FILE_EVENT, onReveal);
+    return () => window.removeEventListener(REVEAL_FILE_EVENT, onReveal);
+  }, [files, columns, needsVirtualization, virtualizer]);
 
   // ─── Keyboard grid navigation + type-ahead search ─────────────────────────
   const { handleGridKeyDown: handleTypeAhead } = useTypeAheadSearch({

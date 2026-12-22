@@ -48,7 +48,7 @@ export interface MainLayoutProps {
   // Refs
   topBarRef: React.Ref<TopBarHandle>;
   leftSidebarRef: React.Ref<LeftSidebarHandle>;
-  pendingSelectRef: React.MutableRefObject<string | null>;
+  selectWhenListed: (path: string) => void;
 
   // Core state
   currentPath: string;
@@ -207,7 +207,7 @@ const MainLayout = (props: MainLayoutProps) => {
   const {
     topBarRef,
     leftSidebarRef,
-    pendingSelectRef: _pendingSelectRef,
+    selectWhenListed,
     currentPath,
     files,
     filteredFiles,
@@ -543,6 +543,7 @@ const MainLayout = (props: MainLayoutProps) => {
                     currentPath={currentPath}
                     navigateToPath={navigateToPath}
                     handleFileClick={handleFileClick}
+                    selectWhenListed={selectWhenListed}
                     handleFileRightClick={ctxMenu.handleFileRightClick}
                     handleFileOpen={handleFileDoubleClick}
                     getFileIcon={getFileIcon}

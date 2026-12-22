@@ -30,7 +30,6 @@ export interface XplorerActionsDeps {
   selectedFiles: Set<string>;
   setSelectedFiles: React.Dispatch<React.SetStateAction<Set<string>>>;
   setSelectedFile: React.Dispatch<React.SetStateAction<FileEntry | null>>;
-  files: FileEntry[];
   refetch: () => void;
   toast: (opts: Toast) => void;
   fileOps: {
@@ -52,7 +51,7 @@ export interface XplorerActionsDeps {
   handleGDriveFileSelect: (file: FileEntry) => void;
   setPaneFiles: React.Dispatch<React.SetStateAction<FileEntry[]>>;
   paneRefetchRef: React.MutableRefObject<() => void>;
-  pendingSelectRef: React.MutableRefObject<string | null>;
+  selectWhenListed: (path: string) => void;
   topBarRef: React.RefObject<TopBarHandle | null>;
   leftSidebarRef: React.RefObject<LeftSidebarHandle | null>;
   dismissFileChanges: () => void;
@@ -102,7 +101,6 @@ export const useXplorerActions = (deps: XplorerActionsDeps) => {
     selectedFiles: _selectedFiles,
     setSelectedFiles,
     setSelectedFile,
-    files,
     refetch,
     toast,
     fileOps,
@@ -115,7 +113,7 @@ export const useXplorerActions = (deps: XplorerActionsDeps) => {
     handleGDriveFileSelect,
     setPaneFiles,
     paneRefetchRef,
-    pendingSelectRef,
+    selectWhenListed,
     topBarRef: _topBarRef,
     leftSidebarRef,
     dismissFileChanges,
@@ -247,20 +245,11 @@ export const useXplorerActions = (deps: XplorerActionsDeps) => {
         const sep = detectSep(filePath);
         const parts = filePath.split(sep);
         const parentDir = parts.slice(0, -1).join(sep) + (parts.length > 2 ? '' : sep);
-        pendingSelectRef.current = filePath;
-        if (parentDir && parentDir !== currentPath) {
-          navigation.navigateWithHistory(parentDir);
-        } else {
-          const file = files.find((f) => f.path === filePath);
-          if (file) {
-            setSelectedFile(file);
-            setSelectedFiles(new Set([file.path]));
-          }
-          pendingSelectRef.current = null;
-        }
+        if (parentDir) navigation.navigateWithHistory(parentDir);
+        selectWhenListed(filePath);
       }
     },
-    [navigation, currentPath, files, pendingSelectRef, setSelectedFile, setSelectedFiles],
+    [navigation, selectWhenListed],
   );
   const handleCloseQuickLook = useCallback(() => setQuickLookFile(null), [setQuickLookFile]);
   const handleClosePathBookmarks = useCallback(

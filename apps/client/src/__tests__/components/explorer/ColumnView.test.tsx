@@ -66,6 +66,8 @@ describe('ColumnView', () => {
   };
 
   beforeEach(() => {
+    // Not in jsdom; the view scrolls to a new column after a delay
+    Element.prototype.scrollTo = vi.fn();
     vi.clearAllMocks();
     mockReadDirectory.mockResolvedValue([]);
   });
