@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { LayoutGrid, Eye, FileText, FolderOpen } from 'lucide-react';
+import { LayoutGrid, Eye, FileText, FolderOpen, Clock, Filter, FolderTree } from 'lucide-react';
+import { useSidebarOptionalSections } from '@/hooks/use-sidebar-optional-sections';
+import { saveSidebarOptionalSections, type SidebarOptionalSections } from '@/lib/ui-state';
 import { Toggle, SelectField, SettingRow, SectionTitle, Divider, type AppSettings } from './shared';
 
 interface ExplorerSettingsProps {
@@ -9,6 +11,10 @@ interface ExplorerSettingsProps {
 
 const ExplorerSettings = ({ settings, updateSetting }: ExplorerSettingsProps) => {
   const { t } = useTranslation();
+  const sidebarSections = useSidebarOptionalSections();
+  const updateSidebarSection = (key: keyof SidebarOptionalSections, value: boolean) => {
+    saveSidebarOptionalSections({ ...sidebarSections, [key]: value });
+  };
 
   const viewModes = [
     { value: 'grid', label: t('settings.explorer.grid') },
@@ -80,6 +86,45 @@ const ExplorerSettings = ({ settings, updateSetting }: ExplorerSettingsProps) =>
           label={t('settings.explorer.markdownPreview')}
           checked={settings.enableMarkdownPreview}
           onChange={(v) => updateSetting('enableMarkdownPreview', v)}
+        />
+      </SettingRow>
+
+      <Divider />
+      <SectionTitle title={t('settings.explorer.showInSidebar')} />
+      <SettingRow
+        icon={Clock}
+        label={t('settings.explorer.sidebarRecent')}
+        description={t('settings.explorer.sidebarRecentDesc')}
+      >
+        <Toggle
+          id="sidebarRecent"
+          label={t('settings.explorer.sidebarRecent')}
+          checked={sidebarSections.recent}
+          onChange={(v) => updateSidebarSection('recent', v)}
+        />
+      </SettingRow>
+      <SettingRow
+        icon={Filter}
+        label={t('settings.explorer.sidebarCollections')}
+        description={t('settings.explorer.sidebarCollectionsDesc')}
+      >
+        <Toggle
+          id="sidebarCollections"
+          label={t('settings.explorer.sidebarCollections')}
+          checked={sidebarSections.collections}
+          onChange={(v) => updateSidebarSection('collections', v)}
+        />
+      </SettingRow>
+      <SettingRow
+        icon={FolderTree}
+        label={t('settings.explorer.sidebarFileTree')}
+        description={t('settings.explorer.sidebarFileTreeDesc')}
+      >
+        <Toggle
+          id="sidebarFileTree"
+          label={t('settings.explorer.sidebarFileTree')}
+          checked={sidebarSections.fileTree}
+          onChange={(v) => updateSidebarSection('fileTree', v)}
         />
       </SettingRow>
     </div>

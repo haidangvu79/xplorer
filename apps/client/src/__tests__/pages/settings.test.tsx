@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
@@ -188,6 +188,10 @@ describe('Settings Page', () => {
     vi.clearAllMocks();
     localStorage.clear();
     document.documentElement.classList.remove('color-icons');
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   describe('Page Layout', () => {
@@ -678,6 +682,78 @@ describe('Settings Page', () => {
       await waitFor(() => {
         const updatedToggle = document.getElementById('hiddenFiles') as HTMLButtonElement;
         expect(updatedToggle.getAttribute('aria-checked')).toBe('true');
+      });
+    });
+
+    it('renders the Show in sidebar switches off by default and saves them', async () => {
+      render(<Settings />);
+
+      await waitFor(() => {
+        expect(document.querySelector('nav')).toBeInTheDocument();
+      });
+
+      clickSidebarTab('explorer');
+
+      const mainContent = document.querySelector('main')!;
+      const mainSection = within(mainContent);
+
+      await waitFor(() => {
+        expect(mainSection.getByText('showInSidebar')).toBeInTheDocument();
+      });
+
+      const recentToggle = document.getElementById('sidebarRecent') as HTMLButtonElement;
+      const collectionsToggle = document.getElementById('sidebarCollections') as HTMLButtonElement;
+      const fileTreeToggle = document.getElementById('sidebarFileTree') as HTMLButtonElement;
+
+      expect(recentToggle).toBeInTheDocument();
+      expect(collectionsToggle).toBeInTheDocument();
+      expect(fileTreeToggle).toBeInTheDocument();
+      expect(recentToggle.getAttribute('aria-checked')).toBe('false');
+      expect(collectionsToggle.getAttribute('aria-checked')).toBe('false');
+      expect(fileTreeToggle.getAttribute('aria-checked')).toBe('false');
+
+      fireEvent.click(recentToggle);
+      await waitFor(() => {
+        expect(recentToggle.getAttribute('aria-checked')).toBe('true');
+        const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
+        expect(saved.sidebarOptionalSections).toEqual({
+          recent: true,
+          collections: false,
+          fileTree: false,
+        });
+      });
+
+      fireEvent.click(collectionsToggle);
+      await waitFor(() => {
+        expect(collectionsToggle.getAttribute('aria-checked')).toBe('true');
+        const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
+        expect(saved.sidebarOptionalSections).toEqual({
+          recent: true,
+          collections: true,
+          fileTree: false,
+        });
+      });
+
+      fireEvent.click(fileTreeToggle);
+      await waitFor(() => {
+        expect(fileTreeToggle.getAttribute('aria-checked')).toBe('true');
+        const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
+        expect(saved.sidebarOptionalSections).toEqual({
+          recent: true,
+          collections: true,
+          fileTree: true,
+        });
+      });
+
+      fireEvent.click(recentToggle);
+      await waitFor(() => {
+        expect(recentToggle.getAttribute('aria-checked')).toBe('false');
+        const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
+        expect(saved.sidebarOptionalSections).toEqual({
+          recent: false,
+          collections: true,
+          fileTree: true,
+        });
       });
     });
   });

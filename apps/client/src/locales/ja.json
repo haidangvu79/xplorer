@@ -324,7 +324,14 @@
       "autoFolderSizesDesc": "詳細ビューでフォルダサイズを自動計算して表示",
       "preview": "プレビュー",
       "markdownPreview": "Markdown プレビュー",
-      "markdownPreviewDesc": "Markdown ファイルを生テキストではなくレンダリング表示"
+      "markdownPreviewDesc": "Markdown ファイルを生テキストではなくレンダリング表示",
+      "showInSidebar": "サイドバーに表示",
+      "sidebarRecent": "最近",
+      "sidebarCollections": "コレクション",
+      "sidebarFileTree": "ファイルツリー",
+      "sidebarRecentDesc": "最近開いたファイルとフォルダをサイドバーに表示",
+      "sidebarCollectionsDesc": "保存したコレクションとフィルターをサイドバーに表示",
+      "sidebarFileTreeDesc": "展開可能なファイルツリーをサイドバーに表示"
     },
     "ai": {
       "agent": "エージェント",

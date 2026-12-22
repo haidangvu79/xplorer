@@ -26,6 +26,7 @@ import {
   loadColoredFileIcons,
   saveColoredFileIcons,
   saveAdvancedFeatures,
+  saveSidebarOptionalSections,
 } from '@/lib/ui-state';
 import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import {
@@ -298,6 +299,7 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
             setColoredIcons(false);
             saveColoredFileIcons(false);
             saveAdvancedFeatures(false);
+            saveSidebarOptionalSections({ recent: false, collections: false, fileTree: false });
           }}
           className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-xp-red transition-colors hover:bg-xp-red/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
         >

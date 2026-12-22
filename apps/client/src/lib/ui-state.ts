@@ -63,6 +63,43 @@ export const saveAdvancedFeatures = (enabled: boolean): void => {
   window.dispatchEvent(new Event(ADVANCED_FEATURES_EVENT));
 };
 
+export interface SidebarOptionalSections {
+  recent: boolean;
+  collections: boolean;
+  fileTree: boolean;
+}
+
+/** Fired on `window` when the optional sidebar section switches change. */
+export const SIDEBAR_OPTIONAL_SECTIONS_EVENT = 'xplorer:sidebar-optional-sections-changed';
+
+/**
+ * Optional sidebar sections (Recent, Collections, Folder tree) stay hidden
+ * until the user turns them on in Settings.
+ */
+export const loadSidebarOptionalSections = (): SidebarOptionalSections => {
+  const raw = readUiState().sidebarOptionalSections;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return { recent: false, collections: false, fileTree: false };
+  }
+  const obj = raw as Record<string, unknown>;
+  return {
+    recent: obj.recent === true,
+    collections: obj.collections === true,
+    fileTree: obj.fileTree === true,
+  };
+};
+
+export const saveSidebarOptionalSections = (value: SidebarOptionalSections): void => {
+  patchUiState({
+    sidebarOptionalSections: {
+      recent: value.recent === true,
+      collections: value.collections === true,
+      fileTree: value.fileTree === true,
+    },
+  });
+  window.dispatchEvent(new Event(SIDEBAR_OPTIONAL_SECTIONS_EVENT));
+};
+
 /** Right panels shown with advanced features off; every other panel is advanced. */
 const BASIC_RIGHT_PANELS: ReadonlySet<string> = new Set(['preview', 'tokenizer']);
 
