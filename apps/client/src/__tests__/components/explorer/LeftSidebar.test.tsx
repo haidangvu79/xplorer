@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import LeftSidebar from '@/components/explorer/LeftSidebar';
-import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { saveSidebarOptionalSections } from '@/lib/ui-state';
 import { FileEntry, TauriAPI } from '@/lib/tauri-api';
 
 // Mock constants
@@ -129,6 +129,49 @@ describe('LeftSidebar', () => {
     localStorage.clear();
   });
 
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  describe('Optional Sections', () => {
+    it('renders only Quick Access and Drives by default', async () => {
+      render(<LeftSidebar {...mockProps} />);
+
+      await waitFor(() => {
+        expect(screen.getByText('quickAccess')).toBeInTheDocument();
+        expect(screen.getByText('drives')).toBeInTheDocument();
+      });
+
+      expect(screen.queryByText('favorites')).not.toBeInTheDocument();
+      expect(screen.queryByText('RECENT')).not.toBeInTheDocument();
+      expect(screen.queryByText('collections')).not.toBeInTheDocument();
+      expect(screen.queryByText('fileTree')).not.toBeInTheDocument();
+    });
+
+    it('renders each optional section after saveSidebarOptionalSections turns it on', async () => {
+      render(<LeftSidebar {...mockProps} />);
+
+      await waitFor(() => {
+        expect(screen.getByText('quickAccess')).toBeInTheDocument();
+      });
+
+      act(() => saveSidebarOptionalSections({ recent: true, collections: false, fileTree: false }));
+      expect(screen.getByText('RECENT')).toBeInTheDocument();
+      expect(screen.queryByText('collections')).not.toBeInTheDocument();
+      expect(screen.queryByText('fileTree')).not.toBeInTheDocument();
+
+      act(() => saveSidebarOptionalSections({ recent: false, collections: true, fileTree: false }));
+      expect(screen.queryByText('RECENT')).not.toBeInTheDocument();
+      expect(screen.getByText('collections')).toBeInTheDocument();
+      expect(screen.queryByText('fileTree')).not.toBeInTheDocument();
+
+      act(() => saveSidebarOptionalSections({ recent: false, collections: false, fileTree: true }));
+      expect(screen.queryByText('RECENT')).not.toBeInTheDocument();
+      expect(screen.queryByText('collections')).not.toBeInTheDocument();
+      expect(screen.getByText('fileTree')).toBeInTheDocument();
+    });
+  });
+
   describe('Quick Access Section', () => {
     it('renders quick access header', async () => {
       render(<LeftSidebar {...mockProps} />);
@@ -211,6 +254,17 @@ describe('LeftSidebar', () => {
       fireEvent.click(screen.getByText('downloads'));
       expect(mockProps.navigateToPath).toHaveBeenCalledWith('C:\\Users\\Test\\Downloads');
     });
+
+    it('highlights the active row with bg-xp-selected text-xp-text', async () => {
+      render(<LeftSidebar {...mockProps} currentPath={'C:\\Users\\Test\\Documents'} />);
+
+      await waitFor(() => {
+        expect(screen.getByText('documents')).toBeInTheDocument();
+      });
+
+      const docsButton = screen.getByText('documents').closest('button')!;
+      expect(docsButton).toHaveClass('bg-xp-selected', 'text-xp-text');
+    });
   });
 
   describe('Search and places', () => {
@@ -248,29 +302,19 @@ describe('LeftSidebar', () => {
     });
   });
 
-  describe('Bookmarks Section', () => {
-    // Favorites start collapsed
-    beforeEach(() => {
-      localStorage.setItem(STORAGE_KEYS.SIDEBAR_SECTIONS, JSON.stringify({ favorites: false }));
-    });
-
-    it('renders favorites header', async () => {
+  describe('Bookmarks in Quick Access', () => {
+    it('does not render a separate Favorites section or empty bookmarks message', async () => {
       render(<LeftSidebar {...mockProps} />);
 
       await waitFor(() => {
-        expect(screen.getByText('favorites')).toBeInTheDocument();
+        expect(screen.getByText('quickAccess')).toBeInTheDocument();
       });
+
+      expect(screen.queryByText('favorites')).not.toBeInTheDocument();
+      expect(screen.queryByText('noBookmarks')).not.toBeInTheDocument();
     });
 
-    it('shows empty bookmarks message when none exist', async () => {
-      render(<LeftSidebar {...mockProps} />);
-
-      await waitFor(() => {
-        expect(screen.getByText('noBookmarks')).toBeInTheDocument();
-      });
-    });
-
-    it('renders bookmark items when bookmarks exist', async () => {
+    it('renders bookmark items inside Quick Access when bookmarks exist', async () => {
       vi.mocked(TauriAPI.getBookmarks).mockResolvedValueOnce([
         { name: 'MyFolder', path: 'C:\\Users\\Test\\MyFolder', is_dir: true },
         { name: 'readme.md', path: 'C:\\Users\\Test\\readme.md', is_dir: false },
@@ -278,9 +322,10 @@ describe('LeftSidebar', () => {
 
       render(<LeftSidebar {...mockProps} />);
 
+      const quickAccess = screen.getByRole('region', { name: 'Quick access' });
       await waitFor(() => {
-        expect(screen.getByText('MyFolder')).toBeInTheDocument();
-        expect(screen.getByText('readme.md')).toBeInTheDocument();
+        expect(within(quickAccess).getByText('MyFolder')).toBeInTheDocument();
+        expect(within(quickAccess).getByText('readme.md')).toBeInTheDocument();
       });
     });
 
@@ -299,6 +344,29 @@ describe('LeftSidebar', () => {
       expect(mockProps.navigateToPath).toHaveBeenCalledWith('C:\\Users\\Test\\MyFolder');
     });
 
+    it('opens file context menu when bookmark is right-clicked', async () => {
+      vi.mocked(TauriAPI.getBookmarks).mockResolvedValueOnce([
+        { name: 'MyFolder', path: 'C:\\Users\\Test\\MyFolder', is_dir: true },
+      ]);
+
+      render(<LeftSidebar {...mockProps} />);
+
+      await waitFor(() => {
+        expect(screen.getByText('MyFolder')).toBeInTheDocument();
+      });
+
+      fireEvent.contextMenu(screen.getByText('MyFolder'));
+      expect(mockProps.handleFileRightClick).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'MyFolder',
+          path: 'C:\\Users\\Test\\MyFolder',
+          is_dir: true,
+          file_type: 'folder',
+        }),
+        expect.anything(),
+      );
+    });
+
     it('removes bookmark when remove button is clicked', async () => {
       vi.mocked(TauriAPI.getBookmarks).mockResolvedValueOnce([
         { name: 'MyFolder', path: 'C:\\Users\\Test\\MyFolder', is_dir: true },
@@ -314,6 +382,9 @@ describe('LeftSidebar', () => {
       fireEvent.click(removeButton);
 
       expect(TauriAPI.removeBookmark).toHaveBeenCalledWith('C:\\Users\\Test\\MyFolder');
+      await waitFor(() => {
+        expect(screen.queryByText('MyFolder')).not.toBeInTheDocument();
+      });
     });
   });
 
@@ -350,6 +421,10 @@ describe('LeftSidebar', () => {
   });
 
   describe('Recent Files Section', () => {
+    beforeEach(() => {
+      saveSidebarOptionalSections({ recent: true, collections: false, fileTree: false });
+    });
+
     it('renders recent header', async () => {
       render(<LeftSidebar {...mockProps} />);
 
@@ -412,6 +487,10 @@ describe('LeftSidebar', () => {
   // part of the core LeftSidebar component.
 
   describe('File Tree Section', () => {
+    beforeEach(() => {
+      saveSidebarOptionalSections({ recent: false, collections: false, fileTree: true });
+    });
+
     it('renders file tree header', async () => {
       render(<LeftSidebar {...mockProps} />);
 

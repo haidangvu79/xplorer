@@ -1,16 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import {
   ADVANCED_FEATURES_EVENT,
   COLOR_ICONS_CLASS,
+  SIDEBAR_OPTIONAL_SECTIONS_EVENT,
   isAdvancedBottomTab,
   isAdvancedRightPanel,
   loadAdvancedFeatures,
   loadColoredFileIcons,
   loadSavedTheme,
+  loadSidebarOptionalSections,
   migrateUiState,
   saveAdvancedFeatures,
   saveColoredFileIcons,
+  saveSidebarOptionalSections,
   saveTheme,
   startColoredFileIcons,
 } from '@/lib/ui-state';
@@ -25,6 +28,10 @@ describe('ui-state', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    localStorage.clear();
+  });
+
   it('keeps advanced features off unless saved as on, and announces changes', () => {
     expect(loadAdvancedFeatures()).toBe(false);
     save({ viewMode: 'list', advancedFeatures: 'yes' });
@@ -37,6 +44,47 @@ describe('ui-state', () => {
 
     expect(loadAdvancedFeatures()).toBe(true);
     expect(saved()).toEqual({ viewMode: 'list', advancedFeatures: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps optional sidebar sections off unless saved as true, and announces changes', () => {
+    expect(loadSidebarOptionalSections()).toEqual({
+      recent: false,
+      collections: false,
+      fileTree: false,
+    });
+
+    localStorage.setItem(STORAGE_KEYS.UI_STATE, '{broken');
+    expect(loadSidebarOptionalSections()).toEqual({
+      recent: false,
+      collections: false,
+      fileTree: false,
+    });
+
+    save({
+      viewMode: 'list',
+      sidebarOptionalSections: { recent: 'yes', collections: 1, fileTree: true },
+    });
+    expect(loadSidebarOptionalSections()).toEqual({
+      recent: false,
+      collections: false,
+      fileTree: true,
+    });
+
+    const listener = vi.fn();
+    window.addEventListener(SIDEBAR_OPTIONAL_SECTIONS_EVENT, listener);
+    saveSidebarOptionalSections({ recent: true, collections: false, fileTree: true });
+    window.removeEventListener(SIDEBAR_OPTIONAL_SECTIONS_EVENT, listener);
+
+    expect(loadSidebarOptionalSections()).toEqual({
+      recent: true,
+      collections: false,
+      fileTree: true,
+    });
+    expect(saved()).toEqual({
+      viewMode: 'list',
+      sidebarOptionalSections: { recent: true, collections: false, fileTree: true },
+    });
     expect(listener).toHaveBeenCalledTimes(1);
   });
 

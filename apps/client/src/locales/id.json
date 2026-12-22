@@ -324,7 +324,14 @@
       "autoFolderSizesDesc": "Otomatis menghitung dan menampilkan ukuran folder di tampilan detail",
       "preview": "Pratinjau",
       "markdownPreview": "Pratinjau Markdown",
-      "markdownPreviewDesc": "Render file markdown alih-alih menampilkan teks mentah"
+      "markdownPreviewDesc": "Render file markdown alih-alih menampilkan teks mentah",
+      "showInSidebar": "Tampilkan di sidebar",
+      "sidebarRecent": "Terbaru",
+      "sidebarCollections": "Koleksi",
+      "sidebarFileTree": "Pohon file",
+      "sidebarRecentDesc": "Tampilkan file dan folder yang baru dibuka di sidebar",
+      "sidebarCollectionsDesc": "Tampilkan koleksi dan filter tersimpan di sidebar",
+      "sidebarFileTreeDesc": "Tampilkan pohon folder yang dapat diperluas di sidebar"
     },
     "ai": {
       "agent": "Agen",

@@ -324,7 +324,14 @@
       "autoFolderSizesDesc": "在详细视图中自动计算并显示文件夹大小",
       "preview": "预览",
       "markdownPreview": "Markdown 预览",
-      "markdownPreviewDesc": "渲染 Markdown 文件而非显示原始文本"
+      "markdownPreviewDesc": "渲染 Markdown 文件而非显示原始文本",
+      "showInSidebar": "在侧边栏中显示",
+      "sidebarRecent": "最近",
+      "sidebarCollections": "集合",
+      "sidebarFileTree": "文件树",
+      "sidebarRecentDesc": "在侧边栏中显示最近打开的文件和文件夹",
+      "sidebarCollectionsDesc": "在侧边栏中显示保存的集合和筛选器",
+      "sidebarFileTreeDesc": "在侧边栏中显示可展开的文件树"
     },
     "ai": {
       "agent": "助手",

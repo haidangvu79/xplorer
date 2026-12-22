@@ -13,11 +13,11 @@ import SearchResultsPanel, {
 import { extensionHost } from '@/lib/extension-host';
 import { type FileCollection } from '@/lib/collections';
 import { useSidebarResize } from '@/hooks/use-sidebar-resize';
+import { useSidebarOptionalSections } from '@/hooks/use-sidebar-optional-sections';
 import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import SidebarTabBar from '@/components/explorer/sidebar/SidebarTabBar';
 import SidebarQuickAccess from '@/components/explorer/sidebar/SidebarQuickAccess';
 import SidebarRecent from '@/components/explorer/sidebar/SidebarRecent';
-import SidebarBookmarks from '@/components/explorer/sidebar/SidebarBookmarks';
 import SidebarCollections from '@/components/explorer/sidebar/SidebarCollections';
 import SidebarDrives from '@/components/explorer/sidebar/SidebarDrives';
 import SidebarFileTree from '@/components/explorer/sidebar/SidebarFileTree';
@@ -97,6 +97,7 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
 
   // ─── Section collapsed state + resize ─────────────────────────────────
   const { sectionCollapsed, sectionHeights, toggleSection, onResizeStart } = useSidebarResize();
+  const optionalSections = useSidebarOptionalSections();
 
   const renderExtensionTab = (tabId: string): React.ReactNode => {
     const renderer = extensionHost.getSidebarTabRenderer(tabId);
@@ -142,42 +143,37 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
           <SidebarQuickAccess
             currentPath={currentPath}
             navigateToPath={navigateToPath}
+            handleFileRightClick={handleFileRightClick}
             collapsed={sectionCollapsed.quickAccess}
             onToggleCollapsed={() => toggleSection('quickAccess')}
             sectionHeight={sectionHeights.quickAccess}
             onResizeStart={onResizeStart}
           />
 
-          <SidebarRecent
-            navigateToPath={navigateToPath}
-            collapsed={sectionCollapsed.recent}
-            onToggleCollapsed={() => toggleSection('recent')}
-            sectionHeight={sectionHeights.recent}
-            onResizeStart={onResizeStart}
-          />
+          {optionalSections.recent && (
+            <SidebarRecent
+              navigateToPath={navigateToPath}
+              collapsed={sectionCollapsed.recent}
+              onToggleCollapsed={() => toggleSection('recent')}
+              sectionHeight={sectionHeights.recent}
+              onResizeStart={onResizeStart}
+            />
+          )}
 
-          <SidebarBookmarks
-            currentPath={currentPath}
-            navigateToPath={navigateToPath}
-            handleFileRightClick={handleFileRightClick}
-            collapsed={sectionCollapsed.favorites}
-            onToggleCollapsed={() => toggleSection('favorites')}
-            sectionHeight={sectionHeights.favorites}
-            onResizeStart={onResizeStart}
-          />
-
-          <SidebarCollections
-            currentPath={currentPath}
-            navigateToPath={navigateToPath}
-            activeCollectionFilter={activeCollectionFilter}
-            onToggleCollectionFilter={onToggleCollectionFilter}
-            onCreateCollection={onCreateCollection}
-            onEditCollection={onEditCollection}
-            collapsed={sectionCollapsed.collections}
-            onToggleCollapsed={() => toggleSection('collections')}
-            sectionHeight={sectionHeights.collections}
-            onResizeStart={onResizeStart}
-          />
+          {optionalSections.collections && (
+            <SidebarCollections
+              currentPath={currentPath}
+              navigateToPath={navigateToPath}
+              activeCollectionFilter={activeCollectionFilter}
+              onToggleCollectionFilter={onToggleCollectionFilter}
+              onCreateCollection={onCreateCollection}
+              onEditCollection={onEditCollection}
+              collapsed={sectionCollapsed.collections}
+              onToggleCollapsed={() => toggleSection('collections')}
+              sectionHeight={sectionHeights.collections}
+              onResizeStart={onResizeStart}
+            />
+          )}
 
           <SidebarDrives
             navigateToPath={navigateToPath}
@@ -187,15 +183,17 @@ const LeftSidebar = forwardRef<LeftSidebarHandle, LeftSidebarProps>(function Lef
             onResizeStart={onResizeStart}
           />
 
-          <SidebarFileTree
-            currentPath={currentPath}
-            navigateToPath={navigateToPath}
-            handleFileClick={handleFileClick}
-            handleFileRightClick={handleFileRightClick}
-            getFileIcon={getFileIcon}
-            collapsed={sectionCollapsed.fileTree}
-            onToggleCollapsed={() => toggleSection('fileTree')}
-          />
+          {optionalSections.fileTree && (
+            <SidebarFileTree
+              currentPath={currentPath}
+              navigateToPath={navigateToPath}
+              handleFileClick={handleFileClick}
+              handleFileRightClick={handleFileRightClick}
+              getFileIcon={getFileIcon}
+              collapsed={sectionCollapsed.fileTree}
+              onToggleCollapsed={() => toggleSection('fileTree')}
+            />
+          )}
         </SearchResultsPanel>
       )}
     </nav>

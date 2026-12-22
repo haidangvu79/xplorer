@@ -324,7 +324,14 @@
       "autoFolderSizesDesc": "Automatically calculate and display folder sizes in details view",
       "preview": "Preview",
       "markdownPreview": "Markdown Preview",
-      "markdownPreviewDesc": "Render markdown files instead of showing raw text"
+      "markdownPreviewDesc": "Render markdown files instead of showing raw text",
+      "showInSidebar": "Show in sidebar",
+      "sidebarRecent": "Recent",
+      "sidebarCollections": "Filters",
+      "sidebarFileTree": "File tree",
+      "sidebarRecentDesc": "Show recently opened files and folders in the sidebar",
+      "sidebarCollectionsDesc": "Show saved filters and smart folders in the sidebar",
+      "sidebarFileTreeDesc": "Show the expandable folder tree in the sidebar"
     },
     "ai": {
       "agent": "Agent",
