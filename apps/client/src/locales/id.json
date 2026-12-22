@@ -267,6 +267,8 @@
       "appearance": "Tampilan",
       "theme": "Tema",
       "themeDesc": "Skema warna untuk aplikasi",
+      "coloredFileIcons": "Ikon file berwarna",
+      "coloredFileIconsDesc": "Tampilkan warna per jenis pada ikon file dan folder",
       "language": "Bahasa",
       "languageDesc": "Pilih bahasa yang Anda inginkan",
       "fontSize": "Ukuran Font",

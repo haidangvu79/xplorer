@@ -346,11 +346,6 @@ html {
   color: var(--xp-text);
 }
 
-/* Plain file icons in the neutral themes, unless coloured icons are on. */
-html:not(.color-icons, .theme-glass) .xp-file-icon {
-  color: var(--xp-icon, currentColor);
-}
-
 /* ═══════════════════════════════════════════════════════════════════
    GLASSMORPHIC THEME OVERRIDES
    The gradient lives on html so every transparent layer shows it.
@@ -974,4 +969,47 @@ html.high-contrast *:focus-visible {
 [data-msg-index]:focus-within .chat-feedback-buttons,
 [data-msg-index] .chat-feedback-buttons.chat-feedback-given {
   opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   FILE ICON COLOURS
+   Neutral by default; coloured per file type when html.color-icons or
+   html.theme-glass is set. User-picked folder colours use inline style,
+   which wins over both.
+   ═══════════════════════════════════════════════════════════════════ */
+
+html:not(.color-icons, .theme-glass) .xp-file-icon {
+  color: var(--xp-icon, var(--xp-text-secondary));
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-blue {
+  color: var(--xp-code-function);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-purple {
+  color: var(--xp-code-keyword);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-yellow {
+  color: var(--xp-yellow);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-green {
+  color: var(--xp-green);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-orange {
+  color: var(--xp-orange);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-red {
+  color: var(--xp-red);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-cyan {
+  color: var(--xp-cyan);
+}
+
+html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
+  color: var(--xp-text-muted);
 }

@@ -267,6 +267,8 @@
       "appearance": "Appearance",
       "theme": "Theme",
       "themeDesc": "Color scheme for the application",
+      "coloredFileIcons": "Coloured file icons",
+      "coloredFileIconsDesc": "Show per-type colours on file and folder icons",
       "language": "Language",
       "languageDesc": "Choose your preferred language",
       "fontSize": "Font Size",

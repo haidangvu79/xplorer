@@ -267,6 +267,8 @@
       "appearance": "外观",
       "theme": "主题",
       "themeDesc": "应用程序的配色方案",
+      "coloredFileIcons": "彩色文件图标",
+      "coloredFileIconsDesc": "按文件类型为文件和文件夹图标显示颜色",
       "language": "语言",
       "languageDesc": "选择您的首选语言",
       "fontSize": "字体大小",

@@ -33,6 +33,27 @@ export const saveTheme = (theme: string): void => {
   applyTheme(theme);
 };
 
+export const COLOR_ICONS_CLASS = 'color-icons';
+
+export const applyColoredFileIcons = (enabled: boolean): void => {
+  document.documentElement.classList.toggle(COLOR_ICONS_CLASS, enabled);
+};
+
+export const loadColoredFileIcons = (): boolean => {
+  const { coloredFileIcons } = readUiState();
+  return coloredFileIcons === true;
+};
+
+export const saveColoredFileIcons = (enabled: boolean): void => {
+  patchUiState({ coloredFileIcons: enabled });
+  applyColoredFileIcons(enabled);
+};
+
+/** Applies the saved coloured file icon preference before the first render. */
+export const startColoredFileIcons = (): void => {
+  applyColoredFileIcons(loadColoredFileIcons());
+};
+
 /** Applies the saved theme and keeps following macOS while it is `system`. */
 export const startTheme = (): void => {
   applyTheme(loadSavedTheme());
