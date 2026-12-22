@@ -1,6 +1,6 @@
 # UI_SIMPLE_PLAN — Giao diện đơn giản mặc định
 
-Trạng thái (22/12/2026): **S1–S4 xong trên nhánh `feature/ui-simple`** (S2 và S3 do Antigravity làm trên `feature/ui-simple-s2` và `-s3`, đã gộp vào). S5 đang làm: đã xem một phần trên Mac (phần 10), còn chờ người dùng xem.
+Trạng thái (22/12/2026): **S1–S4 xong, đã gộp vào `claude/ui-neutral`** (S2 và S3 do Antigravity làm trên `feature/ui-simple-s2` và `-s3`, đã gộp vào). S5 đang làm: đã xem một phần trên Mac (phần 10), còn chờ người dùng xem.
 
 Mục tiêu: người mới mở app chỉ thấy những gì cần để tìm, mở và sắp xếp file, gần với Finder và File Explorer của Windows. Các tính năng khác vẫn còn và hiện lại khi bật một công tắc.
 
