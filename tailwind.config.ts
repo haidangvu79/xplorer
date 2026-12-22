@@ -7,7 +7,10 @@ const xpColor =
   ({ opacityValue }: ColorArgs) => {
     if (opacityValue === undefined) return `var(--xp-${solidToken})`;
     // Plain classes pass `var(--tw-bg-opacity, 1)`; `/20` passes a number.
-    const used = opacityValue.startsWith('var(') ? solidToken : token;
+    // From /50 up it is a fill that may carry white text (`hover:bg-xp-red/90`),
+    // so it uses the solid shade; below that it is a tint of the text colour.
+    const isFill = opacityValue.startsWith('var(') || Number(opacityValue) >= 0.5;
+    const used = isFill ? solidToken : token;
     return `color-mix(in srgb, var(--xp-${used}) calc(${opacityValue} * 100%), transparent)`;
   };
 
@@ -63,6 +66,12 @@ export default {
         'xp-primary': xpColor('accent-text', 'fill'),
         'xp-blue-dark': xpColor('fill-hover'),
         'xp-purple': xpColor('purple', 'fill-alt'),
+        // Meaning colours: solid backgrounds get a shade that holds white text.
+        'xp-red': xpColor('red', 'red-fill'),
+        'xp-error': xpColor('red', 'red-fill'),
+        'xp-green': xpColor('green', 'green-fill'),
+        'xp-orange': xpColor('orange', 'orange-fill'),
+        'xp-yellow': xpColor('yellow', 'yellow-fill'),
       },
       textColor: {
         'xp-blue': xpColor('accent-text'),

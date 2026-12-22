@@ -261,7 +261,7 @@ const PreviewActionBar = ({ file }: PreviewActionBarProps) => {
     top: '50%',
     transform: 'translateY(-50%)',
     fontSize: '10px',
-    color: 'var(--xp-green, #9ece6a)',
+    color: 'var(--xp-green)',
     pointerEvents: 'none',
     animation: 'fadeIn 0.15s ease-out',
   };
@@ -277,11 +277,14 @@ const PreviewActionBar = ({ file }: PreviewActionBarProps) => {
           style={btnBase}
           onMouseEnter={(e) => {
             const target = e.currentTarget;
+            // An 8% red tint keeps red text at 4.5:1 or more in Light and Dark.
             target.style.background = danger
-              ? 'rgba(247, 118, 142, 0.15)'
-              : 'var(--xp-surface-light, rgba(255,255,255,0.06))';
-            target.style.color = danger ? 'var(--xp-red, #f7768e)' : 'var(--xp-text)';
-            target.style.borderColor = danger ? 'rgba(247, 118, 142, 0.3)' : 'var(--xp-border)';
+              ? 'color-mix(in srgb, var(--xp-red) 8%, transparent)'
+              : 'var(--xp-surface-light)';
+            target.style.color = danger ? 'var(--xp-red)' : 'var(--xp-text)';
+            target.style.borderColor = danger
+              ? 'color-mix(in srgb, var(--xp-red) 30%, transparent)'
+              : 'var(--xp-border)';
           }}
           onMouseLeave={(e) => {
             const target = e.currentTarget;
