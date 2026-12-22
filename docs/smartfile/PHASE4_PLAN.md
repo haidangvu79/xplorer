@@ -1,6 +1,6 @@
 # PHASE4_PLAN — Tìm trong nội dung tài liệu
 
-Trạng thái (22/12/2026): **người dùng đã duyệt, cả bốn đề xuất ở cuối. Đợt 1 (bước 4.0) xong, đạt; đợi duyệt để làm đợt 2.** Nhánh: `feature/phase4`, tách từ `claude/ui-neutral`.
+Trạng thái (22/12/2026): **người dùng đã duyệt, cả bốn đề xuất ở cuối. Đợt 1 (4.0) và đợt 2 (4.1–4.5) xong; đợi duyệt để làm đợt 3.** Người dùng đã đồng ý dùng `objc2`. Nhánh: `feature/phase4`, tách từ `claude/ui-neutral`.
 
 ## Mục tiêu
 
@@ -84,6 +84,35 @@ So với bộ đọc có sẵn của macOS (PDFKit và `textutil`):
 
 **Ước tính cho máy này với lựa chọn đã duyệt** (PDF, Office, văn bản): index khoảng 290 MB, lần đọc đầu khoảng 2–3 phút với một luồng.
 
+## Kết quả đợt 2 (4.1–4.5)
+
+Phần lõi nằm ở `apps/src-tauri/src/search/content/`. Tính năng **tắt mặc định** và chưa có giao diện; app chưa tạo file index nào khi nó tắt.
+
+Đo với bản release, trên file thật (index đã xóa sau khi đo):
+
+| | PDF và Office trong `~` | Thư mục dự án này (văn bản, mã nguồn, dữ liệu) |
+|---|---|---|
+| Số file | 1.105 | 1.260 |
+| Đọc xong trong | 122 s | 1 s |
+| Tìm được chữ | 856 | 1.259 |
+| Không đọc được | 241 bản scan, 6 quá lớn, 1 có mật khẩu, 1 không hỗ trợ | 1 có mật khẩu |
+| Dung lượng index | 13 MB | 6 MB |
+| Tìm, p95 (gồm cả đoạn trích) | 11–37 ms | 1–15 ms |
+| RAM tăng thêm | 42 MB | 36 MB |
+
+Bộ đọc mới so với bộ đọc cũ: PDF có chữ **794/794** (trước 746), không file nào làm sập, Word lấy đủ 100% số từ ở mọi file. Xem trước tài liệu và phần AI cũng dùng bộ đọc này.
+
+**Khác với plan:**
+
+- **macOS dùng PDFKit trước**, không phải `pdf-extract` trước. PDFKit đọc được mọi file mà `pdf-extract` đọc được, và thêm 48 file. Chậm hơn (khoảng 100 ms so với 19 ms mỗi file) nhưng chạy nền nên chấp nhận được.
+- File cloud: file đã đọc rồi mới bị đẩy lên mây vẫn tìm được.
+- File ghi liên tục (log lớn hơn 1 MB) chỉ được đọc lại sau mỗi 5 phút.
+- Ổ mạng không được đọc nội dung, vì mất kết nối có thể làm treo.
+
+**Giới hạn đã biết:** ngày tháng trong Excel lưu dạng số nên không tìm được theo ngày; giới hạn RAM của tiến trình phụ chỉ có trên macOS; chưa thử trên Windows.
+
+**Dùng cho giao diện (4.6, 4.7):** `contentSearch`, `contentExcerpt`, `getContentIndexStatus`, `getContentIndexProblems`, `get/setContentIndexSettings`, `pauseContentIndex`, `clearContentIndex` trong `lib/tauri-api/search.ts`; kiểu dữ liệu ở `tauri-api-types.ts`.
+
 ## Hiện trạng và lỗi có sẵn
 
 App đã có bộ đọc tài liệu (`document_extractor.rs`) và engine nội dung cũ (`SearchIndex`). Đọc code cho thấy:
@@ -108,8 +137,8 @@ App đã có bộ đọc tài liệu (`document_extractor.rs`) và engine nội 
 - **Không dấu:** dùng chung `fold.rs` khi lưu và khi tìm. Vì "hoá đơn" và "hoa đơn" sẽ giống nhau, nên khi người dùng gõ có dấu, app so lại 200 kết quả tốt nhất với chữ gốc và xếp file đúng dấu lên trước. Không lưu thêm cột có dấu: cột đó làm index to gấp đôi (69% thay vì 35%).
 - **Thứ tự kết quả:** đúng cả cụm từ, rồi các từ nằm gần nhau, rồi có đủ các từ. Chỉ chạy lượt sau khi lượt trước chưa đủ 50 kết quả, để không cộng dồn thời gian. Tiếng Việt viết rời từng âm tiết, nên chỉ tìm "có đủ các từ" sẽ ra nhiều file không liên quan.
 - **Đoạn trích:** văn bản và mã nguồn đọc lại từ file gốc. PDF và Office lưu thêm bản chữ đã nén, vì đọc lại quá chậm.
-- **Đọc PDF và Office trong tiến trình phụ** (`xplorer --extract <file>`, cùng cách với `--mcp-server` sẵn có). Mỗi file một tiến trình: mở tiến trình chỉ mất khoảng 10 ms nên không cần giao thức phức tạp.
-- **PDF trên macOS:** đọc bằng `pdf-extract` trước; nếu lỗi, sập hoặc không ra chữ thì thử PDFKit. Windows chỉ có `pdf-extract`.
+- **Đọc PDF và Office trong tiến trình phụ** (`xplorer --extract-text <file>`, cùng cách với `--mcp-server` sẵn có). Mỗi file một tiến trình: mở tiến trình chỉ mất khoảng 10 ms nên không cần giao thức phức tạp.
+- **PDF trên macOS:** đọc bằng PDFKit trước; nếu nó không mở được file thì thử `pdf-extract`. Windows chỉ có `pdf-extract`.
 - **doc và rtf:** dùng `/usr/bin/textutil` có sẵn trên macOS. xls, ppt và các đuôi cũ trên Windows: ghi "không hỗ trợ" thay vì lưu chữ rác như bộ đọc hiện nay.
 - **Vì sao cần tiến trình phụ:** 13/1.041 PDF làm bộ đọc sập. File làm bộ đọc treo hoặc sập chỉ làm chết tiến trình phụ. Quá 20 giây hoặc quá nhiều RAM thì dừng và ghi lý do.
 - **Biết file nào cần đọc lại:** so kích thước và ngày sửa trong index tên với lần đọc trước. Lúc rảnh, app kiểm tra lại ngày sửa của các file đã đọc. Việc này xử lý luôn giới hạn từ Phase 2: file sửa nội dung lúc app đóng.
@@ -172,7 +201,3 @@ Duyệt cả bốn đề xuất dưới đây.
 2. **Đọc loại file nào khi bật?** Đề xuất: PDF, Office, văn bản. Mã nguồn và dữ liệu có công tắc riêng, mặc định tắt.
 3. **Giới hạn:** đề xuất 1 MB chữ mỗi file, bỏ qua PDF trên 100 MB, tổng index 2 GB.
 4. **Cho phép bước 4.0 mở PDF và Office thật trên máy để đo?** Chỉ chạy trên máy này. Báo cáo chỉ có số tổng, không có tên hay nội dung file. macOS có thể hỏi quyền truy cập thư mục.
-
-## Cần quyết định trước đợt 2
-
-**Khai báo `objc2` làm thư viện trực tiếp** để gọi PDFKit. Bản 0.6.3 đã có sẵn trong `Cargo.lock` (Tauri đang dùng), nên không tải thêm và không nâng cấp gì, giống trường hợp `libc` ở Phase 3. Nếu không, khoảng 10% PDF có chữ sẽ không tìm được hoặc tìm thiếu.
