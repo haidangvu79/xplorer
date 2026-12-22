@@ -1,0 +1,126 @@
+# PHASE4_PLAN — Tìm trong nội dung tài liệu
+
+Trạng thái (22/12/2026): **bản v1, chờ người dùng duyệt. Chưa code.** Nhánh dự kiến: `feature/phase4`, tách từ `claude/ui-neutral`.
+
+## Mục tiêu
+
+1. Gõ một cụm từ và ra các PDF, Word, Excel, PowerPoint, văn bản có chứa nó, kèm đoạn trích.
+2. Tìm được khi gõ không dấu, như tìm theo tên hiện nay.
+3. Tìm theo tên vẫn nhanh như cũ. Việc đọc nội dung chạy nền, tạm dừng được, và không làm nặng máy.
+4. Người dùng biết file nào đã đọc, file nào chưa và vì sao.
+
+**Ngoài phạm vi:** AI và tìm theo ngữ nghĩa (Phase 5), nhận dạng chữ trong ảnh hoặc PDF scan (OCR), nội dung email, file nén.
+
+## Số liệu thật
+
+Đếm từ index hiện có trên máy này (196.000 mục trong `~`, đã trừ `~/Library` và `node_modules`). Chỉ đọc tên và kích thước, không mở file.
+
+| Nhóm | Số file | Dung lượng | > 1 MB | > 50 MB | Dung lượng nếu cắt mỗi file ở 1 MB |
+|---|---|---|---|---|---|
+| PDF | 1.041 | 4.512 MB | 170 | 40 | – |
+| Word, Excel, PowerPoint (đuôi mới) | 58 | 38 MB | 2 | 0 | – |
+| Word, Excel, RTF (đuôi cũ) | 4 | 2 MB | 1 | 0 | – |
+| Văn bản (txt, md, csv, log…) | 13.228 | 3.881 MB | 619 | 2 | 787 MB |
+| Mã nguồn | 46.469 | 791 MB | 45 | 0 | 762 MB |
+| Dữ liệu (json, xml, html…) | 4.017 | 509 MB | 73 | 0 | 160 MB |
+
+Rút ra:
+
+- **PDF là phần chính** của "tài liệu", và là phần khó đọc nhất.
+- **Mã nguồn chiếm 72% số file** nhưng ít khi là thứ cần tìm trong ô tìm kiếm chung. Nên để tắt mặc định.
+- **Văn bản có nhiều file rất lớn** (log, csv). Giới hạn 1 MB mỗi file giảm lượng phải đọc từ 3,9 GB xuống 0,8 GB.
+
+Thử SQLite FTS5 với 1.247 file văn bản của repo này (11,5 MB):
+
+| Kiểu lưu | Kích thước index so với văn bản | Tìm cụm từ | Tìm đoạn giữa từ |
+|---|---|---|---|
+| Lưu cả nội dung | 151% | Có | Không |
+| **Chỉ lưu index** | **45%** | **Có** | Không |
+| Chỉ lưu index, bỏ vị trí từ | 14% | Không | Không |
+| Trigram | 236% | Có | Có |
+
+Mẫu nhỏ, bản debug. Query dưới 1 ms ở mẫu này, **không** dùng để kết luận cho 65.000 file.
+
+## Hiện trạng và lỗi có sẵn
+
+App đã có bộ đọc tài liệu (`document_extractor.rs`) và engine nội dung cũ (`SearchIndex`). Đọc code cho thấy:
+
+| # | Vấn đề | Ở đâu |
+|---|---|---|
+| C1 | Word và PowerPoint: mỗi thẻ XML bị thay bằng dấu cách, nên một từ bị chia thành nhiều đoạn định dạng sẽ đứt đôi ("hợp" thành "h ợp") và không tìm được | `strip_xml_tags` |
+| C2 | Excel: chỉ lấy chữ, bỏ hết số | `extract_xlsx_text` |
+| C3 | PDF đọc lỗi trả về chuỗi rỗng như PDF scan, nên không phân biệt được "hỏng", "có mật khẩu" và "chỉ có ảnh" | `extract_pdf_text` |
+| C4 | Không giới hạn kích thước sau khi giải nén: một file Office hỏng hoặc cố ý có thể chiếm hết RAM | các hàm `extract_*x_text` |
+| C5 | `pdf-extract` có nhiều chỗ `unwrap`/`panic`, và không có cách dừng khi một file làm nó chạy mãi | thư viện |
+| C6 | Văn bản không phải UTF-8 bị bỏ qua. Engine cũ chỉ đọc 32 KB đầu, và bỏ cả file nếu điểm cắt rơi giữa một chữ có dấu | `read_file_content` |
+| C7 | Engine cũ đọc nội dung của mọi thư mục vừa mở mà không kiểm tra file cloud chưa tải, nên có thể làm iCloud tải file về | `index_directory` |
+| C8 | Engine cũ giữ toàn bộ index trong RAM, chạm 256 MB thì dừng im lặng; ghi index thì chặn tìm kiếm | `SEARCH_GAPS` G7, G21, G22 |
+| C9 | Tìm nội dung trong sidebar đọc lại file từ đầu mỗi lần tìm, chỉ trong thư mục đang mở | `grep_search` |
+
+## Quyết định kỹ thuật
+
+- **Nơi lưu: SQLite FTS5, chỉ lưu index.** `rusqlite` bản đóng gói đã có FTS5, không thêm thư viện. Index nằm trên đĩa nên RAM thấp, đọc và ghi cùng lúc được, tắt app giữa chừng không hỏng dữ liệu. Bước 4.0 phải xác nhận bằng số đo trước khi làm tiếp.
+- **Không dùng các cách khác:** engine cũ (C8); `tantivy` (thư viện lớn, chưa cần); Spotlight của macOS (không có trên Windows, và không cho biết file nào chưa đọc).
+- **Tách hẳn khỏi index tên file.** File riêng `content_index.db`. Hỏng hoặc xóa file này không ảnh hưởng tìm theo tên.
+- **Không dấu:** dùng chung `fold.rs` khi lưu và khi tìm. Vì "hoá đơn" và "hoa đơn" sẽ giống nhau, nên khi người dùng gõ có dấu, kết quả khớp đúng dấu được xếp trước.
+- **Thứ tự kết quả:** đúng cả cụm từ, rồi các từ nằm gần nhau, rồi có đủ các từ. Tiếng Việt viết rời từng âm tiết, nên chỉ tìm "có đủ các từ" sẽ ra nhiều file không liên quan.
+- **Đoạn trích:** văn bản và mã nguồn đọc lại từ file gốc. PDF và Office lưu thêm bản chữ đã nén, vì đọc lại quá chậm.
+- **Đọc PDF và Office trong tiến trình phụ** (`xplorer --extract-worker`, cùng cách với `--mcp-server` sẵn có). File làm bộ đọc treo hoặc sập chỉ làm chết tiến trình phụ. Quá 20 giây hoặc quá nhiều RAM thì dừng và ghi lý do.
+- **Biết file nào cần đọc lại:** so kích thước và ngày sửa trong index tên với lần đọc trước. Lúc rảnh, app kiểm tra lại ngày sửa của các file đã đọc. Việc này xử lý luôn giới hạn từ Phase 2: file sửa nội dung lúc app đóng.
+- **File cloud chưa tải:** không bao giờ mở. Kiểm tra lại ngay trước khi đọc.
+- **Riêng tư:** index nội dung chỉ nằm trên máy, chỉ tài khoản của bạn đọc được, và có nút xóa. Không đưa cho phần AI.
+
+## Các bước
+
+| # | Việc | Người làm | Phụ thuộc |
+|---|---|---|---|
+| 4.0 | **Đo trước khi làm.** So FTS5 với engine cũ ở 15.000 và 65.000 file: thời gian, RAM, dung lượng, tốc độ tìm. Chạy thử bộ đọc trên PDF thật, chỉ ghi số liệu tổng: bao nhiêu file đọc được, mất bao lâu, bao nhiêu file scan. **Dừng lại báo cáo** | Claude | – |
+| 4.1 | Sửa bộ đọc (C1–C4, C6), trả về lý do rõ ràng: scan, có mật khẩu, hỏng, quá lớn, không hỗ trợ. File mẫu và test cho từng định dạng | Claude | 4.0 |
+| 4.2 | Tiến trình phụ, giới hạn thời gian và RAM (C5) | Claude | 4.1 |
+| 4.3 | Kho nội dung: bảng file, index FTS5, bản chữ đã nén, giới hạn dung lượng, nâng cấp phiên bản, xóa sạch | Claude | 4.0 |
+| 4.4 | Hàng đợi nền: đọc lần đầu, cập nhật khi file đổi, đổi tên, xóa; ổ ngoài rút ra và cắm lại; tạm dừng, tiếp tục; ưu tiên thấp | Claude | 4.2, 4.3 |
+| 4.5 | API tìm: xếp hạng, đoạn trích, dùng chung bộ lọc và phạm vi "Thư mục này / Tất cả", đánh dấu ổ ngoại tuyến | Claude | 4.3 |
+| 4.6 | Kết quả "Trong nội dung" ở sidebar, dưới kết quả theo tên: đoạn trích có tô sáng, dùng được bằng bàn phím. Thay cho `grep_search` ở thư mục đã đọc | Antigravity | 4.5 |
+| 4.7 | Settings → Search: bật/tắt, chọn loại file, giới hạn, tiến độ, danh sách file không đọc được kèm lý do, nút xóa. Chuyển khối "File Tokenizer" cũ vào phần Nâng cao | Antigravity | 4.4 |
+| 4.8 | Engine cũ không tự đọc nội dung thư mục vừa mở khi Advanced features tắt; khi bật thì bỏ qua file cloud (C7) | Claude | 4.6 |
+| 4.9 | Kiểm tra trong app thật, đo lại, `PHASE4_REPORT.md` | Claude | tất cả |
+
+Chia ba đợt, mỗi đợt duyệt rồi mới gộp:
+
+- **Đợt 1:** 4.0. Kết quả đo quyết định có làm tiếp theo hướng này không.
+- **Đợt 2:** 4.1–4.5, phần lõi.
+- **Đợt 3:** 4.6–4.9, giao diện và kiểm tra.
+
+## Cách phối hợp
+
+Như Phase 3: Antigravity làm trong worktree riêng, chỉ sửa file được giao, không có shell. Claude chạy test và review mọi thay đổi. Nên cho Antigravity đọc và góp ý bản plan này trước khi bắt đầu.
+
+## Tiêu chí nghiệm thu
+
+- Mỗi định dạng (PDF, DOCX, XLSX, PPTX, TXT, MD, mã nguồn) có file mẫu và test, gồm cả file hỏng, có mật khẩu và tiếng Việt.
+- Tìm "hop dong thue" ra tài liệu có "hợp đồng thuê"; gõ có dấu thì kết quả đúng dấu đứng trước.
+- Tìm trong nội dung: p95 ≤ 100 ms ở 65.000 file.
+- Tìm theo tên khi đang đọc nội dung: p95 không chậm hơn quá 10% so với hiện nay (8,2 ms).
+- RAM của app tăng không quá 100 MB, tiến trình phụ không quá 500 MB.
+- File vừa sửa tìm được sau 10 giây khi hàng đợi trống.
+- Tắt app giữa chừng rồi mở lại: đọc tiếp, không làm lại từ đầu.
+- Một PDF làm bộ đọc treo hoặc sập không làm treo app và không chặn các file sau.
+- Không file cloud nào bị tải về.
+- Tổng số file = đã đọc + đang chờ + không đọc được. Settings hiện đủ ba số này.
+
+## Rủi ro
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| Nhiều PDF là bản scan, tìm không ra gì | Đo ở 4.0; ghi rõ số lượng trong Settings; OCR là việc riêng |
+| `pdf-extract` đọc sai chữ tiếng Việt ở một số font | Đo ở 4.0. Nếu tệ, cân nhắc PDFKit có sẵn trên macOS và giữ `pdf-extract` cho Windows |
+| Index lớn hơn dự tính. Với tỷ lệ 45%: khoảng 350 MB cho văn bản, thêm khoảng 415 MB nếu bật cả mã nguồn và dữ liệu; phần PDF chưa biết | Giới hạn 2 GB, chỉnh được; chạm giới hạn thì dừng và báo |
+| Lần đọc đầu làm máy nóng, hao pin | Một luồng, ưu tiên thấp, có nút tạm dừng |
+| Chữ Trung, Nhật không có dấu cách nên tìm kém | Ghi vào giới hạn; trigram tốn gấp 5 lần dung lượng |
+
+## Cần bạn quyết định
+
+1. **Bật sẵn hay tắt sẵn?** Đề xuất: tắt sẵn, bật trong Settings. Tính năng này đọc nội dung file riêng tư và tốn thêm vài trăm MB, nên cần bạn chủ động đồng ý.
+2. **Đọc loại file nào khi bật?** Đề xuất: PDF, Office, văn bản. Mã nguồn và dữ liệu có công tắc riêng, mặc định tắt.
+3. **Giới hạn:** đề xuất 1 MB chữ mỗi file, bỏ qua PDF trên 100 MB, tổng index 2 GB.
+4. **Cho phép bước 4.0 mở PDF và Office thật trên máy để đo?** Chỉ chạy trên máy này. Báo cáo chỉ có số tổng, không có tên hay nội dung file. macOS có thể hỏi quyền truy cập thư mục.
