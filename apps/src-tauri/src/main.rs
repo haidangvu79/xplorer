@@ -29,6 +29,15 @@ use xplorer::sync;
 use tracing::warn;
 
 fn main() {
+    // A child of the app that reads one document (see search/content/extract)
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|a| a == xplorer::search::content::extract::CHILD_FLAG)
+    {
+        xplorer::search::content::extract::run_child(&args[1..]);
+    }
+
     // Load environment variables from .env file
     dotenvy::dotenv().ok();
 
@@ -124,6 +133,8 @@ fn main() {
 
             // SmartFile: load the saved global metadata index (no scan here).
             xplorer::search::global::global().init_background();
+            // Reads documents in the background, if the user switched that on.
+            xplorer::search::content::content().start();
 
             // Start extension dev mode watcher
             {
@@ -367,6 +378,15 @@ fn main() {
             xplorer::search::global::commands::pause_global_scan,
             xplorer::search::global::commands::resume_global_scan,
             xplorer::search::global::commands::get_global_index_status,
+            // SmartFile content search
+            xplorer::search::content::commands::content_search,
+            xplorer::search::content::commands::content_excerpt,
+            xplorer::search::content::commands::get_content_index_settings,
+            xplorer::search::content::commands::set_content_index_settings,
+            xplorer::search::content::commands::get_content_index_status,
+            xplorer::search::content::commands::get_content_index_problems,
+            xplorer::search::content::commands::pause_content_index,
+            xplorer::search::content::commands::clear_content_index,
             // Shortcut operations
             shortcuts::get_shortcuts,
             shortcuts::get_shortcuts_by_category,
@@ -658,6 +678,7 @@ fn main() {
         .run(|_app, event| {
             if let tauri::RunEvent::Exit = event {
                 // SmartFile: persist incremental index changes not saved yet.
+                xplorer::search::content::content().stop();
                 xplorer::search::global::global().save_if_dirty();
             }
         });

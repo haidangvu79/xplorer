@@ -11,6 +11,7 @@ pub mod compat_engine;
 pub mod compat_persistence;
 pub mod compat_types;
 pub mod compat_watcher;
+pub mod content;
 pub mod context_ranker;
 pub mod fst_index;
 pub mod fuzzy;

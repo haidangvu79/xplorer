@@ -4,6 +4,9 @@
 //
 // Run: cd apps/src-tauri && cargo bench --bench content_index -- <variant> <docs> <KB per doc>
 //   variant: fts | fts-exact | fts-text | old
+// Or on real files, with the finished index (needs a release build of the app):
+//   cargo bench --bench content_index -- real <empty folder for the index> [folder to read]
+// Without a folder: the PDF and Office files known to the name index.
 use std::time::Instant;
 use xplorer::search::global::fold::fold;
 
@@ -346,6 +349,90 @@ fn bench_old(docs: usize, kb: usize) {
     }
 }
 
+fn bench_real(data: &std::path::Path, folder: Option<&String>) {
+    use std::sync::Arc;
+    use xplorer::search::content::extract::Reader;
+    use xplorer::search::content::manager::State;
+    use xplorer::search::content::query::ContentQuery;
+    use xplorer::search::content::settings::ContentSettings;
+    use xplorer::search::content::ContentIndex;
+    use xplorer::search::global::{persist, GlobalIndex, GlobalIndexSettings};
+
+    // Neither index is written to: this one is a copy in memory
+    let names = match folder {
+        Some(folder) => {
+            let settings = GlobalIndexSettings {
+                roots: vec![folder.clone()],
+                ..Default::default()
+            };
+            let names = GlobalIndex::new(settings, data.join("names.bin"), false);
+            names.load_from_disk();
+            names.run_scan(None);
+            names
+        }
+        None => {
+            let copy = data.join("names.bin");
+            std::fs::copy(persist::index_path(), &copy).unwrap();
+            let names = GlobalIndex::new(GlobalIndexSettings::default(), copy, false);
+            names.load_from_disk();
+            names
+        }
+    };
+    let app = std::env::current_exe().unwrap().with_file_name("xplorer");
+    let app = app.parent().unwrap().parent().unwrap().join("xplorer");
+    let index = Arc::new(ContentIndex::new(
+        Arc::new(names),
+        data,
+        Reader::with_program(app),
+    ));
+    index
+        .set_settings(ContentSettings {
+            enabled: true,
+            text: folder.is_some(),
+            code: folder.is_some(),
+            data: folder.is_some(),
+            ..Default::default()
+        })
+        .unwrap();
+    let before = peak_mb();
+    let start = Instant::now();
+    index.start();
+    while index.status().state != State::Idle {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let mut status = index.status();
+    status.current = None;
+    println!(
+        "read in {:.0} s | peak RAM {before} -> {} MB | {status:?}",
+        start.elapsed().as_secs_f64(),
+        peak_mb()
+    );
+    for text in [
+        "report",
+        "nha",
+        "hop dong",
+        "hợp đồng",
+        "bien ban hop",
+        "invoice 2024",
+        "the ",
+        "search index",
+    ] {
+        let mut missing = 0;
+        let result = time(|| {
+            let q = ContentQuery {
+                text: text.into(),
+                ..Default::default()
+            };
+            let r = index.search(&q).unwrap();
+            missing = r.results.iter().filter(|r| r.excerpt.is_none()).count();
+            r.results.len()
+        });
+        report(&format!("\"{text}\" ({missing} without excerpt)"), result);
+    }
+    index.stop();
+    index.clear().unwrap();
+}
+
 fn main() {
     let args: Vec<String> = std::env::args()
         .skip(1)
@@ -357,6 +444,7 @@ fn main() {
     let (docs, kb) = (number(1, 2_000), number(2, 8));
     match variant {
         "old" => bench_old(docs, kb),
+        "real" => bench_real(args[1].as_ref(), args.get(2)),
         _ => bench_fts(variant, docs, kb),
     }
 }

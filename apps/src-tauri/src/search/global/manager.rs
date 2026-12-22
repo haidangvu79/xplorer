@@ -191,6 +191,11 @@ impl GlobalIndex {
             });
     }
 
+    /// The saved index has been read (or there was none).
+    pub(crate) fn is_loaded(&self) -> bool {
+        self.loaded.load(Ordering::SeqCst)
+    }
+
     pub fn load_from_disk(&self) {
         match persist::load(&self.index_path) {
             Ok(Some(segs)) => {

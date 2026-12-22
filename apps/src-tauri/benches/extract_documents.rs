@@ -1,21 +1,24 @@
-// SmartFile phase 4.0: how well do the existing extractors read real documents?
+// SmartFile phase 4: how well are real documents read?
 // Takes the PDF and Office files known to the global index, reads each one in
 // a process of its own and prints totals only: no names, paths or text.
 //
 // Run: cd apps/src-tauri && cargo bench --bench extract_documents -- <max PDFs> [reference tool]
 // The reference tool gets the path of a PDF or Word file and prints "<pages> <locked>\n<text>".
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+use xplorer::search::content::extract::{read_document, Kind, Reader};
 use xplorer::search::global::fold::fold;
 use xplorer::search::global::persist;
 use xplorer::search::global::store::{flags, EntryKind};
 
 const TIMEOUT: Duration = Duration::from_secs(20);
 const WORKERS: usize = 4;
+const MAX_TEXT: usize = 1 << 20;
 
 struct Run {
     /// Exit code; `None` if it was killed for taking too long
@@ -69,23 +72,21 @@ fn peak_mb() -> u64 {
     0
 }
 
-/// Child: read one file. Prints "<peak MB>\n<text>"; exit code 3 is an error.
+/// Child: read one file. Prints "<peak MB>\n<text>", or "<peak MB>\n<problem>"
+/// with exit code 3.
 fn read_one(path: &str) -> ! {
-    let text = if path.to_lowercase().ends_with(".pdf") {
-        // Not `document_extractor`: it hides errors behind an empty text
-        pdf_extract::extract_text(path).map_err(|e| e.to_string())
-    } else {
-        xplorer::document_extractor::extract_text(path)
+    let path = Path::new(path);
+    let ext = path.extension().unwrap_or_default().to_string_lossy();
+    let result = match Kind::of(&ext.to_lowercase()) {
+        Some(Kind::OldOffice) => Reader::new().read(path, Kind::OldOffice, MAX_TEXT),
+        _ => read_document(path, MAX_TEXT),
+    };
+    let (code, text) = match result {
+        Ok(e) => (0, e.text),
+        Err(problem) => (3, format!("{problem:?}")),
     };
     let mut out = std::io::stdout().lock();
-    let _ = writeln!(out, "{}", peak_mb());
-    let code = match text {
-        Ok(text) => {
-            let _ = out.write_all(text.as_bytes());
-            0
-        }
-        Err(_) => 3,
-    };
+    let _ = write!(out, "{}\n{text}", peak_mb());
     let _ = out.flush();
     std::process::exit(code)
 }
@@ -124,7 +125,7 @@ struct Totals {
     bytes: u64,
     ok: usize,
     empty: usize,
-    error: usize,
+    problems: BTreeMap<String, usize>,
     crash: usize,
     timeout: usize,
     ms: Vec<f64>,
@@ -171,7 +172,7 @@ fn examine(path: &str, size: u64, reference: Option<&str>, totals: &Mutex<Totals
         None => t.timeout += 1,
         Some(0) if readable => t.ok += 1,
         Some(0) => t.empty += 1,
-        Some(3) => t.error += 1,
+        Some(3) => *t.problems.entry(text.clone()).or_default() += 1,
         Some(_) => t.crash += 1,
     }
     if readable {
@@ -251,10 +252,10 @@ fn quality(label: &str, shares: &[(f64, f64)]) {
 fn print(label: &str, t: &mut Totals) {
     println!("\n== {label}: {} files, {} MB", t.files, t.bytes >> 20);
     println!(
-        "  text {} | no text {} | error {} | crash {} | over {} s {}",
+        "  text {} | no text {} | problems {:?} | crash {} | over {} s {}",
         t.ok,
         t.empty,
-        t.error,
+        t.problems,
         t.crash,
         TIMEOUT.as_secs(),
         t.timeout

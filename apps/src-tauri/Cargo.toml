@@ -82,9 +82,11 @@ tempfile = "3.0"
 name = "xplorer"
 path = "src/main.rs"
 
-# Volume identity and mount list for the SmartFile index (already in the tree).
+# Volume identity and mount list for the SmartFile index, and PDFKit for the
+# content index (both already in the tree).
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
+objc2 = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

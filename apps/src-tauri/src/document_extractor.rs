@@ -2,12 +2,12 @@
 // Extracts searchable text content from document formats using lightweight methods.
 
 use regex::Regex;
-use std::io::Read;
 use std::path::Path;
-use tracing::warn;
+
+use crate::search::content::extract::{Kind, Problem, Reader};
 
 /// Extract text from a document file based on its extension.
-/// Supports: .pdf (via pdf-extract), .docx, .xlsx, .pptx (via zip + XML parsing)
+/// Supports: .pdf, .docx, .xlsx, .pptx and, by guessing, their older versions
 pub fn extract_text(file_path: &str) -> Result<String, String> {
     let path = Path::new(file_path);
     let extension = path
@@ -16,188 +16,25 @@ pub fn extract_text(file_path: &str) -> Result<String, String> {
         .unwrap_or_default();
 
     match extension.as_str() {
-        "pdf" => extract_pdf_text(file_path),
+        "pdf" => extract_modern(path, Kind::Pdf),
         "doc" => extract_doc_text(file_path),
-        "docx" => extract_docx_text(file_path),
         "xls" => extract_xls_text(file_path),
-        "xlsx" => extract_xlsx_text(file_path),
         "ppt" => extract_ppt_text(file_path),
-        "pptx" => extract_pptx_text(file_path),
+        "docx" | "xlsx" | "pptx" => extract_modern(path, Kind::Office),
         "rtf" => extract_rtf_text(file_path),
         _ => Err(format!("Unsupported document format: .{}", extension)),
     }
 }
 
-/// Extract text from PDF using pdf-extract crate
-fn extract_pdf_text(file_path: &str) -> Result<String, String> {
-    let bytes = std::fs::read(file_path).map_err(|e| format!("Failed to read PDF file: {}", e))?;
-
-    match pdf_extract::extract_text_from_mem(&bytes) {
-        Ok(text) => {
-            // Clean up extracted text
-            let cleaned = clean_extracted_text(&text);
-            Ok(cleaned)
-        }
-        Err(e) => {
-            // PDF might be image-based (scanned) - return empty, Phase 3 handles OCR
-            warn!(
-                "[DocExtract] PDF text extraction failed for {} (may be scanned): {}",
-                file_path, e
-            );
-            Ok(String::new())
-        }
+/// PDF, Word, Excel and PowerPoint: the readers of the content index.
+fn extract_modern(path: &Path, kind: Kind) -> Result<String, String> {
+    const MAX_TEXT: usize = 32 << 20;
+    match Reader::new().read(path, kind, MAX_TEXT) {
+        Ok(e) => Ok(clean_extracted_text(&e.text)),
+        // Scanned PDFs have no text; callers show that as an empty document
+        Err(Problem::NoText) => Ok(String::new()),
+        Err(problem) => Err(format!("Could not read the document: {problem:?}")),
     }
-}
-
-/// Extract text from DOCX (Office Open XML) by reading word/document.xml from the zip
-fn extract_docx_text(file_path: &str) -> Result<String, String> {
-    let file = std::fs::File::open(file_path).map_err(|e| format!("Failed to open DOCX: {}", e))?;
-
-    let mut archive =
-        zip::ZipArchive::new(file).map_err(|e| format!("Failed to read DOCX as ZIP: {}", e))?;
-
-    let mut text = String::new();
-
-    // Read word/document.xml
-    if let Ok(mut doc_xml) = archive.by_name("word/document.xml") {
-        let mut xml_content = String::new();
-        doc_xml
-            .read_to_string(&mut xml_content)
-            .map_err(|e| format!("Failed to read document.xml: {}", e))?;
-        text.push_str(&strip_xml_tags(&xml_content));
-    }
-
-    // Also try headers and footers
-    for i in 0..archive.len() {
-        if let Ok(file) = archive.by_index(i) {
-            let name = file.name().to_string();
-            if (name.starts_with("word/header") || name.starts_with("word/footer"))
-                && name.ends_with(".xml")
-            {
-                let mut xml_content = String::new();
-                let mut file = file;
-                if file.read_to_string(&mut xml_content).is_ok() {
-                    text.push(' ');
-                    text.push_str(&strip_xml_tags(&xml_content));
-                }
-            }
-        }
-    }
-
-    Ok(clean_extracted_text(&text))
-}
-
-/// Extract text from XLSX by reading xl/sharedStrings.xml from the zip
-fn extract_xlsx_text(file_path: &str) -> Result<String, String> {
-    let file = std::fs::File::open(file_path).map_err(|e| format!("Failed to open XLSX: {}", e))?;
-
-    let mut archive =
-        zip::ZipArchive::new(file).map_err(|e| format!("Failed to read XLSX as ZIP: {}", e))?;
-
-    let mut text = String::new();
-
-    // Read shared strings
-    if let Ok(mut shared_strings) = archive.by_name("xl/sharedStrings.xml") {
-        let mut xml_content = String::new();
-        shared_strings
-            .read_to_string(&mut xml_content)
-            .map_err(|e| format!("Failed to read sharedStrings.xml: {}", e))?;
-
-        // Extract <t> tag contents (shared string values)
-        let t_regex = Regex::new(r"<t[^>]*>(.*?)</t>").unwrap();
-        for cap in t_regex.captures_iter(&xml_content) {
-            if let Some(value) = cap.get(1) {
-                text.push_str(value.as_str());
-                text.push(' ');
-            }
-        }
-    }
-
-    // Also try to read sheet names and inline strings from sheet files
-    use std::sync::OnceLock;
-    static INLINE_STR_RE: OnceLock<Regex> = OnceLock::new();
-    let is_regex = INLINE_STR_RE.get_or_init(|| Regex::new(r"<is><t>(.*?)</t></is>").unwrap());
-
-    for i in 0..archive.len() {
-        if let Ok(file) = archive.by_index(i) {
-            let name = file.name().to_string();
-            if name.starts_with("xl/worksheets/sheet") && name.ends_with(".xml") {
-                let mut xml_content = String::new();
-                let mut file = file;
-                if file.read_to_string(&mut xml_content).is_ok() {
-                    // Extract inline string values
-                    for cap in is_regex.captures_iter(&xml_content) {
-                        if let Some(value) = cap.get(1) {
-                            text.push_str(value.as_str());
-                            text.push(' ');
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Ok(clean_extracted_text(&text))
-}
-
-/// Extract text from PPTX by reading ppt/slides/slide*.xml files
-fn extract_pptx_text(file_path: &str) -> Result<String, String> {
-    let file = std::fs::File::open(file_path).map_err(|e| format!("Failed to open PPTX: {}", e))?;
-
-    let mut archive =
-        zip::ZipArchive::new(file).map_err(|e| format!("Failed to read PPTX as ZIP: {}", e))?;
-
-    let mut text = String::new();
-
-    // Collect slide file names first
-    let slide_names: Vec<String> = (0..archive.len())
-        .filter_map(|i| {
-            archive.by_index(i).ok().and_then(|f| {
-                let name = f.name().to_string();
-                if name.starts_with("ppt/slides/slide") && name.ends_with(".xml") {
-                    Some(name)
-                } else {
-                    None
-                }
-            })
-        })
-        .collect();
-
-    // Sort slide names numerically
-    let mut slide_names = slide_names;
-    slide_names.sort_by(|a, b| {
-        let num_a = extract_slide_number(a);
-        let num_b = extract_slide_number(b);
-        num_a.cmp(&num_b)
-    });
-
-    // Read each slide
-    for slide_name in &slide_names {
-        if let Ok(mut slide_file) = archive.by_name(slide_name) {
-            let mut xml_content = String::new();
-            if slide_file.read_to_string(&mut xml_content).is_ok() {
-                text.push_str(&strip_xml_tags(&xml_content));
-                text.push('\n');
-            }
-        }
-    }
-
-    // Also read notes
-    for i in 0..archive.len() {
-        if let Ok(file) = archive.by_index(i) {
-            let name = file.name().to_string();
-            if name.starts_with("ppt/notesSlides/") && name.ends_with(".xml") {
-                let mut xml_content = String::new();
-                let mut file = file;
-                if file.read_to_string(&mut xml_content).is_ok() {
-                    text.push_str(&strip_xml_tags(&xml_content));
-                    text.push('\n');
-                }
-            }
-        }
-    }
-
-    Ok(clean_extracted_text(&text))
 }
 
 /// Extract text from legacy .doc (Word 97-2003 binary format).
@@ -430,13 +267,6 @@ fn extract_ascii_runs(bytes: &[u8]) -> String {
     runs.join("\n")
 }
 
-/// Strip XML tags from content, keeping text
-fn strip_xml_tags(xml: &str) -> String {
-    let tag_regex = Regex::new(r"<[^>]+>").unwrap();
-    let result = tag_regex.replace_all(xml, " ");
-    result.to_string()
-}
-
 /// Clean up extracted text: normalize whitespace, remove control chars
 fn clean_extracted_text(text: &str) -> String {
     // Remove XML entities
@@ -456,27 +286,9 @@ fn clean_extracted_text(text: &str) -> String {
     cleaned.trim().to_string()
 }
 
-/// Extract slide number from filename like "ppt/slides/slide1.xml"
-fn extract_slide_number(name: &str) -> u32 {
-    let num_regex = Regex::new(r"slide(\d+)\.xml").unwrap();
-    num_regex
-        .captures(name)
-        .and_then(|c| c.get(1))
-        .and_then(|m| m.as_str().parse().ok())
-        .unwrap_or(0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_strip_xml_tags() {
-        let xml = "<p><t>Hello</t> <t>World</t></p>";
-        let result = strip_xml_tags(xml);
-        assert!(result.contains("Hello"));
-        assert!(result.contains("World"));
-    }
 
     #[test]
     fn test_clean_extracted_text() {
