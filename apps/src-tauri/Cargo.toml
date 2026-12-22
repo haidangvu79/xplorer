@@ -96,3 +96,11 @@ custom-protocol = ["tauri/custom-protocol"]
 [[bench]]
 name = "global_index"
 harness = false
+
+[[bench]]
+name = "content_index"
+harness = false
+
+[[bench]]
+name = "extract_documents"
+harness = false
