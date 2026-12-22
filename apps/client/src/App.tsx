@@ -11,6 +11,7 @@ import { extensionHost } from '@/lib/extension-host';
 import { useToast } from '@/hooks/use-toast';
 import XtensionInstallDialog from '@/components/dialogs/XtensionInstallDialog';
 import UpdateBanner from '@/components/UpdateBanner';
+import { Toaster } from '@/components/ui/Toast';
 import './styles/tokyo-night.css';
 
 // Lazy-loaded pages -- Settings is only needed when navigating to /settings
@@ -20,7 +21,7 @@ const Router = () => {
   return (
     <React.Suspense
       fallback={
-        <div className="bg-xp-bg text-xp-text flex h-screen items-center justify-center text-sm">
+        <div className="flex h-screen items-center justify-center bg-xp-bg text-sm text-xp-text">
           Loading...
         </div>
       }
@@ -129,6 +130,8 @@ const App = () => {
         <Router />
       </ErrorBoundary>
       <XtensionFileHandler />
+      {/* Outside the pages: Settings has messages and questions too */}
+      <Toaster />
     </QueryClientProvider>
   );
 };

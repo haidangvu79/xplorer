@@ -14,7 +14,6 @@ import type { BatchOperationType } from '@/components/dialogs/BatchConfirmDialog
 
 // Components (lightweight, always needed)
 import DialogLayer from '@/components/explorer/DialogLayer';
-import { Toaster } from '@/components/ui/Toast';
 import ChangeSummaryToast from '@/components/ui/ChangeSummaryToast';
 
 // Lazy-loaded dialogs and overlays -- only loaded when opened
@@ -376,9 +375,6 @@ const DialogsOverlay = ({
         {/* File Operation Progress Overlay */}
         <FileOperationProgressDialog />
       </React.Suspense>
-
-      {/* Toast Notifications (lightweight, always needed) */}
-      <Toaster />
 
       {/* File Change Summary Toast */}
       {showChangeSummaryToast && fileChanges && fileChanges.totalCount > 0 && (
