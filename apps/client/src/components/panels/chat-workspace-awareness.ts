@@ -462,10 +462,7 @@ export const detectGitDiffSummary = async (dirPath: string): Promise<GitDiffSumm
     if (!repoRoot) return null;
 
     // Use git diff --stat to get a compact summary
-    const output = await TauriAPI.executeCommand(
-      `git -C "${repoRoot}" diff --stat --no-color`,
-      repoRoot,
-    );
+    const output = await TauriAPI.executeCommand('git diff --stat --no-color', repoRoot);
 
     if (!output || !output.stdout?.trim()) return null;
 

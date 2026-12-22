@@ -57,6 +57,9 @@ export const getFileAssociations = async (filePath: string): Promise<FileAssocia
 export const openFileWithApplication = async (filePath: string, appPath: string): Promise<void> =>
   await transport('open_file_with_application', { filePath, appPath });
 
+export const openInVSCode = async (filePath: string): Promise<void> =>
+  await transport('open_in_vscode', { filePath });
+
 export const getSystemApplications = async (): Promise<Application[]> =>
   await transport('get_system_applications');
 

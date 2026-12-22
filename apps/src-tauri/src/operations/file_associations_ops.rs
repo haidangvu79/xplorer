@@ -97,6 +97,45 @@ pub async fn open_file_with_application(file_path: String, app_path: String) -> 
     }
 }
 
+/// The command that opens `file_path` in VS Code. The path is one argument and
+/// never goes through a shell, so any file name works.
+fn vscode_command(file_path: &str) -> Command {
+    // Apps started from Finder do not have the `code` tool in their PATH.
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut open = Command::new("open");
+        open.args(["-a", "Visual Studio Code"]);
+        open
+    };
+    // The standard library escapes arguments of batch files.
+    #[cfg(windows)]
+    let mut command = Command::new("code.cmd");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut command = Command::new("code");
+
+    command.arg(file_path);
+    command
+}
+
+#[command]
+pub async fn open_in_vscode(file_path: String) -> Result<(), String> {
+    validate_file_path(&file_path)?;
+    if !Path::new(&file_path).exists() {
+        return Err("File does not exist".to_string());
+    }
+    let output = tokio::task::spawn_blocking(move || vscode_command(&file_path).output())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("Could not start VS Code: {}", e))?;
+    if output.status.success() {
+        return Ok(());
+    }
+    Err(format!(
+        "Could not open VS Code: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    ))
+}
+
 #[command]
 pub async fn get_system_applications() -> Result<Vec<Application>, String> {
     #[cfg(windows)]
@@ -426,4 +465,17 @@ fn set_macos_default_application(_extension: &str, _app_path: &str) -> Result<()
     // This would require using Launch Services on macOS
     // For security reasons, we'll return an error for now
     Err("Setting default applications is not supported in this version".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vscode_gets_the_path_as_one_argument() {
+        for path in ["/w/R&D/$HOME; ls.ts", "/w/a\" --install-extension \"b.ts"] {
+            let command = vscode_command(path);
+            assert_eq!(command.get_args().last(), Some(path.as_ref()));
+        }
+    }
 }

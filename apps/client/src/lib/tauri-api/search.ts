@@ -37,8 +37,15 @@ export const grepSearch = async (
   query: string,
   searchPath: string,
   maxResults?: number,
+  options: { caseSensitive?: boolean; extensions?: string[] } = {},
 ): Promise<GrepSearchMatch[]> =>
-  await transport('grep_search', { query, searchPath, maxResults: maxResults ?? null });
+  await transport('grep_search', {
+    query,
+    searchPath,
+    maxResults: maxResults ?? null,
+    caseSensitive: options.caseSensitive ?? null,
+    extensions: options.extensions ?? null,
+  });
 
 // ── Tokenizer operations ────────────────────────────────────────────────────
 

@@ -43,6 +43,7 @@ export class TauriAPI {
   static setFilePermissions = fileSystem.setFilePermissions;
   static getFileAssociations = fileSystem.getFileAssociations;
   static openFileWithApplication = fileSystem.openFileWithApplication;
+  static openInVSCode = fileSystem.openInVSCode;
   static getSystemApplications = fileSystem.getSystemApplications;
   static setDefaultApplication = fileSystem.setDefaultApplication;
   static compressFiles = fileSystem.compressFiles;

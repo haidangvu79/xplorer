@@ -93,11 +93,9 @@ export const useFileActions = (deps: FileActionsDeps) => {
             splitLayoutRef.current.addTab(activeGroupRef.current.id, editorTab, true);
             break;
           }
-          case 'vscode': {
-            const dir = file.path.replace(/[/\\][^/\\]*$/, '');
-            await TauriAPI.executeCommand(`code "${file.path}"`, dir);
+          case 'vscode':
+            await TauriAPI.openInVSCode(file.path);
             break;
-          }
           case 'system':
             await TauriAPI.openFile(file.path);
             break;

@@ -11,6 +11,7 @@
  */
 import React, { useState, useCallback, useRef } from 'react';
 import { TauriAPI } from '@/lib/tauri-api';
+import { searchReferences, type ReferenceResult } from './code-references';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,12 +26,6 @@ interface CodeAIActionsProps {
   content: string;
   /** File name for display */
   fileName: string;
-}
-
-interface ReferenceResult {
-  file: string;
-  line: number;
-  text: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -193,44 +188,6 @@ const SpinnerIcon = () => (
     />
   </svg>
 );
-
-// ---------------------------------------------------------------------------
-// Reference search using Tauri command execution
-// ---------------------------------------------------------------------------
-
-const searchReferences = async (
-  identifiers: string[],
-  workingDir: string,
-): Promise<ReferenceResult[]> => {
-  const results: ReferenceResult[] = [];
-
-  for (const id of identifiers.slice(0, 5)) {
-    try {
-      const { stdout } = await TauriAPI.executeCommand(
-        `grep -rn --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.py" --include="*.rs" --include="*.go" --include="*.java" "${id}" . 2>/dev/null | head -20`,
-        workingDir,
-      );
-
-      if (stdout) {
-        const lines = stdout.trim().split('\n');
-        for (const line of lines) {
-          const match = /^\.\/(.+?):(\d+):(.*)$/.exec(line);
-          if (match) {
-            results.push({
-              file: match[1],
-              line: parseInt(match[2], 10),
-              text: match[3].trim().slice(0, 120),
-            });
-          }
-        }
-      }
-    } catch {
-      // grep may fail if the directory doesn't support it; skip silently
-    }
-  }
-
-  return results;
-};
 
 // ---------------------------------------------------------------------------
 // Component

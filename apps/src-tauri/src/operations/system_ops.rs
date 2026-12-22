@@ -795,6 +795,53 @@ mod tests {
         assert!(result.is_err());
     }
 
+    // ─── grep_files tests ─────────────────────────────────────────────────
+
+    fn grep_names(root: &std::path::Path, query: &str, options: &GrepOptions) -> Vec<String> {
+        let found = grep_files(&root.to_path_buf(), query, 100, options).unwrap();
+        let mut names: Vec<String> = found.into_iter().map(|m| m.filename).collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn test_grep_case_and_extension_options() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |name: &str, text: &str| std::fs::write(dir.path().join(name), text).unwrap();
+        write("a.ts", "new Segment()\nnew Segment()");
+        write("b.RS", "let segment = 1;\nSegment::new()");
+        write("c.ts", "const segment = 1;");
+        write("notes.md", "Segment");
+
+        let all = GrepOptions::default();
+        assert_eq!(
+            grep_names(dir.path(), "Segment", &all),
+            ["a.ts", "b.RS", "c.ts", "notes.md"]
+        );
+        let code = GrepOptions {
+            case_sensitive: true,
+            extensions: vec!["ts".into(), "rs".into()],
+        };
+        assert_eq!(grep_names(dir.path(), "Segment", &code), ["a.ts", "b.RS"]);
+        let found = grep_files(&dir.path().to_path_buf(), "Segment", 100, &code).unwrap();
+        let b = found.iter().find(|m| m.filename == "b.RS").unwrap();
+        assert_eq!(b.line, 2);
+        let one = grep_files(&dir.path().to_path_buf(), "Segment", 1, &all).unwrap();
+        assert_eq!(one.len(), 1);
+    }
+
+    #[test]
+    fn test_grep_shortens_long_lines_between_characters() {
+        let dir = tempfile::tempdir().unwrap();
+        // Byte 500 falls inside a two-byte letter
+        let line = format!("x{}", "é".repeat(400));
+        std::fs::write(dir.path().join("long.txt"), &line).unwrap();
+        let options = GrepOptions::default();
+        let found = grep_files(&dir.path().to_path_buf(), "xé", 10, &options).unwrap();
+        assert!(found[0].content.ends_with("é..."));
+        assert!(found[0].content.len() <= 503);
+    }
+
     // ─── build_shell_command tests ───────────────────────────────────────
 
     #[test]
@@ -950,7 +997,8 @@ fn walk_files_filtered(
             if dir_name.starts_with('.') || GREP_SKIP_DIRS.contains(&dir_name.as_str()) {
                 continue;
             }
-            walk_files_filtered(&path, out, max_files)?;
+            // A folder that cannot be read does not end the search
+            let _ = walk_files_filtered(&path, out, max_files);
         } else if path.is_file() {
             out.push(path);
         }
@@ -970,11 +1018,93 @@ pub struct GrepSearchMatch {
     pub filename: String,
 }
 
+/// Which lines and files `grep_files` looks at.
+#[derive(Default)]
+struct GrepOptions {
+    case_sensitive: bool,
+    /// Lowercase extensions to read; empty means all files.
+    extensions: Vec<String>,
+}
+
+/// First match of `query` in each file below `root`, up to `limit` matches.
+fn grep_files(
+    root: &PathBuf,
+    query: &str,
+    limit: usize,
+    options: &GrepOptions,
+) -> Result<Vec<GrepSearchMatch>, String> {
+    // Cap file discovery to avoid walking enormous trees forever
+    const MAX_FILES: usize = 50_000;
+    const MAX_FILE_SIZE: u64 = 5 * 1024 * 1024; // 5 MB
+    const MAX_LINE_BYTES: usize = 500;
+
+    let mut files = Vec::new();
+    walk_files_filtered(root, &mut files, MAX_FILES)?;
+
+    let query_lower = query.to_lowercase();
+    let is_match = |line: &str| {
+        if options.case_sensitive {
+            line.contains(query)
+        } else {
+            line.to_lowercase().contains(&query_lower)
+        }
+    };
+    let mut matches: Vec<GrepSearchMatch> = Vec::new();
+
+    for file_path in files {
+        if matches.len() >= limit {
+            break;
+        }
+        if !options.extensions.is_empty() {
+            let ext = file_path
+                .extension()
+                .map(|e| e.to_string_lossy().to_lowercase())
+                .unwrap_or_default();
+            if !options.extensions.contains(&ext) {
+                continue;
+            }
+        }
+        let Ok(metadata) = std::fs::metadata(&file_path) else {
+            continue;
+        };
+        if metadata.len() > MAX_FILE_SIZE {
+            continue;
+        }
+        // Skip binary files: try reading as UTF-8, skip if it fails
+        let Ok(content) = std::fs::read_to_string(&file_path) else {
+            continue;
+        };
+        // One match per file, so that a single file cannot flood the results
+        let Some((index, line)) = content.lines().enumerate().find(|(_, l)| is_match(l)) else {
+            continue;
+        };
+        // Trim very long lines for display
+        let shown = crate::agent::truncate_to_char_boundary(line, MAX_LINE_BYTES);
+        matches.push(GrepSearchMatch {
+            file: file_path.to_string_lossy().to_string(),
+            line: index + 1,
+            content: if shown.len() < line.len() {
+                format!("{shown}...")
+            } else {
+                line.to_string()
+            },
+            filename: file_path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default(),
+        });
+    }
+
+    Ok(matches)
+}
+
 #[command]
 pub async fn grep_search(
     query: String,
     search_path: String,
     max_results: Option<usize>,
+    case_sensitive: Option<bool>,
+    extensions: Option<Vec<String>>,
 ) -> Result<Vec<GrepSearchMatch>, String> {
     validate_file_path(&search_path)?;
     let root = PathBuf::from(&search_path);
@@ -983,66 +1113,14 @@ pub async fn grep_search(
     }
 
     let limit = max_results.unwrap_or(1000).min(2000);
+    let options = GrepOptions {
+        case_sensitive: case_sensitive.unwrap_or(false),
+        extensions: extensions.unwrap_or_default(),
+    };
 
-    tokio::task::spawn_blocking(move || {
-        // Cap file discovery to avoid walking enormous trees forever
-        const MAX_FILES: usize = 50_000;
-        const MAX_FILE_SIZE: u64 = 5 * 1024 * 1024; // 5 MB
-
-        let mut files = Vec::new();
-        walk_files_filtered(&root, &mut files, MAX_FILES)?;
-
-        let query_lower = query.to_lowercase();
-        let mut matches: Vec<GrepSearchMatch> = Vec::new();
-
-        'outer: for file_path in files {
-            let Ok(metadata) = std::fs::metadata(&file_path) else {
-                continue;
-            };
-            // Skip files larger than 5 MB
-            if metadata.len() > MAX_FILE_SIZE {
-                continue;
-            }
-            // Skip binary files: try reading as UTF-8, skip if it fails
-            let Ok(content) = std::fs::read_to_string(&file_path) else {
-                continue;
-            };
-
-            let filename = file_path
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_default();
-
-            for (index, line) in content.lines().enumerate() {
-                if line.to_lowercase().contains(&query_lower) {
-                    // Trim very long lines for display
-                    let trimmed = if line.len() > 500 {
-                        format!("{}...", &line[..500])
-                    } else {
-                        line.to_string()
-                    };
-                    matches.push(GrepSearchMatch {
-                        file: file_path.to_string_lossy().to_string(),
-                        line: index + 1,
-                        content: trimmed,
-                        filename,
-                    });
-                    if matches.len() >= limit {
-                        break 'outer;
-                    }
-                    // Break after finding first match in this file to avoid
-                    // flooding results from a single file — but only if we
-                    // already have enough breadth. If < 50 results, keep scanning
-                    // the same file for more matches.
-                    break;
-                }
-            }
-        }
-
-        Ok(matches)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tokio::task::spawn_blocking(move || grep_files(&root, &query, limit, &options))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[command]

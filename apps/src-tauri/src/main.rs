@@ -441,6 +441,7 @@ fn main() {
             // File association operations
             operations::get_file_associations,
             operations::open_file_with_application,
+            operations::open_in_vscode,
             operations::get_system_applications,
             operations::set_default_application,
             // Compression operations
