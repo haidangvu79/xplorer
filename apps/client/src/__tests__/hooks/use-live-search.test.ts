@@ -1,10 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useLiveSearch } from '@/hooks/use-live-search';
-import { TauriAPI } from '@/lib/tauri-api';
+import {
+  TauriAPI,
+  type GlobalResult,
+  type GlobalSearchResponse,
+  type GrepSearchMatch,
+} from '@/lib/tauri-api';
+import { BYTES } from '@/lib/constants';
 
 // SEARCH_DEBOUNCE_MS is 300 from constants
-vi.mock('@/lib/constants', () => ({
+vi.mock('@/lib/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/constants')>()),
   SEARCH_DEBOUNCE_MS: 300,
   GLOBAL_SEARCH_DEBOUNCE_MS: 50,
 }));
@@ -566,8 +573,11 @@ describe('useLiveSearch', () => {
       expect(q?.extensions).toContain('pdf');
     });
 
-    it('falls back to the folder walk when nothing is found under a folder', async () => {
-      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(indexAnswer([]));
+    it('falls back to the folder walk when nothing is found under an unindexed folder', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue({
+        ...indexAnswer([]),
+        scopeIndexed: false,
+      });
       vi.mocked(TauriAPI.findFiles).mockResolvedValue(['/Volumes/X/test.txt']);
       const result = await search('/Volumes/X', 'test');
       expect(TauriAPI.findFiles).toHaveBeenCalledWith('test', '/Volumes/X');
@@ -581,6 +591,552 @@ describe('useLiveSearch', () => {
       const result = await search('/test', 'test');
       expect(result.current.results).toHaveLength(1);
       warn.mockRestore();
+    });
+  });
+
+  describe('Metadata filters, scope and R5 fixes', () => {
+    const makeHit = (path: string, overrides: Partial<GlobalResult> = {}): GlobalResult => {
+      const isDir = overrides.isDir ?? false;
+      const name = path.split('/').pop() ?? '';
+      let extension = '';
+      if (!isDir && name.includes('.')) {
+        extension = name.split('.').pop() ?? '';
+      }
+      return {
+        path,
+        name,
+        extension,
+        isDir,
+        isSymlink: false,
+        size: 1024,
+        modified: 1_700_000_000,
+        cloudOnly: false,
+        offline: false,
+        root: '/Users/u',
+        score: 100,
+        ...overrides,
+      };
+    };
+
+    const makeResponse = (
+      results: GlobalResult[],
+      overrides: Partial<GlobalSearchResponse> = {},
+    ): GlobalSearchResponse => ({
+      results,
+      totalMatches: results.length,
+      elapsedMs: 1,
+      entriesSearched: 100_000,
+      scopeIndexed: true,
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      vi.mocked(TauriAPI.globalSearch).mockReset().mockResolvedValue({
+        results: [],
+        totalMatches: 0,
+        elapsedMs: 0,
+        entriesSearched: 0,
+        scopeIndexed: false,
+      });
+      vi.mocked(TauriAPI.findFiles).mockReset().mockResolvedValue([]);
+      TauriAPI.grepSearch = vi.fn(async () => [] as GrepSearchMatch[]);
+    });
+
+    it('sends exact GlobalQuery with parsed extensions, size, and date computed when search runs', async () => {
+      const fixedNow = new Date(2026, 5, 15, 10, 0, 0);
+      vi.setSystemTime(fixedNow);
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([makeHit('/Users/u/Docs/report.pdf')]),
+      );
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u/Docs'));
+
+      act(() => {
+        result.current.setQuery('report');
+        result.current.setFilters({
+          extensions: 'pdf, .DOCX, pdf',
+          sizePreset: '1mb-100mb',
+          datePreset: 'last7',
+        });
+      });
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      const expectedNowSec = Math.floor(Date.now() / 1000);
+      expect(TauriAPI.globalSearch).toHaveBeenCalledWith({
+        text: 'report',
+        extensions: ['pdf', 'docx'],
+        kind: null,
+        sizeMin: BYTES.MB,
+        sizeMax: 100 * BYTES.MB,
+        modifiedAfter: expectedNowSec - 7 * 86_400,
+        modifiedBefore: null,
+        scope: '/Users/u/Docs',
+        limit: 250,
+      });
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+    });
+
+    it('intersects type chip extensions with typed extensions and skips backend on empty intersection', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([makeHit('/Users/u/Docs/a.pdf')]),
+      );
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u/Docs'));
+
+      // Non-empty intersection: documents chip + "pdf, png" -> ["pdf"]
+      act(() => {
+        result.current.setActiveFilter('documents');
+        result.current.setFilters({
+          extensions: 'pdf, png',
+          sizePreset: 'any',
+          datePreset: 'any',
+        });
+      });
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.globalSearch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: '',
+          extensions: ['pdf'],
+          kind: 'file',
+        }),
+      );
+
+      vi.mocked(TauriAPI.globalSearch).mockClear();
+
+      // Empty intersection: images chip + "pdf, docx" -> no backend call
+      act(() => {
+        result.current.setActiveFilter('images');
+        result.current.setFilters({
+          extensions: 'pdf, docx',
+          sizePreset: 'any',
+          datePreset: 'any',
+        });
+      });
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.globalSearch).not.toHaveBeenCalled();
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(TauriAPI.grepSearch).not.toHaveBeenCalled();
+      expect(result.current.results).toEqual([]);
+      expect(result.current.filtersUnavailable).toBe(false);
+    });
+
+    it('returns no results without calling backend for folders chip with size or extension filter', async () => {
+      const { result } = renderHook(() => useLiveSearch('/Users/u'));
+
+      act(() => {
+        result.current.setActiveFilter('folders');
+        result.current.setFilters({
+          extensions: '',
+          sizePreset: 'lt1mb',
+          datePreset: 'any',
+        });
+      });
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.globalSearch).not.toHaveBeenCalled();
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(TauriAPI.grepSearch).not.toHaveBeenCalled();
+      expect(result.current.results).toEqual([]);
+
+      act(() => {
+        result.current.setFilters({
+          extensions: 'pdf',
+          sizePreset: 'any',
+          datePreset: 'any',
+        });
+      });
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.globalSearch).not.toHaveBeenCalled();
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(result.current.results).toEqual([]);
+    });
+
+    it('runs a real search with an empty text box when filters are active', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([makeHit('/Users/u/Docs/archive.zip', { size: 2 * BYTES.GB })]),
+      );
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u/Docs'));
+
+      act(() => {
+        result.current.setFilters({
+          extensions: '',
+          sizePreset: 'gt1gb',
+          datePreset: 'any',
+        });
+      });
+
+      expect(result.current.hasActiveFilters).toBe(true);
+      expect(result.current.hasMetadataFilters).toBe(true);
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.globalSearch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: '',
+          sizeMin: BYTES.GB,
+          sizeMax: null,
+          scope: '/Users/u/Docs',
+        }),
+      );
+      expect(result.current.results).toHaveLength(1);
+      expect(result.current.results[0].file.name).toBe('archive.zip');
+    });
+
+    it('supports scope switch: defaults to folder, sends scope null for everywhere, hidden on virtual path', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([makeHit('/Volumes/Backup/notes.md')]),
+      );
+
+      const { result: folderHook } = renderHook(() => useLiveSearch('/Users/u/Docs'));
+      expect(folderHook.current.canToggleScope).toBe(true);
+      expect(folderHook.current.scope).toBe('folder');
+
+      act(() => {
+        folderHook.current.setQuery('notes');
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+      expect(TauriAPI.globalSearch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scope: '/Users/u/Docs' }),
+      );
+
+      act(() => {
+        folderHook.current.setScope('everywhere');
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+      expect(TauriAPI.globalSearch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scope: null }),
+      );
+
+      const { result: homeHook } = renderHook(() => useLiveSearch('xplorer://home'));
+      expect(homeHook.current.canToggleScope).toBe(false);
+    });
+
+    it('keeps dot-prefixed hidden files returned by the global index', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([makeHit('/Users/u/project/.env'), makeHit('/Users/u/project/.gitignore')]),
+      );
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u/project'));
+
+      act(() => {
+        result.current.setQuery('env');
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(result.current.results.map((r) => r.file.name)).toEqual(['.env', '.gitignore']);
+    });
+
+    it('does not fall back to findFiles when scopeIndexed is true and index returns 0 matches', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(makeResponse([], { scopeIndexed: true }));
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u/Docs'));
+
+      act(() => {
+        result.current.setQuery('nonexistent');
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(result.current.results).toEqual([]);
+      expect(result.current.filtersUnavailable).toBe(false);
+    });
+
+    it('never calls findFiles with metadata filters and exposes filtersUnavailable when index cannot answer', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // Case 1: scopeIndexed is false with 0 results
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([], { entriesSearched: 1000, scopeIndexed: false }),
+      );
+      const { result } = renderHook(() => useLiveSearch('/Volumes/External'));
+
+      act(() => {
+        result.current.setQuery('doc');
+        result.current.setFilters({
+          extensions: 'pdf',
+          sizePreset: 'any',
+          datePreset: 'any',
+        });
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(result.current.filtersUnavailable).toBe(true);
+      expect(result.current.results).toEqual([]);
+
+      // Case 2: index empty (entriesSearched: 0)
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([], { entriesSearched: 0, scopeIndexed: false }),
+      );
+      act(() => {
+        result.current.setFilters({
+          extensions: '',
+          sizePreset: 'gt1gb',
+          datePreset: 'any',
+        });
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(result.current.filtersUnavailable).toBe(true);
+
+      // Case 3: index call fails
+      vi.mocked(TauriAPI.globalSearch).mockRejectedValue(new Error('offline'));
+      act(() => {
+        result.current.setFilters({
+          extensions: '',
+          sizePreset: 'any',
+          datePreset: 'today',
+        });
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(result.current.filtersUnavailable).toBe(true);
+
+      warn.mockRestore();
+    });
+
+    it('preserves virtual basePath (Home) behavior without filters when index is unavailable', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([], { entriesSearched: 0, scopeIndexed: false }),
+      );
+
+      const { result } = renderHook(() => useLiveSearch('xplorer://home'));
+
+      act(() => {
+        result.current.setQuery('notes');
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(TauriAPI.findFiles).not.toHaveBeenCalled();
+      expect(result.current.results).toEqual([]);
+      expect(result.current.filtersUnavailable).toBe(false);
+    });
+
+    it('never calls grepSearch with metadata filters, empty text, virtual basePath, or everywhere scope', async () => {
+      const { result } = renderHook(() => useLiveSearch('/Users/u/Docs'));
+
+      // With metadata filters
+      act(() => {
+        result.current.setQuery('needle');
+        result.current.setFilters({ extensions: 'txt', sizePreset: 'any', datePreset: 'any' });
+      });
+      await act(async () => {
+        await result.current.triggerContentSearch();
+      });
+      expect(TauriAPI.grepSearch).not.toHaveBeenCalled();
+
+      // With everywhere scope
+      act(() => {
+        result.current.setFilters({ extensions: '', sizePreset: 'any', datePreset: 'any' });
+        result.current.setScope('everywhere');
+      });
+      await act(async () => {
+        await result.current.triggerContentSearch();
+      });
+      expect(TauriAPI.grepSearch).not.toHaveBeenCalled();
+
+      // With empty text
+      act(() => {
+        result.current.setScope('folder');
+        result.current.setQuery('');
+      });
+      await act(async () => {
+        await result.current.triggerContentSearch();
+      });
+      expect(TauriAPI.grepSearch).not.toHaveBeenCalled();
+
+      // With virtual basePath
+      const { result: homeHook } = renderHook(() => useLiveSearch('xplorer://home'));
+      act(() => {
+        homeHook.current.setQuery('needle');
+      });
+      await act(async () => {
+        await homeHook.current.triggerContentSearch();
+      });
+      expect(TauriAPI.grepSearch).not.toHaveBeenCalled();
+
+      // Allowed: text + no metadata filters + absolute basePath + folder scope
+      act(() => {
+        result.current.setQuery('needle');
+      });
+      await act(async () => {
+        await result.current.triggerContentSearch();
+      });
+      expect(TauriAPI.grepSearch).toHaveBeenCalledWith('needle', '/Users/u/Docs', 500);
+    });
+
+    it('populates offline and cloudOnly from GlobalResult', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(
+        makeResponse([
+          makeHit('/Volumes/USB/backup.tar', { offline: true, cloudOnly: false }),
+          makeHit('/Users/u/iCloud/deck.key', { offline: false, cloudOnly: true }),
+        ]),
+      );
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u'));
+
+      act(() => {
+        result.current.setScope('everywhere');
+        result.current.setQuery('a');
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(result.current.results[0].offline).toBe(true);
+      expect(result.current.results[0].cloudOnly).toBe(false);
+      expect(result.current.results[1].offline).toBe(false);
+      expect(result.current.results[1].cloudOnly).toBe(true);
+    });
+
+    it('clearSearch clears text and all filters; changing filters or scope resets displayLimit and content search', async () => {
+      vi.mocked(TauriAPI.globalSearch).mockResolvedValue(makeResponse([]));
+      TauriAPI.grepSearch = vi.fn(async () => [
+        { file: '/Users/u/a.txt', line: 1, content: 'hello', filename: 'a.txt' },
+      ]);
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u'));
+
+      act(() => {
+        result.current.setQuery('hello');
+      });
+      act(() => {
+        result.current.showMore();
+      });
+      await act(async () => {
+        await result.current.triggerContentSearch();
+      });
+
+      expect(result.current.displayLimit).toBe(400);
+      expect(result.current.contentSearchTriggered).toBe(true);
+      expect(result.current.contentResults).toHaveLength(1);
+
+      // Changing scope resets displayLimit and content search
+      act(() => {
+        result.current.setScope('everywhere');
+      });
+      expect(result.current.displayLimit).toBe(200);
+      expect(result.current.contentSearchTriggered).toBe(false);
+      expect(result.current.contentResults).toEqual([]);
+
+      // Changing metadata filters resets displayLimit
+      act(() => {
+        result.current.showMore();
+      });
+      expect(result.current.displayLimit).toBe(400);
+
+      act(() => {
+        result.current.setActiveFilter('documents');
+        result.current.setFilters({ extensions: 'pdf', sizePreset: 'lt1mb', datePreset: 'today' });
+      });
+      expect(result.current.displayLimit).toBe(200);
+
+      // clearSearch resets text, type chip, and metadata filters
+      act(() => {
+        result.current.clearSearch();
+      });
+      expect(result.current.query).toBe('');
+      expect(result.current.activeFilter).toBe('all');
+      expect(result.current.filters).toEqual({
+        extensions: '',
+        sizePreset: 'any',
+        datePreset: 'any',
+      });
+      expect(result.current.hasActiveFilters).toBe(false);
+      expect(result.current.filtersUnavailable).toBe(false);
+    });
+
+    it('discards outdated responses when a newer filter or scope request finishes first', async () => {
+      let resolveFirst!: (val: GlobalSearchResponse) => void;
+      let resolveSecond!: (val: GlobalSearchResponse) => void;
+
+      const firstPromise = new Promise<GlobalSearchResponse>((resolve) => {
+        resolveFirst = resolve;
+      });
+      const secondPromise = new Promise<GlobalSearchResponse>((resolve) => {
+        resolveSecond = resolve;
+      });
+
+      vi.mocked(TauriAPI.globalSearch)
+        .mockReturnValueOnce(firstPromise)
+        .mockReturnValueOnce(secondPromise);
+
+      const { result } = renderHook(() => useLiveSearch('/Users/u'));
+
+      // Fire first request
+      act(() => {
+        result.current.setFilters({ extensions: 'pdf', sizePreset: 'any', datePreset: 'any' });
+      });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      // Change filter and fire second request before first resolves
+      act(() => {
+        result.current.setFilters({ extensions: 'docx', sizePreset: 'any', datePreset: 'any' });
+      });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(TauriAPI.globalSearch).toHaveBeenCalledTimes(2);
+
+      // Second request resolves first
+      await act(async () => {
+        resolveSecond(makeResponse([makeHit('/Users/u/new.docx')]));
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(result.current.results.map((r) => r.file.name)).toEqual(['new.docx']);
+
+      // Stale first request resolves later — must NOT overwrite newer results
+      await act(async () => {
+        resolveFirst(makeResponse([makeHit('/Users/u/stale.pdf')]));
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(result.current.results.map((r) => r.file.name)).toEqual(['new.docx']);
     });
   });
 });

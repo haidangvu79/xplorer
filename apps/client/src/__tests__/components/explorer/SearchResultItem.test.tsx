@@ -1,7 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import { highlightMatch, ResultRow } from '@/components/explorer/search-results/SearchResultItem';
+import { toast } from '@/hooks/use-toast';
 import type { LiveSearchResult } from '@/hooks/use-live-search';
+
+vi.mock('@/hooks/use-toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn(),
+}));
 
 const renderHighlight = (text: string, query: string) => {
   const { container } = render(<div>{highlightMatch(text, query)}</div>);
@@ -96,6 +102,26 @@ describe('highlightMatch', () => {
 });
 
 describe('ResultRow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const makeItem = (overrides: Partial<LiveSearchResult> = {}): LiveSearchResult => ({
+    file: {
+      name: 'report.pdf',
+      path: '/Volumes/Backup/report.pdf',
+      size: 2048,
+      is_dir: false,
+      modified: 1700000000,
+      file_type: 'pdf',
+      is_readonly: false,
+    },
+    relevance: 2,
+    parentDir: '/Volumes/Backup',
+    relativePath: 'report.pdf',
+    ...overrides,
+  });
+
   it('renders folded highlights with exact original filename textContent', () => {
     const name = 'A\u0302u La\u0323c Grand.pdf';
     const item: LiveSearchResult = {
@@ -126,5 +152,125 @@ describe('ResultRow', () => {
       .filter((span) => span.style.fontWeight === '700')
       .map((span) => span.textContent);
     expect(highlighted).toEqual(['A\u0302u', 'La\u0323c']);
+  });
+
+  it('sets stable id, aria-selected, and active --xp-* styling distinct from hover', () => {
+    const item = makeItem();
+    const { rerender } = render(
+      <ResultRow
+        item={item}
+        query="report"
+        id="opt-1"
+        isActive={false}
+        onNavigate={vi.fn()}
+        onDoubleClick={vi.fn()}
+      />,
+    );
+
+    const option = screen.getByRole('option');
+    expect(option).toHaveAttribute('id', 'opt-1');
+    expect(option).toHaveAttribute('aria-selected', 'false');
+    expect(option.className).toContain('hover:bg-xp-surface-light');
+    expect(option.style.boxShadow).toBe('');
+
+    rerender(
+      <ResultRow
+        item={item}
+        query="report"
+        id="opt-1"
+        isActive={true}
+        onNavigate={vi.fn()}
+        onDoubleClick={vi.fn()}
+      />,
+    );
+
+    expect(option).toHaveAttribute('aria-selected', 'true');
+    expect(option.className).not.toContain('hover:bg-xp-surface-light');
+    expect(option.style.boxShadow).toContain('var(--xp-blue)');
+  });
+
+  it('marks on click, navigates on click, opens on double click, and prevents mousedown focus steal', () => {
+    const item = makeItem();
+    const onActivate = vi.fn();
+    const onNavigate = vi.fn();
+    const onDoubleClick = vi.fn();
+
+    render(
+      <ResultRow
+        item={item}
+        query=""
+        onActivate={onActivate}
+        onNavigate={onNavigate}
+        onDoubleClick={onDoubleClick}
+      />,
+    );
+
+    const option = screen.getByRole('option');
+    const mouseDownNotCancelled = fireEvent.mouseDown(option);
+    expect(mouseDownNotCancelled).toBe(false);
+
+    fireEvent.click(option);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledWith(item.parentDir, item.file);
+
+    fireEvent.doubleClick(option);
+    expect(onDoubleClick).toHaveBeenCalledWith(item.file);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('dims offline rows, renders the offline badge, and shows a toast instead of navigating/opening', () => {
+    const offlineItem = makeItem({ offline: true });
+    const onActivate = vi.fn();
+    const onNavigate = vi.fn();
+    const onDoubleClick = vi.fn();
+
+    render(
+      <ResultRow
+        item={offlineItem}
+        query=""
+        onActivate={onActivate}
+        onNavigate={onNavigate}
+        onDoubleClick={onDoubleClick}
+      />,
+    );
+
+    const option = screen.getByRole('option');
+    expect(Number(option.style.opacity)).toBeLessThan(1);
+    expect(screen.getByText('offline')).toBeInTheDocument();
+
+    fireEvent.click(option);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'offlineToastTitle',
+        description: 'offlineToastDescription',
+      }),
+    );
+
+    vi.mocked(toast).mockClear();
+    fireEvent.doubleClick(option);
+    expect(onDoubleClick).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'offlineToastTitle',
+        description: 'offlineToastDescription',
+      }),
+    );
+  });
+
+  it('does not dim online rows or show an offline badge', () => {
+    render(
+      <ResultRow
+        item={makeItem({ offline: false })}
+        query=""
+        onNavigate={vi.fn()}
+        onDoubleClick={vi.fn()}
+      />,
+    );
+
+    const option = screen.getByRole('option');
+    expect(option.style.opacity).toBe('1');
+    expect(screen.queryByText('offline')).not.toBeInTheDocument();
   });
 });

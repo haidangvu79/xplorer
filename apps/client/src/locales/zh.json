@@ -2146,7 +2146,39 @@
     "aiProvider": "通过 {{provider}}",
     "aiNoProvider": "AI 不可用，使用文本搜索",
     "aiSearchTerms": "搜索词",
-    "aiMatchedItems": "文件夹匹配"
+    "aiMatchedItems": "文件夹匹配",
+    "filters": {
+      "toggle": "筛选",
+      "clear": "清除筛选",
+      "scopeLabel": "搜索范围",
+      "scopeFolder": "当前文件夹",
+      "scopeEverywhere": "全部位置",
+      "extensions": "扩展名",
+      "extensionsPlaceholder": "例如 pdf, docx",
+      "size": "大小",
+      "sizeAny": "任意大小",
+      "sizeLt1mb": "< 1 MB",
+      "size1mbTo100mb": "1–100 MB",
+      "size100mbTo1gb": "100 MB–1 GB",
+      "sizeGt1gb": "> 1 GB",
+      "date": "修改日期",
+      "dateAny": "任意时间",
+      "dateToday": "今天",
+      "dateLast7": "最近 7 天",
+      "dateLast30": "最近 30 天",
+      "dateThisYear": "今年",
+      "noMatchingFiles": "没有符合当前筛选条件的文件",
+      "unavailableTitle": "使用筛选需要先为此文件夹建立索引",
+      "unavailableHint": "请在「设置 > 索引」中添加此文件夹，以按扩展名、大小或日期筛选。"
+    },
+    "results": {
+      "offline": "离线",
+      "offlineToastTitle": "磁盘未连接",
+      "offlineToastDescription": "请重新连接该驱动器以打开或查看此项目。",
+      "revealFailedTitle": "无法在文件夹中显示",
+      "revealFailedDescription": "在文件管理器中显示失败：{{error}}",
+      "revealFailedFallback": "无法在文件管理器中显示此项目。"
+    }
   },
   "agentManager": {
     "sections": {

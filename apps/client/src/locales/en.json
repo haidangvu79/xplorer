@@ -2146,7 +2146,39 @@
     "aiProvider": "via {{provider}}",
     "aiNoProvider": "No AI available, using text search",
     "aiSearchTerms": "Search terms",
-    "aiMatchedItems": "Matched from folder"
+    "aiMatchedItems": "Matched from folder",
+    "filters": {
+      "toggle": "Filters",
+      "clear": "Clear filters",
+      "scopeLabel": "Search scope",
+      "scopeFolder": "This folder",
+      "scopeEverywhere": "Everywhere",
+      "extensions": "Extensions",
+      "extensionsPlaceholder": "e.g. pdf, docx",
+      "size": "Size",
+      "sizeAny": "Any size",
+      "sizeLt1mb": "< 1 MB",
+      "size1mbTo100mb": "1–100 MB",
+      "size100mbTo1gb": "100 MB–1 GB",
+      "sizeGt1gb": "> 1 GB",
+      "date": "Modified",
+      "dateAny": "Any time",
+      "dateToday": "Today",
+      "dateLast7": "Last 7 days",
+      "dateLast30": "Last 30 days",
+      "dateThisYear": "This year",
+      "noMatchingFiles": "No files match the active filters",
+      "unavailableTitle": "Filters require this folder to be indexed",
+      "unavailableHint": "Add this folder in Settings > Indexing to filter by extension, size, or date."
+    },
+    "results": {
+      "offline": "Offline",
+      "offlineToastTitle": "Disk not connected",
+      "offlineToastDescription": "Reconnect the drive to open or view this item.",
+      "revealFailedTitle": "Could not show item in folder",
+      "revealFailedDescription": "Failed to reveal in file manager: {{error}}",
+      "revealFailedFallback": "Failed to reveal this item in the file manager."
+    }
   },
   "agentManager": {
     "sections": {
