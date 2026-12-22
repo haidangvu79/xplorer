@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TauriAPI, type RecentFile } from '@/lib/tauri-api';
-import { AgentService, type AgentEvent, type AgentToolCall } from '@/lib/agent-service';
-import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { formatFileSize, applyTheme } from '@/lib/utils';
-import { isWindows, ROOT_PATH, PATH_SEPARATOR, CLOCK_UPDATE_INTERVAL_MS } from '@/lib/constants';
+import { isWindows, ROOT_PATH, PATH_SEPARATOR } from '@/lib/constants';
 import { useAllThemes } from '@/lib/theme-registry';
 import { useToast } from '@/hooks/use-toast';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
+import HomeAgentChat from '@/components/home/HomeAgentChat';
 
 interface QuickStats {
   totalFiles: number;
@@ -105,47 +105,6 @@ const TrashIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   </svg>
 );
 
-const _SearchIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M10.5 3.75a6.75 6.75 0 100 13.5 6.75 6.75 0 000-13.5zM2.25 10.5a8.25 8.25 0 1114.59 5.28l4.69 4.69a.75.75 0 11-1.06 1.06l-4.69-4.69A8.25 8.25 0 012.25 10.5z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
-const _TerminalIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M2.25 6a3 3 0 013-3h13.5a3 3 0 013 3v12a3 3 0 01-3 3H5.25a3 3 0 01-3-3V6zm3.97 1.28a.75.75 0 011.06 0l3 3a.75.75 0 010 1.06l-3 3a.75.75 0 01-1.06-1.06l2.47-2.47-2.47-2.47a.75.75 0 010-1.06zm4.28 4.97a.75.75 0 000 1.5h3a.75.75 0 000-1.5h-3z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
-const SparklesIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M9 4.5a.75.75 0 01.721.544l.813 2.846a3.75 3.75 0 002.576 2.576l2.846.813a.75.75 0 010 1.442l-2.846.813a3.75 3.75 0 00-2.576 2.576l-.813 2.846a.75.75 0 01-1.442 0l-.813-2.846a3.75 3.75 0 00-2.576-2.576l-2.846-.813a.75.75 0 010-1.442l2.846-.813A3.75 3.75 0 007.466 7.89l.813-2.846A.75.75 0 019 4.5zM18 1.5a.75.75 0 01.728.568l.258 1.036c.236.94.97 1.674 1.91 1.91l1.036.258a.75.75 0 010 1.456l-1.036.258c-.94.236-1.674.97-1.91 1.91l-.258 1.036a.75.75 0 01-1.456 0l-.258-1.036a2.625 2.625 0 00-1.91-1.91l-1.036-.258a.75.75 0 010-1.456l1.036-.258a2.625 2.625 0 001.91-1.91l.258-1.036A.75.75 0 0118 1.5zM16.5 15a.75.75 0 01.712.513l.394 1.183c.15.447.5.799.948.948l1.183.395a.75.75 0 010 1.422l-1.183.395c-.447.15-.799.5-.948.948l-.395 1.183a.75.75 0 01-1.422 0l-.395-1.183a1.5 1.5 0 00-.948-.948l-1.183-.395a.75.75 0 010-1.422l1.183-.395c.447-.15.799-.5.948-.948l.395-1.183A.75.75 0 0116.5 15z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
-const _ServerIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M4.08 5.227A3 3 0 016.979 3h10.042a3 3 0 012.899 2.227l2.747 10.11A6.017 6.017 0 0019.5 15H4.5c-1.16 0-2.24.329-3.157.338L4.08 5.227z" />
-    <path
-      fillRule="evenodd"
-      d="M1.5 16.5A3 3 0 014.5 13.5h15a3 3 0 013 3v.75a3 3 0 01-3 3h-15a3 3 0 01-3-3v-.75zm15.75 0a.75.75 0 100 1.5.75.75 0 000-1.5zm-2.25.75a.75.75 0 111.5 0 .75.75 0 01-1.5 0z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
 const DriveIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
     <path
@@ -154,36 +113,6 @@ const DriveIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
       clipRule="evenodd"
     />
     <path d="M2.25 16.5a.75.75 0 01.75-.75h18a.75.75 0 01.75.75v2.25a2.25 2.25 0 01-2.25 2.25H4.5a2.25 2.25 0 01-2.25-2.25V16.5zm15.75.75a.75.75 0 100 1.5.75.75 0 000-1.5zm-2.25.75a.75.75 0 111.5 0 .75.75 0 01-1.5 0z" />
-  </svg>
-);
-
-const _ArrowRightIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 20 20" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
-const ClockIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 6a.75.75 0 00-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 000-1.5h-3.75V6z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
-const _CheckCircleIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm13.36-1.814a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z"
-      clipRule="evenodd"
-    />
   </svg>
 );
 
@@ -220,45 +149,11 @@ const RecentFileTypeIcon = ({
   return <DocumentIcon className={className} />;
 };
 
-const Clock = () => {
-  const { t, i18n } = useTranslation();
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), CLOCK_UPDATE_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  const hour = currentTime.getHours();
-  const greeting =
-    hour < 12 ? t('home.goodMorning') : hour < 17 ? t('home.goodAfternoon') : t('home.goodEvening');
-
-  const locale = i18n.language || 'en';
-
-  return (
-    <div className="flex items-end justify-between">
-      <div>
-        <p className="mb-1 flex items-center gap-1.5 text-sm text-xp-text-muted">
-          <ClockIcon />
-          {currentTime.toLocaleDateString(locale, {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-          })}
-        </p>
-        <h1 className="text-3xl font-bold text-xp-text">{greeting}</h1>
-      </div>
-      <p className="text-2xl font-light tabular-nums text-xp-text-muted">
-        {currentTime.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
-      </p>
-    </div>
-  );
-};
-
 const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
   const { t } = useTranslation();
   const themes = useAllThemes();
   const { toast } = useToast();
+  const advanced = useAdvancedFeatures();
   const [recommendedFolders, setRecommendedFolders] = useState<string[]>([]);
   const [userDirectories, setUserDirectories] = useState<UserDirectories | null>(null);
   const [_quickStats, setQuickStats] = useState<QuickStats>({
@@ -321,128 +216,6 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
       if (parentDir) {
         handleNavigate(parentDir);
       }
-    }
-  };
-
-  // AI Assistant state
-  const [aiInput, setAiInput] = useState('');
-  const [aiMessages, setAiMessages] = useState<
-    Array<{ role: 'user' | 'assistant'; content: string }>
-  >([]);
-  const [aiStreaming, setAiStreaming] = useState('');
-  const [aiRunning, setAiRunning] = useState(false);
-  const [aiToolCalls, setAiToolCalls] = useState<
-    Array<{ id: string; name: string; status: string }>
-  >([]);
-  const [aiPendingApprovals, setAiPendingApprovals] = useState<AgentToolCall[]>([]);
-  const aiScrollRef = useRef<HTMLDivElement>(null);
-
-  const scrollAiToBottom = () => {
-    if (aiScrollRef.current) {
-      aiScrollRef.current.scrollTop = aiScrollRef.current.scrollHeight;
-    }
-  };
-
-  useEffect(scrollAiToBottom, [aiMessages, aiStreaming, aiToolCalls]);
-
-  const handleAiSend = async () => {
-    const msg = aiInput.trim();
-    if (!msg || aiRunning) return;
-    setAiInput('');
-
-    const userMsg = { role: 'user' as const, content: msg };
-    setAiMessages((prev) => [...prev, userMsg]);
-    setAiRunning(true);
-    setAiStreaming('');
-    setAiToolCalls([]);
-    setAiPendingApprovals([]);
-
-    let streamBuf = '';
-    const conversationForApi = [...aiMessages, userMsg].map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
-
-    try {
-      await AgentService.startAgentChat(
-        conversationForApi,
-        userDirectories?.home || ROOT_PATH,
-        (event: AgentEvent) => {
-          switch (event.event_type) {
-            case 'text':
-            case 'text_delta':
-              if (event.text) {
-                streamBuf += event.text;
-                setAiStreaming(streamBuf);
-              }
-              break;
-            case 'tool_call':
-              if (event.tool_call) {
-                setAiToolCalls((prev) => [
-                  ...prev,
-                  {
-                    id: event.tool_call!.id,
-                    name: event.tool_call!.name,
-                    status: event.tool_call!.status,
-                  },
-                ]);
-              }
-              break;
-            case 'approval_request':
-              if (event.tool_call) {
-                setAiPendingApprovals((prev) => [...prev, event.tool_call!]);
-              }
-              break;
-            case 'tool_result':
-              if (event.tool_call) {
-                setAiToolCalls((prev) =>
-                  prev.map((tc) =>
-                    tc.id === event.tool_call!.id ? { ...tc, status: event.tool_call!.status } : tc,
-                  ),
-                );
-                setAiPendingApprovals((prev) => prev.filter((tc) => tc.id !== event.tool_call!.id));
-              }
-              break;
-            case 'complete': {
-              const finalText = streamBuf || event.text || '';
-              if (finalText) {
-                setAiMessages((prev) => [...prev, { role: 'assistant', content: finalText }]);
-              }
-              setAiStreaming('');
-              streamBuf = '';
-              setAiRunning(false);
-              setAiToolCalls([]);
-              break;
-            }
-            case 'error':
-              if (streamBuf) {
-                setAiMessages((prev) => [...prev, { role: 'assistant', content: streamBuf }]);
-              }
-              setAiMessages((prev) => [
-                ...prev,
-                { role: 'assistant', content: `Error: ${event.text || 'Unknown error'}` },
-              ]);
-              setAiStreaming('');
-              setAiRunning(false);
-              break;
-          }
-        },
-      );
-    } catch (err) {
-      setAiMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: `Failed to start agent: ${err}` },
-      ]);
-      setAiRunning(false);
-    }
-  };
-
-  const handleApproval = async (toolCallId: string, response: string) => {
-    try {
-      await AgentService.respondToApproval(toolCallId, response);
-      setAiPendingApprovals((prev) => prev.filter((tc) => tc.id !== toolCallId));
-    } catch (err) {
-      console.error('Approval failed:', err);
     }
   };
 
@@ -549,16 +322,18 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
       ]
     : [];
 
+  const hasRecentFolders = recommendedFolders.length > 0;
+  const hasRecentFiles = !recentFilesLoading && recentFiles.length > 0;
+  const hasRecent = hasRecentFolders || hasRecentFiles;
+
   return (
     <div className="flex h-full flex-col overflow-auto bg-xp-bg text-xp-text">
       <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-6 py-8">
-        {/* Hero / Greeting */}
-        <div className="mb-6">
-          <Clock />
-        </div>
-
-        {/* Quick Links */}
-        <div className="mb-6">
+        {/* Places */}
+        <section className="mb-6">
+          <h2 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-xp-text-muted">
+            {t('sidebar.quickAccess')}
+          </h2>
           <div className="flex flex-wrap gap-2">
             {quickAccessFolders.map((folder) => {
               const Icon = folder.icon;
@@ -605,285 +380,110 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
               </span>
             </button>
           </div>
+        </section>
 
-          {/* Recent folders inline */}
-          {recommendedFolders.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {recommendedFolders.map((path) => {
-                const name = path.split(/[\\/]/).pop() || path;
-                return (
-                  <button
-                    key={path}
-                    onClick={() => handleNavigate(path)}
-                    className="group flex items-center gap-2 rounded-md border border-xp-border bg-xp-surface px-3 py-1.5 text-xs transition-colors hover:border-xp-border-light hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
-                    title={path}
-                  >
-                    <span
-                      className="flex-shrink-0"
-                      style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
-                    >
-                      <FolderIcon className="h-3 w-3" />
-                    </span>
-                    <span className="max-w-[140px] truncate text-xp-text-secondary group-hover:text-xp-text">
-                      {name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Recent Files */}
-        {!recentFilesLoading && recentFiles.length > 0 && (
-          <div className="mb-6">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <ClockIcon />
-                <span className="text-sm font-medium text-xp-text">{t('home.recentFiles')}</span>
-              </div>
-              <button
-                onClick={handleClearRecentFiles}
-                className="text-[11px] text-xp-text-muted transition-colors hover:text-xp-error"
-              >
-                {t('home.clearAll')}
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-              {recentFiles.map((file) => (
-                <div
-                  key={`${file.path}-${file.accessed_at}`}
-                  onClick={() => handleRecentFileClick(file)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleRecentFileClick(file);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  className="group relative flex cursor-pointer items-center gap-2.5 rounded-lg border border-xp-border bg-xp-surface px-3 py-2.5 text-left transition-all duration-150 hover:border-xp-border-light hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
-                  title={file.path}
+        {/* Recent */}
+        {hasRecent && (
+          <section className="mb-6">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-[10px] font-semibold uppercase tracking-widest text-xp-text-muted">
+                {t('sidebar.recent')}
+              </h2>
+              {hasRecentFiles && (
+                <button
+                  onClick={handleClearRecentFiles}
+                  className="text-[11px] text-xp-text-muted transition-colors hover:text-xp-error"
                 >
-                  <div
-                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-xp-surface-light"
-                    style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
-                  >
-                    <RecentFileTypeIcon fileType={file.file_type} className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-xp-text">{file.name}</p>
-                    <p className="text-[10px] text-xp-text-muted">
-                      {relativeTime(file.accessed_at, t)}
-                    </p>
-                  </div>
-                  {/* Remove button on hover */}
-                  <button
-                    onClick={(e) => handleRemoveRecentFile(e, file.path)}
-                    className="absolute right-1 top-1 rounded p-0.5 text-xp-text-muted opacity-0 transition-all hover:bg-xp-error/20 hover:text-xp-error group-hover:opacity-100"
-                    title={t('home.removeFromRecent')}
-                  >
-                    <svg
-                      className="h-3 w-3"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* AI Assistant - compact, not flex-1 */}
-        <div className="mt-2 flex flex-col">
-          <div className="flex flex-col overflow-hidden rounded-xl border border-xp-border bg-xp-surface/50">
-            {/* Chat messages area */}
-            <div ref={aiScrollRef} className="max-h-64 overflow-y-auto px-5 pb-2 pt-3">
-              {aiMessages.length === 0 && !aiStreaming && (
-                <div className="flex items-center gap-3 py-2">
-                  <div
-                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-xp-surface-light"
-                    style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
-                  >
-                    <SparklesIcon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-xp-text">{t('home.agentTitle')}</p>
-                    <p className="text-xs text-xp-text-muted">{t('home.agentDescription')}</p>
-                  </div>
-                </div>
+                  {t('home.clearAll')}
+                </button>
               )}
+            </div>
 
-              <div className="space-y-3">
-                {aiMessages.map((msg, i) => (
-                  <div
-                    // eslint-disable-next-line react/no-array-index-key
-                    key={i}
-                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm ${
-                        msg.role === 'user'
-                          ? 'bg-xp-selected text-xp-text'
-                          : 'bg-xp-bg/60 text-xp-text'
-                      }`}
-                    >
-                      {msg.role === 'user' ? (
-                        <span>{msg.content}</span>
-                      ) : (
-                        <MarkdownRenderer content={msg.content} />
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-                {/* Streaming response */}
-                {aiStreaming && (
-                  <div className="flex justify-start">
-                    <div className="max-w-[85%] rounded-lg bg-xp-bg/60 px-3.5 py-2.5 text-sm text-xp-text">
-                      <MarkdownRenderer content={aiStreaming} />
-                    </div>
-                  </div>
-                )}
-
-                {/* Tool calls */}
-                {aiToolCalls.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {aiToolCalls.map((tc) => {
-                      let dotClass = 'animate-pulse bg-xp-text-muted';
-                      if (tc.status === 'completed') {
-                        dotClass = 'bg-xp-green';
-                      } else if (tc.status === 'error' || tc.status === 'denied') {
-                        dotClass = 'bg-xp-red';
-                      }
-                      return (
-                        <span
-                          key={tc.id}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-xp-border bg-xp-bg/60 px-2.5 py-1 text-xs text-xp-text-muted"
-                        >
-                          <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${dotClass}`} />
-                          {tc.name}
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Approval requests */}
-                {aiPendingApprovals.map((tc) => {
-                  let approvalDetail: string;
-                  if (tc.name === 'execute_command') {
-                    approvalDetail = String((tc.input as Record<string, unknown>)?.command || '');
-                  } else if (tc.name === 'write_file' || tc.name === 'delete') {
-                    approvalDetail = String((tc.input as Record<string, unknown>)?.path || '');
-                  } else {
-                    approvalDetail = JSON.stringify(tc.input).slice(0, 80);
-                  }
+            {hasRecentFolders && (
+              <div
+                className={hasRecentFiles ? 'mb-3 flex flex-wrap gap-2' : 'flex flex-wrap gap-2'}
+              >
+                {recommendedFolders.map((path) => {
+                  const name = path.split(/[\\/]/).pop() || path;
                   return (
-                    <div
-                      key={tc.id}
-                      className="rounded-lg border border-xp-yellow/40 bg-xp-yellow/10 p-3"
+                    <button
+                      key={path}
+                      onClick={() => handleNavigate(path)}
+                      className="group flex items-center gap-2 rounded-md border border-xp-border bg-xp-surface px-3 py-1.5 text-xs transition-colors hover:border-xp-border-light hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+                      title={path}
                     >
-                      <p className="mb-1.5 text-xs font-medium text-xp-yellow">
-                        {t('home.approve')}: {tc.name}
-                      </p>
-                      <p className="mb-2 truncate font-mono text-xs text-xp-text-muted">
-                        {approvalDetail}
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleApproval(tc.id, 'allow_once')}
-                          className="rounded border border-xp-green/40 bg-xp-green/15 px-3 py-1 text-xs font-medium text-xp-green transition-colors hover:bg-xp-green/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
-                        >
-                          {t('home.thisTime')}
-                        </button>
-                        <button
-                          onClick={() => handleApproval(tc.id, 'allow_always')}
-                          className="rounded bg-xp-fill px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
-                        >
-                          {t('home.always')}
-                        </button>
-                        <button
-                          onClick={() => handleApproval(tc.id, 'deny_always')}
-                          className="rounded border border-xp-border bg-xp-surface px-3 py-1 text-xs text-xp-text transition-colors hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
-                        >
-                          {t('home.never')}
-                        </button>
-                      </div>
-                    </div>
+                      <span
+                        className="flex-shrink-0"
+                        style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
+                      >
+                        <FolderIcon className="h-3 w-3" />
+                      </span>
+                      <span className="max-w-[140px] truncate text-xp-text-secondary group-hover:text-xp-text">
+                        {name}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
-            </div>
+            )}
 
-            {/* Input area - pinned at bottom */}
-            <div className="flex-shrink-0 border-t border-xp-border p-4">
-              <div className="flex items-center gap-3">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    value={aiInput}
-                    onChange={(e) => setAiInput(e.target.value)}
+            {hasRecentFiles && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+                {recentFiles.map((file) => (
+                  <div
+                    key={`${file.path}-${file.accessed_at}`}
+                    onClick={() => handleRecentFileClick(file)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
+                      if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        handleAiSend();
+                        handleRecentFileClick(file);
                       }
                     }}
-                    placeholder={t('home.askAnything')}
-                    disabled={aiRunning}
-                    className="w-full rounded-lg border border-xp-border bg-xp-field py-2.5 pl-4 pr-20 text-sm text-xp-text placeholder-xp-text-muted transition-colors focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus disabled:opacity-50"
-                  />
-                  <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                    {aiRunning ? (
-                      <button
-                        onClick={() => AgentService.cancelSession()}
-                        className="rounded-md bg-xp-error/20 px-2.5 py-1 text-xs text-xp-error transition-colors hover:bg-xp-error/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
-                      >
-                        {t('home.stop')}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={handleAiSend}
-                        disabled={!aiInput.trim()}
-                        className="rounded-md bg-xp-fill px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus disabled:opacity-30"
-                      >
-                        {t('home.send')}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-              {aiMessages.length === 0 && (
-                <div className="mt-2.5 flex gap-2">
-                  {[
-                    t('home.suggestionListRecent'),
-                    t('home.suggestionOrganize'),
-                    t('home.suggestionLargeFiles'),
-                  ].map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      onClick={() => {
-                        setAiInput(suggestion);
-                      }}
-                      className="rounded-md border border-xp-border bg-xp-surface px-2.5 py-1 text-xs text-xp-text-secondary transition-colors hover:border-xp-border-light hover:bg-xp-surface-light hover:text-xp-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+                    role="button"
+                    tabIndex={0}
+                    className="group relative flex cursor-pointer items-center gap-2.5 rounded-lg border border-xp-border bg-xp-surface px-3 py-2.5 text-left transition-all duration-150 hover:border-xp-border-light hover:bg-xp-surface-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
+                    title={file.path}
+                  >
+                    <div
+                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-xp-surface-light"
+                      style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
                     >
-                      {suggestion}
+                      <RecentFileTypeIcon fileType={file.file_type} className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-xp-text">{file.name}</p>
+                      <p className="text-[10px] text-xp-text-muted">
+                        {relativeTime(file.accessed_at, t)}
+                      </p>
+                    </div>
+                    {/* Remove button on hover */}
+                    <button
+                      onClick={(e) => handleRemoveRecentFile(e, file.path)}
+                      className="absolute right-1 top-1 rounded p-0.5 text-xp-text-muted opacity-0 transition-all hover:bg-xp-error/20 hover:text-xp-error group-hover:opacity-100"
+                      title={t('home.removeFromRecent')}
+                    >
+                      <svg
+                        className="h-3 w-3"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* AI Assistant — shown only when advanced features are enabled */}
+        {advanced && <HomeAgentChat currentPath={userDirectories?.home || ROOT_PATH} />}
       </div>
     </div>
   );
