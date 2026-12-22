@@ -106,7 +106,7 @@
     "closeWindow": "Close window",
     "more": "More actions",
     "togglePreview": "Show or hide the side panel",
-    "bottomPanel": "Terminal and output",
+    "bottomPanel": "Bottom panel",
     "settings": "Settings",
     "panels": {
       "title": "Panels",

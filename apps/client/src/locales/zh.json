@@ -106,7 +106,7 @@
     "closeWindow": "关闭窗口",
     "more": "更多操作",
     "togglePreview": "显示或隐藏侧面板",
-    "bottomPanel": "终端和输出",
+    "bottomPanel": "底部面板",
     "settings": "设置",
     "panels": {
       "title": "面板",

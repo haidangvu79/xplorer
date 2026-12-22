@@ -1,7 +1,8 @@
 import { useCallback, useRef } from 'react';
+import { useLocation } from 'wouter';
 import { TauriAPI } from '@/lib/tauri-api';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
-import { PATH_SEPARATOR } from '@/lib/constants';
+import { PATH_SEPARATOR, ROUTES } from '@/lib/constants';
 import type { TabItem, EditorGroup } from '@/types/split-view';
 import type { SplitLayoutHook } from '@/hooks/use-split-layout';
 
@@ -13,6 +14,7 @@ export interface NavigationActionsDeps {
 
 export const useNavigationActions = (deps: NavigationActionsDeps) => {
   const { currentPath, splitLayoutRef, activeGroupRef } = deps;
+  const [, setLocation] = useLocation();
   const navigateToPathRef = useRef<(path: string) => void>(() => {});
 
   const setCurrentPath = useCallback(
@@ -28,6 +30,11 @@ export const useNavigationActions = (deps: NavigationActionsDeps) => {
 
   const navigateWithHistory = useCallback(
     (newPath: string, _addToHistory: boolean = true) => {
+      // Settings is its own page, not a folder a tab can show
+      if (newPath === ROUTES.SETTINGS) {
+        setLocation('/settings');
+        return;
+      }
       if (newPath === currentPath) return;
 
       const ag = activeGroupRef.current;
@@ -81,7 +88,7 @@ export const useNavigationActions = (deps: NavigationActionsDeps) => {
         }
       }
     },
-    [currentPath, splitLayoutRef, activeGroupRef],
+    [currentPath, splitLayoutRef, activeGroupRef, setLocation],
   );
 
   const navigateUp = useCallback(() => {

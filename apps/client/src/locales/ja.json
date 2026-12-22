@@ -106,7 +106,7 @@
     "closeWindow": "ウィンドウを閉じる",
     "more": "その他の操作",
     "togglePreview": "サイドパネルの表示/非表示",
-    "bottomPanel": "ターミナルと出力",
+    "bottomPanel": "下部パネル",
     "settings": "設定",
     "panels": {
       "title": "パネル",
