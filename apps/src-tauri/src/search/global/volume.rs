@@ -116,22 +116,33 @@ fn is_removable(root: &str) -> bool {
     cfg!(target_os = "macos") && root.starts_with("/Volumes/")
 }
 
-/// One line of the mount table.
+/// One line of the mount table. The monitor compares these to see whether a disk
+/// was swapped, so only what identifies the mount belongs here, not its free space.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mount {
     pub on: String,
     pub from: String,
     pub device: u64,
     pub local: bool,
-    pub total_bytes: u64,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Space {
+    pub total: u64,
     /// Free for this user, as Finder and `df` count it.
-    pub free_bytes: u64,
+    pub free: u64,
 }
 
 /// Mounted file systems, from the kernel's cached table: this never waits for
 /// a disk or a network share. Empty if it is not available.
 #[cfg(target_os = "macos")]
 pub fn mounts() -> Vec<Mount> {
+    mounts_with_space().into_iter().map(|(m, _)| m).collect()
+}
+
+/// `mounts`, with the space on each disk from the same cached table.
+#[cfg(target_os = "macos")]
+pub fn mounts_with_space() -> Vec<(Mount, Space)> {
     let text = |raw: &[libc::c_char]| {
         let bytes: Vec<u8> = raw
             .iter()
@@ -157,14 +168,20 @@ pub fn mounts() -> Vec<Mount> {
     }
     table
         .iter()
-        .map(|m| Mount {
-            on: text(&m.f_mntonname),
-            from: text(&m.f_mntfromname),
-            // SAFETY: `fsid_t` is two 32-bit integers with private names.
-            device: unsafe { std::mem::transmute::<libc::fsid_t, [u32; 2]>(m.f_fsid) }[0] as u64,
-            local: m.f_flags & libc::MNT_LOCAL as u32 != 0,
-            total_bytes: m.f_blocks * u64::from(m.f_bsize),
-            free_bytes: m.f_bavail * u64::from(m.f_bsize),
+        .map(|m| {
+            let mount = Mount {
+                on: text(&m.f_mntonname),
+                from: text(&m.f_mntfromname),
+                // SAFETY: `fsid_t` is two 32-bit integers with private names.
+                device: unsafe { std::mem::transmute::<libc::fsid_t, [u32; 2]>(m.f_fsid) }[0]
+                    as u64,
+                local: m.f_flags & libc::MNT_LOCAL as u32 != 0,
+            };
+            let space = Space {
+                total: m.f_blocks * u64::from(m.f_bsize),
+                free: m.f_bavail * u64::from(m.f_bsize),
+            };
+            (mount, space)
         })
         .collect()
 }
@@ -200,16 +217,14 @@ mod tests {
     fn mount_table_has_the_startup_disk_and_picks_the_deepest_mount() {
         let real = mounts();
         assert!(mount_of(&real, "/Applications").is_some_and(|m| m.local));
-        assert!(
-            mount_of(&real, "/").is_some_and(|m| m.free_bytes > 0 && m.free_bytes <= m.total_bytes)
-        );
+        assert!(mounts_with_space()
+            .iter()
+            .any(|(m, s)| m.on == "/" && s.free > 0 && s.free <= s.total));
         let m = |on: &str| Mount {
             on: on.into(),
             from: String::new(),
             device: 1,
             local: true,
-            total_bytes: 0,
-            free_bytes: 0,
         };
         let table = [m("/"), m("/Volumes/USB"), m("/Volumes/USB 2")];
         let at = |p: &str| mount_of(&table, p).unwrap().on.clone();

@@ -60,19 +60,20 @@ pub async fn list_drives() -> Result<Vec<DriveInfo>, String> {
 
     #[cfg(target_os = "macos")]
     {
-        use crate::search::global::volume::{mount_of, mounts};
+        use crate::search::global::volume::{mount_of, mounts_with_space, Mount, Space};
         // The kernel's cached table: a network share that stopped answering
         // cannot block the drive list.
-        let table = mounts();
+        let (table, spaces): (Vec<Mount>, Vec<Space>) = mounts_with_space().into_iter().unzip();
         let drive = |label: String, path: String| {
-            let (total_space, free_space) =
-                mount_of(&table, &path).map_or((0, 0), |m| (m.total_bytes, m.free_bytes));
+            let space = mount_of(&table, &path)
+                .and_then(|m| table.iter().position(|t| t == m))
+                .map_or_else(Space::default, |i| spaces[i]);
             DriveInfo {
                 letter: String::new(),
                 label,
                 path,
-                total_space,
-                free_space,
+                total_space: space.total,
+                free_space: space.free,
             }
         };
         let mut drives = vec![drive("Macintosh HD".to_string(), "/".to_string())];
