@@ -11,6 +11,7 @@ import {
   captureFileForUndo,
   undoFileAction,
   isAlwaysAllowed,
+  isBatchApprovable,
   isReadOnlyAction,
   isAlwaysAskAction,
   setAlwaysAllowed,
@@ -254,7 +255,7 @@ export const useChatActions = (
       const msg = messagesRef.current?.[messageIndex];
       if (!msg?.fileActions) return;
       for (const pa of msg.fileActions) {
-        if (pa.status === 'pending' && !isReadOnlyAction(pa.action.action)) {
+        if (isBatchApprovable(pa)) {
           // Security check before execution
           const secCheck = checkAndLogSecurity(pa.action.action, pa.action.path, {
             destination: pa.action.destination,

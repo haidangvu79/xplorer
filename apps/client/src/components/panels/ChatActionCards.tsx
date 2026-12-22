@@ -36,6 +36,7 @@ import {
   type FileActionType,
   type PendingFileAction,
   basename,
+  isBatchApprovable,
   isReadOnlyAction,
   canUndoAction,
 } from './chat-file-actions';
@@ -765,9 +766,7 @@ export const BatchActionCard = ({
   onRejectAll,
   onAlwaysAllow,
 }: BatchActionCardProps) => {
-  const pendingMutating = actions.filter(
-    (a) => a.status === 'pending' && !isReadOnlyAction(a.action.action),
-  );
+  const pendingMutating = actions.filter(isBatchApprovable);
 
   // Don't render batch card if nothing pending
   if (pendingMutating.length === 0) return null;

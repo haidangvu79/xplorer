@@ -131,6 +131,10 @@ export const isReadOnlyAction = (actionType: string): boolean => READONLY_ACTION
 export const isAlwaysAskAction = (actionType: string): boolean =>
   ALWAYS_ASK_ACTIONS.has(actionType);
 
+/** Waiting for an answer that "Allow all" may give. Commands are approved one by one. */
+export const isBatchApprovable = ({ status, action }: PendingFileAction): boolean =>
+  status === 'pending' && !isReadOnlyAction(action.action) && !isAlwaysAskAction(action.action);
+
 // ---------------------------------------------------------------------------
 // All valid action strings for regex matching
 // ---------------------------------------------------------------------------

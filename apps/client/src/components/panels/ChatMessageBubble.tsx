@@ -8,7 +8,7 @@ import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { FileActionCard, BatchActionCard } from './ChatActionCards';
 import { CommandActionCard } from './ChatCommandCard';
 import ChatErrorBoundary from './ChatErrorBoundary';
-import { type PendingFileAction, isReadOnlyAction } from './chat-file-actions';
+import { type PendingFileAction, isBatchApprovable } from './chat-file-actions';
 import { type ChatMessage } from './chat-history';
 
 // ---------------------------------------------------------------------------
@@ -40,8 +40,7 @@ interface ChatMessageBubbleProps {
 // ---------------------------------------------------------------------------
 
 const getPendingMutatingCount = (msg: RuntimeChatMessage): number =>
-  msg.fileActions?.filter((a) => a.status === 'pending' && !isReadOnlyAction(a.action.action))
-    .length ?? 0;
+  msg.fileActions?.filter(isBatchApprovable).length ?? 0;
 
 // ---------------------------------------------------------------------------
 // Image thumbnail strip & lightbox
