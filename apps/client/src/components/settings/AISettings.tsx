@@ -166,7 +166,7 @@ const AISettings = ({
               placeholder="anthropic/claude-sonnet-4"
               className="h-9 w-full rounded-md border border-xp-border bg-xp-bg px-3 font-mono text-sm text-xp-text transition-colors hover:border-xp-text-secondary focus:border-xp-focus focus:outline-none focus:ring-1 focus:ring-xp-focus"
             />
-            <div className="mt-1 text-[10px] text-xp-text-muted">
+            <div className="mt-1 text-2xs text-xp-text-muted">
               {t('settings.ai.cloudModelHint')}
             </div>
           </div>
@@ -537,7 +537,7 @@ const AISettings = ({
             onChange={(e) => updateAgentSetting('max_turns', Number(e.target.value))}
             className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-xp-border accent-xp-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-xp-fill [&::-webkit-slider-thumb]:shadow-sm"
           />
-          <div className="mt-1 flex justify-between text-[10px] text-xp-text-muted">
+          <div className="mt-1 flex justify-between text-2xs text-xp-text-muted">
             <span>5</span>
             <span>50</span>
           </div>
@@ -587,7 +587,7 @@ const AISettings = ({
               onChange={(e) => updateAgentSetting('thinking_budget', Number(e.target.value))}
               className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-xp-border accent-xp-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-xp-fill [&::-webkit-slider-thumb]:shadow-sm"
             />
-            <div className="mt-1 flex justify-between text-[10px] text-xp-text-muted">
+            <div className="mt-1 flex justify-between text-2xs text-xp-text-muted">
               <span>5K</span>
               <span>50K</span>
             </div>

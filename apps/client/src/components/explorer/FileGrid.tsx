@@ -778,9 +778,7 @@ const FileGrid = ({
           {fileGroups.map((group) => (
             <div key={group.group}>
               <div className="sticky top-0 z-10 border-b border-xp-border bg-xp-surface/80 px-3 py-2 backdrop-blur-sm">
-                <span className="text-xs font-semibold uppercase tracking-wide text-xp-text-muted">
-                  {group.group}
-                </span>
+                <span className="text-xs font-medium text-xp-text-muted">{group.group}</span>
                 <span className="ml-2 text-xs text-xp-text-muted">({group.files.length})</span>
               </div>
               <div className={`${getGridLayout()} p-2`}>{group.files.map(renderFileItem)}</div>

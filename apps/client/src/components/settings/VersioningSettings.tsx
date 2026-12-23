@@ -184,7 +184,7 @@ const VersioningSettings = () => {
         <div className="px-4 py-4 text-center">
           <FolderOpen size={24} className="mx-auto mb-2 text-xp-text-secondary/40" />
           <p className="text-xs text-xp-text-secondary">{t('settings.versioning.noDirsTracked')}</p>
-          <p className="mt-0.5 text-[11px] text-xp-text-muted">
+          <p className="mt-0.5 text-2xs text-xp-text-muted">
             {t('settings.versioning.noDirsTrackedHint')}
           </p>
         </div>

@@ -160,7 +160,7 @@ const TabBar = ({
           <span>{tab.label}</span>
           {tab.count > 0 && (
             <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${
+              className={`rounded-full px-1.5 py-0.5 text-2xs font-semibold leading-none ${
                 activeTab === tab.id
                   ? 'bg-xp-bg text-xp-text'
                   : 'bg-xp-surface-light text-xp-text-muted'
@@ -556,7 +556,7 @@ const AnnotationsTab = ({ filePath }: { filePath: string }) => {
 
               {resolvedAnnotations.length > 0 && (
                 <div className="space-y-1">
-                  <p className="pt-1 text-xs font-medium uppercase tracking-wide text-xp-text-muted">
+                  <p className="pt-1 text-xs font-medium text-xp-text-muted">
                     Resolved ({resolvedAnnotations.length})
                   </p>
                   {resolvedAnnotations.map((a) => (
@@ -743,15 +743,9 @@ const MetadataTab = ({ filePath, onClose }: { filePath: string; onClose: () => v
           return (
             <>
               <div className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 px-1">
-                <span className="text-xs font-medium uppercase tracking-wide text-xp-text-muted">
-                  Key
-                </span>
-                <span className="text-xs font-medium uppercase tracking-wide text-xp-text-muted">
-                  Value
-                </span>
-                <span className="text-xs font-medium uppercase tracking-wide text-xp-text-muted">
-                  Type
-                </span>
+                <span className="text-xs font-medium text-xp-text-muted">Key</span>
+                <span className="text-xs font-medium text-xp-text-muted">Value</span>
+                <span className="text-xs font-medium text-xp-text-muted">Type</span>
                 <span />
               </div>
 

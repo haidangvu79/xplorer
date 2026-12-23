@@ -38,11 +38,9 @@ const RenamePreviewList = ({
       >
         <label
           style={{
-            fontSize: 12,
+            fontSize: '0.8125rem',
             fontWeight: 500,
             color: 'var(--xp-text-muted)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
           }}
         >
           {results ? 'Results' : 'Preview'}
@@ -52,7 +50,7 @@ const RenamePreviewList = ({
             display: 'flex',
             alignItems: 'center',
             gap: 12,
-            fontSize: 11,
+            fontSize: '0.75rem',
             color: 'var(--xp-text-muted)',
           }}
         >
@@ -82,7 +80,7 @@ const RenamePreviewList = ({
         }}
       >
         <div style={{ maxHeight: 280, overflowY: 'auto' }}>
-          <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', fontSize: '0.8125rem', borderCollapse: 'collapse' }}>
             <thead>
               <tr
                 style={{
@@ -98,7 +96,7 @@ const RenamePreviewList = ({
                     padding: '8px 10px',
                     color: 'var(--xp-text-muted)',
                     fontWeight: 500,
-                    fontSize: 11,
+                    fontSize: '0.75rem',
                     borderBottom: '1px solid var(--xp-border)',
                     width: '42%',
                   }}
@@ -111,7 +109,7 @@ const RenamePreviewList = ({
                     padding: '8px 4px',
                     color: 'var(--xp-text-muted)',
                     fontWeight: 500,
-                    fontSize: 11,
+                    fontSize: '0.75rem',
                     borderBottom: '1px solid var(--xp-border)',
                     width: '30px',
                   }}
@@ -122,7 +120,7 @@ const RenamePreviewList = ({
                     padding: '8px 10px',
                     color: 'var(--xp-text-muted)',
                     fontWeight: 500,
-                    fontSize: 11,
+                    fontSize: '0.75rem',
                     borderBottom: '1px solid var(--xp-border)',
                     width: '42%',
                   }}
@@ -135,7 +133,7 @@ const RenamePreviewList = ({
                     padding: '8px 10px',
                     color: 'var(--xp-text-muted)',
                     fontWeight: 500,
-                    fontSize: 11,
+                    fontSize: '0.75rem',
                     borderBottom: '1px solid var(--xp-border)',
                     width: '40px',
                   }}
@@ -174,7 +172,7 @@ const RenamePreviewList = ({
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            fontSize: 12,
+            fontSize: '0.8125rem',
             color: 'var(--xp-orange)',
           }}
         >
@@ -195,7 +193,7 @@ const RenamePreviewList = ({
               <div
                 key={r.original_name}
                 style={{
-                  fontSize: 11,
+                  fontSize: '0.75rem',
                   color: 'var(--xp-red)',
                   backgroundColor: 'color-mix(in srgb, var(--xp-red) 12%, transparent)',
                   padding: '4px 10px',
@@ -235,12 +233,15 @@ const PreviewRow = ({ item, index, totalCount, isConflict, isResult }: PreviewRo
   let statusCell: React.ReactNode;
   if (isResult) {
     statusCell = item.success ? (
-      <span style={{ color: 'var(--xp-green)', fontSize: 11, fontWeight: 600 }} title="Success">
+      <span
+        style={{ color: 'var(--xp-green)', fontSize: '0.75rem', fontWeight: 600 }}
+        title="Success"
+      >
         OK
       </span>
     ) : (
       <span
-        style={{ color: 'var(--xp-red)', fontSize: 11, fontWeight: 600, cursor: 'help' }}
+        style={{ color: 'var(--xp-red)', fontSize: '0.75rem', fontWeight: 600, cursor: 'help' }}
         title={item.error || 'Failed'}
       >
         ERR
@@ -302,7 +303,7 @@ const PreviewRow = ({ item, index, totalCount, isConflict, isResult }: PreviewRo
         style={{
           padding: '6px 10px',
           fontFamily: 'monospace',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           color: 'var(--xp-text)',
           maxWidth: 0,
           overflow: 'hidden',
@@ -320,7 +321,7 @@ const PreviewRow = ({ item, index, totalCount, isConflict, isResult }: PreviewRo
           padding: '6px 4px',
           textAlign: 'center',
           color: nameChanged ? 'var(--xp-accent-text)' : 'var(--xp-text-muted)',
-          fontSize: 14,
+          fontSize: '0.875rem',
         }}
       >
         {nameChanged ? '\u2192' : '='}
@@ -331,7 +332,7 @@ const PreviewRow = ({ item, index, totalCount, isConflict, isResult }: PreviewRo
         style={{
           padding: '6px 10px',
           fontFamily: 'monospace',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           color: nameChanged ? 'var(--xp-text)' : 'var(--xp-text-muted)',
           maxWidth: 0,
           overflow: 'hidden',

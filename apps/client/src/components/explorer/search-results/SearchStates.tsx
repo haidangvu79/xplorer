@@ -31,7 +31,7 @@ export const SearchStatusBar = ({
   <div
     style={{
       padding: '4px 8px',
-      fontSize: '10px',
+      fontSize: '0.75rem',
       color: 'var(--xp-text-muted)',
       borderBottom: '1px solid var(--xp-border)',
       display: 'flex',
@@ -71,10 +71,10 @@ export const EmptyState = ({ searchMode }: { searchMode: SearchMode }) => (
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
-        <span style={{ fontSize: '12px', textAlign: 'center' }}>
+        <span style={{ fontSize: '0.8125rem', textAlign: 'center' }}>
           Type to search files and folders
         </span>
-        <span style={{ fontSize: '10px', opacity: 0.7, textAlign: 'center' }}>
+        <span style={{ fontSize: '0.75rem', opacity: 0.7, textAlign: 'center' }}>
           Ctrl+Shift+F to toggle this panel
         </span>
       </>
@@ -97,10 +97,10 @@ export const EmptyState = ({ searchMode }: { searchMode: SearchMode }) => (
           <path d="M3 5h4" />
           <path d="M17 19h4" />
         </svg>
-        <span style={{ fontSize: '12px', textAlign: 'center' }}>AI-powered search</span>
+        <span style={{ fontSize: '0.8125rem', textAlign: 'center' }}>AI-powered search</span>
         <span
           style={{
-            fontSize: '10px',
+            fontSize: '0.75rem',
             opacity: 0.7,
             textAlign: 'center',
             maxWidth: '200px',
@@ -145,10 +145,10 @@ export const FiltersUnavailableState = () => {
         <line x1="12" y1="8" x2="12" y2="12" />
         <line x1="12" y1="16" x2="12.01" y2="16" />
       </svg>
-      <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--xp-text)' }}>
+      <span style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--xp-text)' }}>
         {t('search.filters.unavailableTitle')}
       </span>
-      <span style={{ fontSize: '11px', opacity: 0.8, maxWidth: '220px' }}>
+      <span style={{ fontSize: '0.75rem', opacity: 0.8, maxWidth: '220px' }}>
         {t('search.filters.unavailableHint')}
       </span>
     </div>
@@ -202,11 +202,11 @@ export const NoResultsState = ({
         <line x1="21" y1="21" x2="16.65" y2="16.65" />
         <line x1="8" y1="11" x2="14" y2="11" />
       </svg>
-      <span style={{ fontSize: '12px', textAlign: 'center' }}>
+      <span style={{ fontSize: '0.8125rem', textAlign: 'center' }}>
         {trimmed ? <>No files matching &apos;{query}&apos;</> : t('search.filters.noMatchingFiles')}
       </span>
       {trimmed && hint && (
-        <span style={{ fontSize: '11px', maxWidth: '220px', textAlign: 'center' }}>{hint}</span>
+        <span style={{ fontSize: '0.75rem', maxWidth: '220px', textAlign: 'center' }}>{hint}</span>
       )}
       {searchMode === 'local' && onSearchContents && (
         <button
@@ -215,7 +215,7 @@ export const NoResultsState = ({
           disabled={isContentSearching}
           style={{
             marginTop: '4px',
-            fontSize: '11px',
+            fontSize: '0.75rem',
             color: 'var(--xp-accent-text)',
             background: 'none',
             border: '1px solid var(--xp-border)',
@@ -261,7 +261,7 @@ export const NoResultsState = ({
           onClick={onSwitchToAi}
           style={{
             marginTop: '4px',
-            fontSize: '11px',
+            fontSize: '0.75rem',
             color: '#a855f7',
             background: 'none',
             border: 'none',

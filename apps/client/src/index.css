@@ -1039,7 +1039,7 @@ html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
 
 .file-list-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5rem 7.5rem 10rem;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 7.5rem 10rem;
   align-items: center;
   column-gap: 0.75rem;
 }
@@ -1056,7 +1056,7 @@ html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
   }
 
   .file-list-row {
-    grid-template-columns: minmax(0, 1fr) 5rem 10rem;
+    grid-template-columns: minmax(0, 1fr) 4.5rem 10rem;
   }
 }
 
@@ -1066,6 +1066,6 @@ html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
   }
 
   .file-list-row {
-    grid-template-columns: minmax(0, 1fr) 5rem;
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
   }
 }

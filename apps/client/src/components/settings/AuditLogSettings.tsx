@@ -192,7 +192,7 @@ const AuditLogSettings = () => {
         <div className="overflow-hidden rounded-lg border border-xp-border">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-xp-surface-light/50 text-xs uppercase tracking-wider text-xp-text-secondary">
+              <tr className="bg-xp-surface-light/50 text-xs text-xp-text-secondary">
                 <th className="px-3 py-2 text-left font-medium">
                   {t('settings.audit.colTimestamp')}
                 </th>

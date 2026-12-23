@@ -77,6 +77,11 @@ export default {
         'xp-blue': xpColor('accent-text'),
         'xp-blue-dark': xpColor('accent-text'),
       },
+      // Small text for everything but the main lines, which are "sm" (14px).
+      fontSize: {
+        '2xs': ['0.75rem', '1rem'],
+        xs: ['0.8125rem', '1.125rem'],
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',

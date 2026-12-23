@@ -57,11 +57,9 @@ export const ContentSearchResults = ({
       <div
         style={{
           padding: '6px 8px',
-          fontSize: '10px',
+          fontSize: '0.75rem',
           fontWeight: 600,
           color: 'var(--xp-text-muted)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
           borderBottom: '1px solid var(--xp-border)',
           background: 'rgba(var(--xp-blue-rgb), 0.05)',
         }}
@@ -76,7 +74,7 @@ export const ContentSearchResults = ({
             style={{
               width: '100%',
               padding: '4px 8px',
-              fontSize: '11px',
+              fontSize: '0.75rem',
               fontWeight: 500,
               color: 'var(--xp-accent-text)',
               background: 'rgba(var(--xp-blue-rgb), 0.08)',
@@ -117,7 +115,7 @@ export const ContentSearchResults = ({
               style={{
                 width: '100%',
                 padding: '2px 8px 2px 24px',
-                fontSize: '11px',
+                fontSize: '0.75rem',
                 color: 'var(--xp-text)',
                 background: 'none',
                 border: 'none',
@@ -136,7 +134,7 @@ export const ContentSearchResults = ({
               <span
                 style={{
                   color: 'var(--xp-text-muted)',
-                  fontSize: '10px',
+                  fontSize: '0.75rem',
                   minWidth: '32px',
                   textAlign: 'right',
                   flexShrink: 0,
@@ -151,7 +149,7 @@ export const ContentSearchResults = ({
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
                   fontFamily: 'monospace',
-                  fontSize: '11px',
+                  fontSize: '0.75rem',
                 }}
               >
                 {highlightContent(match.content.trim())}

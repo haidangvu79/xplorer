@@ -57,21 +57,21 @@
     "downloading": "Downloading update..."
   },
   "sidebar": {
-    "quickAccess": "QUICK ACCESS",
+    "quickAccess": "Quick Access",
     "home": "Home",
     "documents": "Documents",
     "downloads": "Downloads",
     "desktop": "Desktop",
     "pictures": "Pictures",
     "icloudDrive": "iCloud Drive",
-    "recent": "RECENT",
-    "favorites": "FAVORITES",
+    "recent": "Recent",
+    "favorites": "Favorites",
     "noBookmarks": "No bookmarks yet",
-    "collections": "FILTERS",
+    "collections": "Filters",
     "noCollections": "No filters yet",
-    "drives": "DRIVES",
-    "volumes": "VOLUMES",
-    "fileTree": "FILE TREE",
+    "drives": "Drives",
+    "volumes": "Volumes",
+    "fileTree": "File Tree",
     "navigateTo": "Navigate to {{label}} folder"
   },
   "topBar": {

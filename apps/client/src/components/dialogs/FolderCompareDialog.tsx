@@ -114,7 +114,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 6,
   backgroundColor: 'var(--xp-field)',
   color: 'var(--xp-text)',
-  fontSize: 13,
+  fontSize: '0.875rem',
 };
 
 const btnSecondary: React.CSSProperties = {
@@ -124,7 +124,7 @@ const btnSecondary: React.CSSProperties = {
   backgroundColor: 'transparent',
   color: 'var(--xp-text)',
   cursor: 'pointer',
-  fontSize: 13,
+  fontSize: '0.875rem',
   transition: 'background-color 0.15s',
 };
 
@@ -135,7 +135,7 @@ const btnPrimary: React.CSSProperties = {
   backgroundColor: 'var(--xp-fill)',
   color: '#fff',
   cursor: 'pointer',
-  fontSize: 13,
+  fontSize: '0.875rem',
   fontWeight: 500,
   transition: 'opacity 0.15s',
 };
@@ -147,7 +147,7 @@ const summaryBarStyle: React.CSSProperties = {
   padding: '10px 14px',
   borderRadius: 6,
   backgroundColor: 'var(--xp-bg)',
-  fontSize: 12,
+  fontSize: '0.8125rem',
   color: 'var(--xp-text-muted)',
   marginBottom: 12,
 };
@@ -161,7 +161,7 @@ const filterBarStyle: React.CSSProperties = {
 const tableStyle: React.CSSProperties = {
   width: '100%',
   borderCollapse: 'collapse',
-  fontSize: 12,
+  fontSize: '0.8125rem',
 };
 
 const thStyle: React.CSSProperties = {
@@ -215,7 +215,7 @@ const statusBadge = (status: ResultRow['status'], t: (key: string) => string): R
         display: 'inline-block',
         padding: '2px 8px',
         borderRadius: 4,
-        fontSize: 11,
+        fontSize: '0.75rem',
         fontWeight: 500,
         backgroundColor: s.bg,
         color: s.fg,
@@ -493,7 +493,7 @@ const FolderCompareDialog = ({
     backgroundColor: filter === mode ? 'var(--xp-fill)' : 'transparent',
     color: filter === mode ? '#fff' : 'var(--xp-text-muted)',
     borderColor: filter === mode ? 'var(--xp-fill)' : 'var(--xp-border)',
-    fontSize: 12,
+    fontSize: '0.8125rem',
     padding: '4px 12px',
   });
 
@@ -534,7 +534,7 @@ const FolderCompareDialog = ({
               <label
                 style={{
                   display: 'block',
-                  fontSize: 12,
+                  fontSize: '0.8125rem',
                   fontWeight: 500,
                   color: 'var(--xp-text-muted)',
                   marginBottom: 4,
@@ -571,7 +571,7 @@ const FolderCompareDialog = ({
               <label
                 style={{
                   display: 'block',
-                  fontSize: 12,
+                  fontSize: '0.8125rem',
                   fontWeight: 500,
                   color: 'var(--xp-text-muted)',
                   marginBottom: 4,
@@ -646,7 +646,14 @@ const FolderCompareDialog = ({
 
           {/* Error state */}
           {error && (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--xp-red)', fontSize: 13 }}>
+            <div
+              style={{
+                padding: 16,
+                textAlign: 'center',
+                color: 'var(--xp-red)',
+                fontSize: '0.875rem',
+              }}
+            >
               {error}
             </div>
           )}
@@ -672,7 +679,7 @@ const FolderCompareDialog = ({
                   animation: 'spin 0.6s linear infinite',
                 }}
               />
-              <span style={{ marginLeft: 10, color: 'var(--xp-text-muted)', fontSize: 13 }}>
+              <span style={{ marginLeft: 10, color: 'var(--xp-text-muted)', fontSize: '0.875rem' }}>
                 {t('dialogs.folderCompare.comparingFolders')}
               </span>
             </div>
@@ -813,7 +820,7 @@ const FolderCompareDialog = ({
                               ...tdStyle,
                               textAlign: 'right',
                               fontFamily: 'monospace',
-                              fontSize: 11,
+                              fontSize: '0.75rem',
                             }}
                           >
                             {row.leftSize != null ? formatFileSize(row.leftSize) : '\u2014'}
@@ -823,15 +830,15 @@ const FolderCompareDialog = ({
                               ...tdStyle,
                               textAlign: 'right',
                               fontFamily: 'monospace',
-                              fontSize: 11,
+                              fontSize: '0.75rem',
                             }}
                           >
                             {row.rightSize != null ? formatFileSize(row.rightSize) : '\u2014'}
                           </td>
-                          <td style={{ ...tdStyle, fontSize: 11 }}>
+                          <td style={{ ...tdStyle, fontSize: '0.75rem' }}>
                             {row.leftModified != null ? formatDate(row.leftModified) : '\u2014'}
                           </td>
-                          <td style={{ ...tdStyle, fontSize: 11 }}>
+                          <td style={{ ...tdStyle, fontSize: '0.75rem' }}>
                             {row.rightModified != null ? formatDate(row.rightModified) : '\u2014'}
                           </td>
                           <td style={tdStyle}>
@@ -841,7 +848,7 @@ const FolderCompareDialog = ({
                                 style={{
                                   ...btnSecondary,
                                   padding: '2px 8px',
-                                  fontSize: 11,
+                                  fontSize: '0.75rem',
                                   border: '1px solid var(--xp-border)',
                                 }}
                                 title={t('dialogs.folderCompare.diffViewerTitle')}

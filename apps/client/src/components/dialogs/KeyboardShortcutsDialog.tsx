@@ -77,7 +77,7 @@ const styles = {
     margin: 0,
   },
   badge: {
-    fontSize: '11px',
+    fontSize: '0.75rem',
     fontWeight: 500,
     color: 'var(--xp-text-secondary)',
     backgroundColor: 'var(--xp-surface-light)',
@@ -108,7 +108,7 @@ const styles = {
     border: '1px solid var(--xp-border)',
     backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     padding: '0 12px 0 36px',
     transition: 'border-color 150ms',
   },
@@ -130,10 +130,8 @@ const styles = {
     alignItems: 'center',
     gap: '8px',
     padding: '12px 0 6px',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     fontWeight: 600,
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.5px',
   },
   categoryDot: {
     width: '6px',
@@ -151,7 +149,7 @@ const styles = {
     gap: '12px',
   },
   shortcutLabel: {
-    fontSize: '13px',
+    fontSize: '0.875rem',
     color: 'var(--xp-text)',
     flex: 1,
     minWidth: 0,
@@ -171,7 +169,7 @@ const styles = {
     justifyContent: 'center',
     padding: '2px 7px',
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-    fontSize: '11px',
+    fontSize: '0.75rem',
     fontWeight: 500,
     color: 'var(--xp-text-secondary)',
     backgroundColor: 'var(--xp-surface-light)',
@@ -182,7 +180,7 @@ const styles = {
     boxShadow: '0 1px 0 var(--xp-border)',
   },
   kbdPlus: {
-    fontSize: '10px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
     opacity: 0.5,
   },
@@ -190,7 +188,7 @@ const styles = {
     textAlign: 'center' as const,
     padding: '32px 0',
     color: 'var(--xp-text-secondary)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
   },
   footer: {
     padding: '10px 20px',
@@ -199,7 +197,7 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'space-between',
     flexShrink: 0,
-    fontSize: '11px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
   },
   footerHint: {
@@ -208,7 +206,7 @@ const styles = {
     gap: '4px',
   },
   settingsLink: {
-    fontSize: '11px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
     border: 'none',
     backgroundColor: 'transparent',
@@ -483,7 +481,7 @@ const KeyboardShortcutsDialog = ({
                     <span style={{ color: 'var(--xp-text-secondary)' }}>{def.label}</span>
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: '0.75rem',
                         color: 'var(--xp-text-secondary)',
                         opacity: 0.5,
                         marginLeft: 'auto',
@@ -524,8 +522,9 @@ const KeyboardShortcutsDialog = ({
         {/* Footer */}
         <div style={styles.footer}>
           <span style={styles.footerHint}>
-            Press <span style={{ ...styles.kbd, fontSize: '10px', padding: '1px 5px' }}>Esc</span>{' '}
-            to close
+            Press{' '}
+            <span style={{ ...styles.kbd, fontSize: '0.75rem', padding: '1px 5px' }}>Esc</span> to
+            close
           </span>
           {onOpenSettings && (
             <button

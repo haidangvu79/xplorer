@@ -469,13 +469,13 @@ const FileGridItem = React.memo(
           </div>
           <div className={`${isGridView ? 'w-full min-w-0' : 'min-w-0 flex-1'} select-none`}>
             <div
-              className={`font-medium text-xp-text ${isRenaming ? '' : 'overflow-hidden'} ${isListView ? 'text-[0.8125rem]' : 'text-sm'} ${isGridView ? 'justify-center' : ''} flex items-center`}
+              className={`text-sm text-xp-text ${isRenaming ? '' : 'overflow-hidden'} ${isGridView ? 'justify-center' : ''} flex items-center`}
               style={isRenaming ? { position: 'relative', overflow: 'visible' } : undefined}
             >
               {renderNameArea()}
             </div>
             {file.name.endsWith('.chat') && !isRenaming && (
-              <span className="mt-0.5 inline-block rounded-full bg-xp-purple/20 px-1.5 py-0.5 text-[9px] text-xp-purple">
+              <span className="mt-0.5 inline-block rounded-full bg-xp-purple/20 px-1.5 py-0.5 text-2xs text-xp-purple">
                 Chat
               </span>
             )}

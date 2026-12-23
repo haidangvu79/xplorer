@@ -4,9 +4,9 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { FileEntry } from '@/lib/tauri-api';
 import type { DateField, FileGroup, SortField } from '@/lib/utils';
 
-export const LIST_HEADER_HEIGHT = 30;
-const ROW_HEIGHT = 28;
-const GROUP_ROW_HEIGHT = 40;
+export const LIST_HEADER_HEIGHT = 34;
+const ROW_HEIGHT = 32;
+const GROUP_ROW_HEIGHT = 44;
 
 export type ListRow =
   | { type: 'group'; name: string }
@@ -72,7 +72,7 @@ export const ListHeader = ({ dateField, sort }: ListHeaderProps) => {
             aria-pressed={active}
             onClick={() => sort?.onSort(field)}
             className={`flex min-w-0 items-center gap-1 text-xs transition-colors hover:text-xp-text ${
-              active ? 'font-semibold text-xp-text' : 'text-xp-text-muted'
+              active ? 'font-medium text-xp-text' : 'text-xp-text-muted'
             } ${className}`}
           >
             <span className="truncate">{label}</span>
@@ -94,7 +94,7 @@ export const ListRowView = ({ row, renderFile }: ListRowViewProps) => {
     return (
       <div
         role="presentation"
-        className="flex items-end px-2 pb-1.5 text-xs font-semibold text-xp-text-muted"
+        className="flex items-end px-2 pb-1.5 text-xs text-xp-text-muted"
         style={{ height: GROUP_ROW_HEIGHT }}
       >
         {row.name}

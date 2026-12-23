@@ -333,11 +333,11 @@ const BackupRestoreSettings = () => {
               <div key={cat.label} className="rounded-md bg-xp-bg/50 px-3 py-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-xp-text">{t(cat.label)}</span>
-                  <span className="font-mono text-[10px] text-xp-text-secondary">
+                  <span className="font-mono text-2xs text-xp-text-secondary">
                     {t('settings.backup.previewKeyCount', { count: cat.keys.length })}
                   </span>
                 </div>
-                <div className="mt-1 font-mono text-[10px] leading-relaxed text-xp-text-muted">
+                <div className="mt-1 font-mono text-2xs leading-relaxed text-xp-text-muted">
                   {cat.keys.join(', ')}
                 </div>
               </div>

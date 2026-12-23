@@ -84,13 +84,13 @@ const ChangeSummaryToast = React.memo(
 
     const titleStyle: React.CSSProperties = {
       flex: 1,
-      fontSize: 12,
+      fontSize: '0.8125rem',
       fontWeight: 600,
       color: 'var(--xp-text, #c0caf5)',
     };
 
     const subtitleStyle: React.CSSProperties = {
-      fontSize: 11,
+      fontSize: '0.75rem',
       color: 'var(--xp-text-muted, #565f89)',
       display: 'flex',
       alignItems: 'center',
@@ -99,7 +99,7 @@ const ChangeSummaryToast = React.memo(
     };
 
     const countStyle = (color: string): React.CSSProperties => ({
-      fontSize: 11,
+      fontSize: '0.75rem',
       fontWeight: 600,
       color,
     });
@@ -112,7 +112,7 @@ const ChangeSummaryToast = React.memo(
 
     const btnBase: React.CSSProperties = {
       padding: '4px 12px',
-      fontSize: 11,
+      fontSize: '0.75rem',
       fontWeight: 500,
       borderRadius: 4,
       border: 'none',
@@ -150,7 +150,7 @@ const ChangeSummaryToast = React.memo(
       alignItems: 'center',
       gap: 6,
       padding: '3px 12px',
-      fontSize: 11,
+      fontSize: '0.75rem',
       color: 'var(--xp-text, #c0caf5)',
     });
 
@@ -230,7 +230,7 @@ const ChangeSummaryToast = React.memo(
                 >
                   {change.name}
                 </span>
-                <span style={{ fontSize: 10, color: 'var(--xp-text-muted, #565f89)' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted, #565f89)' }}>
                   {change.type}
                 </span>
               </div>

@@ -131,7 +131,12 @@ const CompareHeader = React.memo(
             <path d="m15 9 6-6" />
           </svg>
           <span
-            style={{ fontSize: 12, fontWeight: 600, color: 'var(--xp-text)', whiteSpace: 'nowrap' }}
+            style={{
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              color: 'var(--xp-text)',
+              whiteSpace: 'nowrap',
+            }}
           >
             {t('previews.compare.comparing2Files')}
           </span>
@@ -218,7 +223,7 @@ const FileLabel: React.FC<{ file: FileEntry; side: 'left' | 'right' }> = ({
   <div
     style={{
       padding: '6px 10px',
-      fontSize: 11,
+      fontSize: '0.75rem',
       fontWeight: 600,
       color: 'var(--xp-text)',
       background: 'var(--xp-bg)',
@@ -321,7 +326,7 @@ const TextCompare = React.memo(
           }}
         >
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 12 }}>{t('previews.compare.loadingContents')}</div>
+            <div style={{ fontSize: '0.8125rem' }}>{t('previews.compare.loadingContents')}</div>
           </div>
         </div>
       );
@@ -339,7 +344,7 @@ const TextCompare = React.memo(
             padding: 16,
           }}
         >
-          <div style={{ textAlign: 'center', fontSize: 12 }}>{error}</div>
+          <div style={{ textAlign: 'center', fontSize: '0.8125rem' }}>{error}</div>
         </div>
       );
     }
@@ -352,7 +357,7 @@ const TextCompare = React.memo(
             display: 'flex',
             gap: 12,
             padding: '6px 10px',
-            fontSize: 11,
+            fontSize: '0.75rem',
             color: 'var(--xp-text-secondary)',
             borderBottom: '1px solid var(--xp-border)',
             flexShrink: 0,
@@ -401,7 +406,7 @@ const TextCompare = React.memo(
                 flex: 1,
                 overflow: 'auto',
                 fontFamily: 'monospace',
-                fontSize: 11,
+                fontSize: '0.75rem',
                 lineHeight: '18px',
               }}
             >
@@ -422,7 +427,7 @@ const TextCompare = React.memo(
                 flex: 1,
                 overflow: 'auto',
                 fontFamily: 'monospace',
-                fontSize: 11,
+                fontSize: '0.75rem',
                 lineHeight: '18px',
               }}
             >
@@ -450,8 +455,9 @@ const DiffLineRow = React.memo(({ line, side }: { line: DiffLine; side: 'left' |
   let bgColor = 'transparent';
   if (!isBlank) {
     if (line.type === 'added') bgColor = 'color-mix(in srgb, var(--xp-green) 15%, transparent)';
-    else if (line.type === 'removed')
-      {bgColor = 'color-mix(in srgb, var(--xp-red) 15%, transparent)';}
+    else if (line.type === 'removed') {
+      bgColor = 'color-mix(in srgb, var(--xp-red) 15%, transparent)';
+    }
   } else {
     bgColor = 'var(--xp-bg)';
   }
@@ -523,7 +529,7 @@ const ImageCompare = React.memo(
             padding: '6px 10px',
             borderBottom: '1px solid var(--xp-border)',
             flexShrink: 0,
-            fontSize: 11,
+            fontSize: '0.75rem',
           }}
         >
           {/* Mode toggle */}
@@ -538,7 +544,7 @@ const ImageCompare = React.memo(
                 background: mode === 'side-by-side' ? 'var(--xp-fill)' : 'transparent',
                 color: mode === 'side-by-side' ? '#fff' : 'var(--xp-text-secondary)',
                 cursor: 'pointer',
-                fontSize: 11,
+                fontSize: '0.75rem',
               }}
             >
               {t('previews.compare.sideBySide')}
@@ -553,7 +559,7 @@ const ImageCompare = React.memo(
                 background: mode === 'overlay' ? 'var(--xp-fill)' : 'transparent',
                 color: mode === 'overlay' ? '#fff' : 'var(--xp-text-secondary)',
                 cursor: 'pointer',
-                fontSize: 11,
+                fontSize: '0.75rem',
               }}
             >
               {t('previews.compare.overlay')}
@@ -563,7 +569,7 @@ const ImageCompare = React.memo(
           {/* Opacity slider (overlay mode only) */}
           {mode === 'overlay' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1 }}>
-              <span style={{ color: 'var(--xp-text-secondary)', fontSize: 11 }}>
+              <span style={{ color: 'var(--xp-text-secondary)', fontSize: '0.75rem' }}>
                 {t('previews.compare.opacity')}
               </span>
               <input
@@ -575,7 +581,9 @@ const ImageCompare = React.memo(
                 className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
                 style={{ flex: 1, maxWidth: 140 }}
               />
-              <span style={{ color: 'var(--xp-text-secondary)', fontSize: 11, minWidth: 32 }}>
+              <span
+                style={{ color: 'var(--xp-text-secondary)', fontSize: '0.75rem', minWidth: 32 }}
+              >
                 {opacity}%
               </span>
             </div>
@@ -619,7 +627,7 @@ const ImageCompare = React.memo(
               <div
                 style={{
                   padding: '4px 8px',
-                  fontSize: 10,
+                  fontSize: '0.75rem',
                   color: 'var(--xp-text-secondary)',
                   borderTop: '1px solid var(--xp-border)',
                   textAlign: 'center',
@@ -656,7 +664,7 @@ const ImageCompare = React.memo(
               <div
                 style={{
                   padding: '4px 8px',
-                  fontSize: 10,
+                  fontSize: '0.75rem',
                   color: 'var(--xp-text-secondary)',
                   borderTop: '1px solid var(--xp-border)',
                   textAlign: 'center',
@@ -712,7 +720,7 @@ const ImageCompare = React.memo(
               style={{
                 display: 'flex',
                 padding: '4px 8px',
-                fontSize: 10,
+                fontSize: '0.75rem',
                 color: 'var(--xp-text-secondary)',
                 borderTop: '1px solid var(--xp-border)',
                 justifyContent: 'space-around',
@@ -800,7 +808,7 @@ const MetadataCompare = React.memo(
 
         {/* Metadata table */}
         <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
             <thead>
               <tr>
                 <th

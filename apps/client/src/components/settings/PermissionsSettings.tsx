@@ -195,7 +195,7 @@ const PermissionsSettings = ({
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-sm font-medium text-xp-text">
-                  <code className="rounded bg-xp-surface-light px-1.5 py-0.5 font-mono text-[11px] text-xp-text-secondary">
+                  <code className="rounded bg-xp-surface-light px-1.5 py-0.5 font-mono text-2xs text-xp-text-secondary">
                     {toolName}
                   </code>
                   {t(keys.labelKey)}
@@ -224,7 +224,7 @@ const PermissionsSettings = ({
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-sm font-medium text-xp-text">
-                  <code className="rounded bg-xp-surface-light px-1.5 py-0.5 font-mono text-[11px] text-xp-text-secondary">
+                  <code className="rounded bg-xp-surface-light px-1.5 py-0.5 font-mono text-2xs text-xp-text-secondary">
                     {toolName}
                   </code>
                   {t(keys.labelKey)}

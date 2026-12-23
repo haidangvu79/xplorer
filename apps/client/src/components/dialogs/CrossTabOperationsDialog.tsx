@@ -52,14 +52,14 @@ const headerStyle: React.CSSProperties = {
 };
 
 const titleStyle: React.CSSProperties = {
-  fontSize: 14,
+  fontSize: '0.875rem',
   fontWeight: 600,
   color: 'var(--xp-text)',
   margin: 0,
 };
 
 const subtitleStyle: React.CSSProperties = {
-  fontSize: 11,
+  fontSize: '0.75rem',
   color: 'var(--xp-text-muted)',
   marginTop: 2,
 };
@@ -79,7 +79,7 @@ const tabGroupHeaderStyle: React.CSSProperties = {
   alignItems: 'center',
   gap: 6,
   padding: '6px 0',
-  fontSize: 12,
+  fontSize: '0.8125rem',
   fontWeight: 600,
   color: 'var(--xp-text-secondary)',
 };
@@ -89,7 +89,7 @@ const fileItemStyle: React.CSSProperties = {
   alignItems: 'center',
   gap: 6,
   padding: '3px 0 3px 20px',
-  fontSize: 12,
+  fontSize: '0.8125rem',
   color: 'var(--xp-text)',
 };
 
@@ -107,7 +107,7 @@ const destinationRowStyle: React.CSSProperties = {
 const destinationInputStyle: React.CSSProperties = {
   flex: 1,
   padding: '6px 10px',
-  fontSize: 12,
+  fontSize: '0.8125rem',
   background: 'var(--xp-field)',
   border: '1px solid var(--xp-border)',
   borderRadius: 6,
@@ -116,7 +116,7 @@ const destinationInputStyle: React.CSSProperties = {
 
 const browseButtonStyle: React.CSSProperties = {
   padding: '6px 12px',
-  fontSize: 12,
+  fontSize: '0.8125rem',
   fontWeight: 500,
   background: 'var(--xp-surface-light)',
   border: '1px solid var(--xp-border)',
@@ -136,7 +136,7 @@ const footerStyle: React.CSSProperties = {
 
 const actionButtonBase: React.CSSProperties = {
   padding: '7px 14px',
-  fontSize: 12,
+  fontSize: '0.8125rem',
   fontWeight: 500,
   borderRadius: 6,
   border: '1px solid var(--xp-border)',
@@ -197,7 +197,7 @@ const progressBarFillStyle = (pct: number): React.CSSProperties => ({
 });
 
 const statusTextStyle: React.CSSProperties = {
-  fontSize: 11,
+  fontSize: '0.75rem',
   color: 'var(--xp-text-muted)',
   marginTop: 6,
 };
@@ -407,7 +407,7 @@ const CrossTabOperationsDialog = ({
                 <span>{sel.tabPath}</span>
                 <span
                   style={{
-                    fontSize: 11,
+                    fontSize: '0.75rem',
                     color: 'var(--xp-text-muted)',
                     fontWeight: 400,
                   }}
@@ -430,7 +430,7 @@ const CrossTabOperationsDialog = ({
                   {!file.is_dir && file.size > 0 && (
                     <span
                       style={{
-                        fontSize: 10,
+                        fontSize: '0.75rem',
                         color: 'var(--xp-text-muted)',
                         marginLeft: 'auto',
                         flexShrink: 0,
@@ -447,7 +447,7 @@ const CrossTabOperationsDialog = ({
 
         {/* Destination input */}
         <div style={destinationSectionStyle}>
-          <div style={{ fontSize: 11, color: 'var(--xp-text-muted)', marginBottom: 6 }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', marginBottom: 6 }}>
             {t('dialogs.crossTab.destinationLabel')}
           </div>
           <div style={destinationRowStyle}>

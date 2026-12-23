@@ -184,7 +184,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
               animation: 'spin 1s linear infinite',
             }}
           />
-          <div style={{ fontSize: 13, color: 'var(--xp-text)' }}>Comparing files...</div>
+          <div style={{ fontSize: '0.875rem', color: 'var(--xp-text)' }}>Comparing files...</div>
         </div>
       </div>
     );
@@ -211,7 +211,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
               color: 'var(--xp-text-secondary)',
             }}
           />
-          <div style={{ fontSize: 13, color: 'var(--xp-text)', marginBottom: 12 }}>
+          <div style={{ fontSize: '0.875rem', color: 'var(--xp-text)', marginBottom: 12 }}>
             Comparison failed
           </div>
           <button
@@ -219,7 +219,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
             className="hover:bg-xp-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             style={{
               padding: '6px 12px',
-              fontSize: 12,
+              fontSize: '0.8125rem',
               borderRadius: 4,
               backgroundColor: 'var(--xp-fill)',
               color: '#fff',
@@ -419,7 +419,7 @@ const FileComparisonPage = ({ file1Path, file2Path, onError }: FileComparisonPag
           gap: 16,
           padding: '5px 16px',
           borderTop: '1px solid var(--xp-border)',
-          fontSize: 10,
+          fontSize: '0.75rem',
           color: 'var(--xp-text-secondary)',
           flexShrink: 0,
         }}

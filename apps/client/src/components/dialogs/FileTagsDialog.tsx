@@ -132,7 +132,7 @@ const FileTagsDialog = ({ isOpen, onClose, filePath, onSaved }: FileTagsDialogPr
         <div className="space-y-4 px-4 py-3">
           {/* Current tags */}
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-xp-text-muted">
+            <p className="mb-2 text-xs font-medium text-xp-text-muted">
               {t('dialogs.tags.currentTags')}
             </p>
             {(() => {
@@ -174,7 +174,7 @@ const FileTagsDialog = ({ isOpen, onClose, filePath, onSaved }: FileTagsDialogPr
 
           {/* Add new tag */}
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-xp-text-muted">
+            <p className="mb-2 text-xs font-medium text-xp-text-muted">
               {t('dialogs.tags.addTag')}
             </p>
 

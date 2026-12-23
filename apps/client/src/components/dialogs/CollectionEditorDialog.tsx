@@ -75,12 +75,10 @@ const S = {
   },
   label: {
     display: 'block',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     fontWeight: 600,
     color: 'var(--xp-text-secondary)',
     marginBottom: '6px',
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.05em',
   },
   input: {
     width: '100%',
@@ -89,7 +87,7 @@ const S = {
     border: '1px solid var(--xp-border)',
     backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     boxSizing: 'border-box' as const,
   },
   iconRow: {
@@ -138,7 +136,7 @@ const S = {
     border: '1px solid var(--xp-border)',
     backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
   },
   filterInput: {
     flex: 1,
@@ -147,7 +145,7 @@ const S = {
     border: '1px solid var(--xp-border)',
     backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     minWidth: 0,
   },
   removeBtn: {
@@ -166,7 +164,7 @@ const S = {
     border: '1px dashed var(--xp-border)',
     color: 'var(--xp-text-secondary)',
     cursor: 'pointer',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     padding: '6px 14px',
     borderRadius: '8px',
     fontWeight: 500,
@@ -179,7 +177,7 @@ const S = {
     borderRadius: '8px',
     backgroundColor: 'var(--xp-surface-light, var(--xp-surface))',
     border: '1px solid var(--xp-border)',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     color: 'var(--xp-text-secondary)',
   },
   footer: {
@@ -197,7 +195,7 @@ const S = {
     backgroundColor: 'transparent',
     color: 'var(--xp-text)',
     cursor: 'pointer',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: 500,
   },
   saveBtn: {
@@ -207,7 +205,7 @@ const S = {
     backgroundColor: 'var(--xp-fill)',
     color: '#fff',
     cursor: 'pointer',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: 600,
   },
   saveBtnDisabled: {
@@ -435,7 +433,7 @@ const CollectionEditorDialogInner = ({
               onChange={(e) => setBasePath(e.target.value)}
               placeholder={t('dialogs.collection.baseDirPlaceholder')}
             />
-            <div style={{ fontSize: '11px', color: 'var(--xp-text-muted)', marginTop: '4px' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', marginTop: '4px' }}>
               {basePath
                 ? t('dialogs.collection.baseDirHintSet')
                 : t('dialogs.collection.baseDirHintEmpty')}

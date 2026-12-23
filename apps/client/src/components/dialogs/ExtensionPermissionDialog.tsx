@@ -369,10 +369,10 @@ const ExtensionPermissionDialog = () => {
               </svg>
             </div>
             <div>
-              <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--xp-text)' }}>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--xp-text)' }}>
                 {t('permissions.title')}
               </div>
-              <div style={{ fontSize: '11px', color: 'var(--xp-text-muted)' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)' }}>
                 {t('dialogs.permissions.reviewBeforeActivating')}
               </div>
             </div>
@@ -426,7 +426,7 @@ const ExtensionPermissionDialog = () => {
             </div>
             <div
               style={{
-                fontSize: '11px',
+                fontSize: '0.75rem',
                 color: 'var(--xp-text-muted)',
                 marginTop: '2px',
                 display: 'flex',
@@ -471,7 +471,7 @@ const ExtensionPermissionDialog = () => {
               </svg>
               <span
                 style={{
-                  fontSize: '12px',
+                  fontSize: '0.8125rem',
                   color: 'var(--xp-text-secondary)',
                   lineHeight: 1.4,
                 }}
@@ -488,11 +488,9 @@ const ExtensionPermissionDialog = () => {
           {/* Section label */}
           <div
             style={{
-              fontSize: '10px',
+              fontSize: '0.75rem',
               fontWeight: 600,
               color: 'var(--xp-text-muted)',
-              textTransform: 'uppercase' as const,
-              letterSpacing: '0.06em',
               marginBottom: '8px',
             }}
           >
@@ -551,14 +549,14 @@ const ExtensionPermissionDialog = () => {
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div
                       style={{
-                        fontSize: '12px',
+                        fontSize: '0.8125rem',
                         fontWeight: 500,
                         color: isDangerous ? 'var(--xp-orange)' : 'var(--xp-text)',
                       }}
                     >
                       {perm}
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--xp-text-muted)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)' }}>
                       {description}
                     </div>
                   </div>
@@ -589,7 +587,7 @@ const ExtensionPermissionDialog = () => {
                 cursor: 'pointer',
               }}
             />
-            <span style={{ fontSize: '12px', color: 'var(--xp-text-muted)' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--xp-text-muted)' }}>
               {t('permissions.remember')}
             </span>
           </label>
@@ -610,7 +608,7 @@ const ExtensionPermissionDialog = () => {
             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             style={{
               padding: '7px 16px',
-              fontSize: '12px',
+              fontSize: '0.8125rem',
               fontWeight: 500,
               borderRadius: '8px',
               cursor: 'pointer',
@@ -633,7 +631,7 @@ const ExtensionPermissionDialog = () => {
             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xp-focus"
             style={{
               padding: '7px 20px',
-              fontSize: '12px',
+              fontSize: '0.8125rem',
               fontWeight: 500,
               borderRadius: '8px',
               cursor: 'pointer',

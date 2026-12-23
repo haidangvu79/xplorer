@@ -210,12 +210,12 @@ const ImageQuickPreview: React.FC<{ file: FileEntry }> = ({ file }) => {
       }}
     >
       {!loaded && !error && (
-        <div style={{ color: 'var(--xp-text-secondary)', fontSize: 12 }}>
+        <div style={{ color: 'var(--xp-text-secondary)', fontSize: '0.8125rem' }}>
           {t('explorer.quickLook.loadingImage')}
         </div>
       )}
       {error && (
-        <div style={{ color: 'var(--xp-text-secondary)', fontSize: 12 }}>
+        <div style={{ color: 'var(--xp-text-secondary)', fontSize: '0.8125rem' }}>
           {t('explorer.quickLook.failedToLoadImage')}
         </div>
       )}
@@ -285,7 +285,7 @@ const TextQuickPreview: React.FC<{ file: FileEntry }> = ({ file }) => {
           alignItems: 'center',
           justifyContent: 'center',
           color: 'var(--xp-text-secondary)',
-          fontSize: 12,
+          fontSize: '0.8125rem',
         }}
       >
         {error}
@@ -302,7 +302,7 @@ const TextQuickPreview: React.FC<{ file: FileEntry }> = ({ file }) => {
           alignItems: 'center',
           justifyContent: 'center',
           color: 'var(--xp-text-secondary)',
-          fontSize: 12,
+          fontSize: '0.8125rem',
         }}
       >
         {t('common.loading')}
@@ -314,7 +314,7 @@ const TextQuickPreview: React.FC<{ file: FileEntry }> = ({ file }) => {
     <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
       <Suspense
         fallback={
-          <div style={{ color: 'var(--xp-text-secondary)', fontSize: 12, padding: 12 }}>
+          <div style={{ color: 'var(--xp-text-secondary)', fontSize: '0.8125rem', padding: 12 }}>
             {t('common.loading')}
           </div>
         }
@@ -326,7 +326,7 @@ const TextQuickPreview: React.FC<{ file: FileEntry }> = ({ file }) => {
           customStyle={{
             margin: 0,
             padding: '12px',
-            fontSize: '11px',
+            fontSize: '0.75rem',
             lineHeight: '1.5',
             height: '100%',
             backgroundColor: 'var(--xp-surface)',
@@ -373,11 +373,11 @@ const FolderQuickPreview: React.FC<{ file: FileEntry }> = ({ file }) => {
       }}
     >
       <div style={{ fontSize: 48 }}>{getFileIcon(file)}</div>
-      <div style={{ color: 'var(--xp-text)', fontSize: 14, fontWeight: 500 }}>
+      <div style={{ color: 'var(--xp-text)', fontSize: '0.875rem', fontWeight: 500 }}>
         {t('common.folder')}
       </div>
       {itemCount !== null && (
-        <div style={{ color: 'var(--xp-text-secondary)', fontSize: 12 }}>
+        <div style={{ color: 'var(--xp-text-secondary)', fontSize: '0.8125rem' }}>
           {t('explorer.quickLook.itemCount', { count: itemCount })}
         </div>
       )}
@@ -416,7 +416,7 @@ const GenericQuickPreview: React.FC<{ file: FileEntry; category: PreviewType }> 
       <div
         style={{
           color: 'var(--xp-text)',
-          fontSize: 14,
+          fontSize: '0.875rem',
           fontWeight: 500,
           textTransform: 'capitalize',
         }}
@@ -429,7 +429,7 @@ const GenericQuickPreview: React.FC<{ file: FileEntry; category: PreviewType }> 
           flexDirection: 'column',
           gap: 6,
           color: 'var(--xp-text-secondary)',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           textAlign: 'center',
         }}
       >
@@ -561,7 +561,7 @@ const QuickLookOverlay = ({ file, onClose }: QuickLookOverlayProps) => {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div
               style={{
-                fontSize: 13,
+                fontSize: '0.875rem',
                 fontWeight: 600,
                 color: 'var(--xp-text)',
                 overflow: 'hidden',
@@ -572,7 +572,7 @@ const QuickLookOverlay = ({ file, onClose }: QuickLookOverlayProps) => {
             >
               {file.name}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--xp-text-secondary)' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--xp-text-secondary)' }}>
               {file.is_dir ? t('common.folder') : formatFileSize(file.size)}
             </div>
           </div>
@@ -632,7 +632,7 @@ const QuickLookOverlay = ({ file, onClose }: QuickLookOverlayProps) => {
             padding: '6px 12px',
             borderTop: '1px solid var(--xp-border)',
             backgroundColor: 'var(--xp-surface)',
-            fontSize: 11,
+            fontSize: '0.75rem',
             color: 'var(--xp-text-secondary)',
             textAlign: 'center',
             flexShrink: 0,
@@ -645,7 +645,7 @@ const QuickLookOverlay = ({ file, onClose }: QuickLookOverlayProps) => {
               borderRadius: 3,
               border: '1px solid var(--xp-border)',
               backgroundColor: 'var(--xp-bg)',
-              fontSize: 10,
+              fontSize: '0.75rem',
               fontFamily: 'monospace',
             }}
           >
@@ -658,7 +658,7 @@ const QuickLookOverlay = ({ file, onClose }: QuickLookOverlayProps) => {
               borderRadius: 3,
               border: '1px solid var(--xp-border)',
               backgroundColor: 'var(--xp-bg)',
-              fontSize: 10,
+              fontSize: '0.75rem',
               fontFamily: 'monospace',
             }}
           >

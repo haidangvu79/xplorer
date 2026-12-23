@@ -532,7 +532,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                           gap: 8,
                           padding: '4px 10px',
                           cursor: 'pointer',
-                          fontSize: 13,
+                          fontSize: '0.875rem',
                           color:
                             idx === selectedIndex
                               ? 'var(--xp-text, #e0e0e0)'
@@ -561,7 +561,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                         <span
                           style={{
                             marginLeft: 'auto',
-                            fontSize: 11,
+                            fontSize: '0.75rem',
                             color: 'var(--xp-text-muted, #666)',
                             opacity: 0.6,
                             flexShrink: 0,
@@ -631,7 +631,7 @@ const NavigationBar = ({ currentPath, navigateToPath, refetch: _refetch }: Navig
                       }}
                       className={`max-w-[160px] flex-shrink-0 truncate rounded px-1.5 py-0.5 text-sm transition-colors hover:bg-xp-surface-light ${
                         i === segments.length - 1
-                          ? 'font-semibold text-xp-text'
+                          ? 'font-medium text-xp-text'
                           : 'text-xp-text-muted hover:text-xp-text'
                       }`}
                       title={seg.fullPath}

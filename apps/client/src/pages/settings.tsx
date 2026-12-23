@@ -154,7 +154,7 @@ const MarketplaceSettings = ({
 }) => (
   <div className="space-y-1">
     <div className="mb-1 px-4 pb-1 pt-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-xp-text-secondary">
+      <h3 className="text-xs font-medium text-xp-text-secondary">
         {t('settings.marketplace.updatesSection')}
       </h3>
     </div>
@@ -329,10 +329,8 @@ const Settings = () => {
       >
         <Icon size={18} className={isActive ? 'text-xp-text' : ''} />
         <div className="min-w-0 flex-1">
-          <div className={`truncate text-sm font-medium ${isActive ? 'text-xp-text' : ''}`}>
-            {tab.label}
-          </div>
-          <div className="truncate text-[10px] text-xp-text-muted">{tab.description}</div>
+          <div className={`truncate text-sm ${isActive ? 'text-xp-text' : ''}`}>{tab.label}</div>
+          <div className="truncate text-2xs text-xp-text-muted">{tab.description}</div>
         </div>
         {isActive && <ChevronRight size={14} className="shrink-0 text-xp-text-secondary" />}
       </button>
@@ -494,7 +492,7 @@ const Settings = () => {
               {basicTabs.map(renderTabButton)}
               {advancedTabs.length > 0 && (
                 <>
-                  <h2 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-xp-text-secondary">
+                  <h2 className="px-3 pb-1 pt-4 text-xs font-medium text-xp-text-secondary">
                     {t('settings.general.advanced')}
                   </h2>
                   {advancedTabs.map(renderTabButton)}

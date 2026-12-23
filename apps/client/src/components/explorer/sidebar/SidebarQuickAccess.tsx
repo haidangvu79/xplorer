@@ -83,7 +83,7 @@ const SidebarQuickAccess = ({
       data-sidebar-section="quickAccess"
     >
       <button
-        className="flex w-full items-center px-3 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-xp-text-muted transition-colors hover:bg-xp-surface-light/50"
+        className="flex w-full items-center px-3 py-1.5 text-xs text-xp-text-muted transition-colors hover:bg-xp-surface-light/50"
         onClick={onToggleCollapsed}
         aria-expanded={!collapsed}
       >
@@ -135,7 +135,7 @@ const SidebarQuickAccess = ({
                 <button
                   key={labelKey}
                   onClick={() => navigateToPath(path)}
-                  className={`flex w-full items-center rounded px-2 py-1.5 text-xs transition-colors ${
+                  className={`flex w-full items-center rounded-md px-2 py-1.5 text-sm transition-colors ${
                     isActive
                       ? 'bg-xp-selected text-xp-text'
                       : 'text-xp-text hover:bg-xp-surface-light'
@@ -143,7 +143,7 @@ const SidebarQuickAccess = ({
                   aria-label={t('sidebar.navigateTo', { label })}
                 >
                   <Icon
-                    size={15}
+                    size={16}
                     className="mr-2.5 flex-shrink-0"
                     style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
                     aria-hidden="true"
@@ -160,7 +160,7 @@ const SidebarQuickAccess = ({
                 <button
                   key="icloud"
                   onClick={() => navigateToPath(iCloudPath)}
-                  className={`flex w-full items-center rounded px-2 py-1.5 text-xs transition-colors ${
+                  className={`flex w-full items-center rounded-md px-2 py-1.5 text-sm transition-colors ${
                     isActive
                       ? 'bg-xp-selected text-xp-text'
                       : 'text-xp-text hover:bg-xp-surface-light'
@@ -168,7 +168,7 @@ const SidebarQuickAccess = ({
                   aria-label={t('sidebar.navigateTo', { label })}
                 >
                   <Cloud
-                    size={15}
+                    size={16}
                     className="mr-2.5 flex-shrink-0"
                     style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
                     aria-hidden="true"

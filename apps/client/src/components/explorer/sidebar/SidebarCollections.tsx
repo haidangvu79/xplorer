@@ -66,7 +66,7 @@ const SidebarCollections = ({
       >
         <div className="flex items-center justify-between">
           <button
-            className="flex flex-1 items-center px-3 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-xp-text-muted transition-colors hover:bg-xp-surface-light/50"
+            className="flex flex-1 items-center px-3 py-1.5 text-xs text-xp-text-muted transition-colors hover:bg-xp-surface-light/50"
             onClick={onToggleCollapsed}
             aria-expanded={!collapsed}
             aria-label="Toggle collections"
@@ -157,7 +157,7 @@ const SidebarCollections = ({
                     )}
                     {smartFolder && (
                       <span
-                        className="ml-auto flex-shrink-0 rounded-full bg-xp-surface px-1.5 py-0 text-[10px] text-xp-text-muted"
+                        className="ml-auto flex-shrink-0 rounded-full bg-xp-surface px-1.5 py-0 text-2xs text-xp-text-muted"
                         style={{ minWidth: '18px', textAlign: 'center' }}
                       >
                         {col.filters.length}

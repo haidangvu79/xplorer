@@ -156,7 +156,7 @@ const FileOperationProgressDialog = () => {
             </div>
 
             {/* Current file */}
-            <div className="mb-1.5 truncate text-[11px] text-xp-text-muted" title={op.current_file}>
+            <div className="mb-1.5 truncate text-2xs text-xp-text-muted" title={op.current_file}>
               {fileName}
             </div>
 
@@ -169,7 +169,7 @@ const FileOperationProgressDialog = () => {
             </div>
 
             {/* Stats */}
-            <div className="flex items-center justify-between text-[10px] text-xp-text-muted">
+            <div className="flex items-center justify-between text-2xs text-xp-text-muted">
               <span>
                 {getStatusLabel(op, t)}
                 {isActive &&

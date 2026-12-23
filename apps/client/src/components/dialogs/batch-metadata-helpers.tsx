@@ -33,11 +33,9 @@ export const SectionHeader = ({ label }: { label: string }) => {
   return (
     <p
       style={{
-        fontSize: '10px',
+        fontSize: '0.75rem',
         fontWeight: 600,
         color: 'var(--xp-text-muted)',
-        textTransform: 'uppercase',
-        letterSpacing: '0.05em',
         margin: '0 0 6px 0',
       }}
     >
@@ -66,7 +64,7 @@ export const TagPill = ({
         gap: '3px',
         padding: '2px 8px',
         borderRadius: '999px',
-        fontSize: '11px',
+        fontSize: '0.75rem',
         fontWeight: 500,
         color: '#fff',
         backgroundColor: tag.color,
@@ -243,7 +241,7 @@ export const TagsPanel = ({
                 border: '1px solid var(--xp-border)',
                 borderRadius: '6px',
                 padding: '5px 10px 5px 22px',
-                fontSize: '12px',
+                fontSize: '0.8125rem',
                 color: 'var(--xp-text)',
               }}
             />
@@ -256,7 +254,7 @@ export const TagsPanel = ({
               alignItems: 'center',
               gap: '4px',
               padding: '5px 10px',
-              fontSize: '12px',
+              fontSize: '0.8125rem',
               fontWeight: 500,
               color: '#fff',
               backgroundColor: newTagName.trim() ? 'var(--xp-fill)' : 'var(--xp-text-muted)',
@@ -276,7 +274,7 @@ export const TagsPanel = ({
       {removableTags.length > 0 && (
         <div>
           <SectionHeader label={t('dialogs.batchMetadata.removeFromAll')} />
-          <p style={{ fontSize: '11px', color: 'var(--xp-text-muted)', margin: '0 0 6px 0' }}>
+          <p style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', margin: '0 0 6px 0' }}>
             {t('dialogs.batchMetadata.clickToRemove')}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
@@ -290,7 +288,7 @@ export const TagsPanel = ({
                   gap: '4px',
                   padding: '2px 8px',
                   borderRadius: '999px',
-                  fontSize: '11px',
+                  fontSize: '0.75rem',
                   fontWeight: 500,
                   color: '#fff',
                   backgroundColor: tag.color,
@@ -318,7 +316,7 @@ export const TagsPanel = ({
                     gap: '4px',
                     padding: '2px 8px',
                     borderRadius: '999px',
-                    fontSize: '11px',
+                    fontSize: '0.75rem',
                     fontWeight: 500,
                     color: 'var(--xp-red)',
                     backgroundColor: 'color-mix(in srgb, var(--xp-red) 15%, transparent)',
@@ -335,7 +333,7 @@ export const TagsPanel = ({
                       padding: 0,
                       color: 'var(--xp-text-muted)',
                       cursor: 'pointer',
-                      fontSize: '10px',
+                      fontSize: '0.75rem',
                     }}
                     title={t('dialogs.batchMetadata.undoRemove')}
                   >
@@ -352,7 +350,7 @@ export const TagsPanel = ({
       {availableSystemTags.length > 0 && (
         <div>
           <SectionHeader label={t('dialogs.batchMetadata.availableTags')} />
-          <p style={{ fontSize: '11px', color: 'var(--xp-text-muted)', margin: '0 0 6px 0' }}>
+          <p style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', margin: '0 0 6px 0' }}>
             {t('dialogs.batchMetadata.clickToAddToAll')}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
@@ -366,7 +364,7 @@ export const TagsPanel = ({
                   gap: '4px',
                   padding: '2px 8px',
                   borderRadius: '999px',
-                  fontSize: '11px',
+                  fontSize: '0.75rem',
                   fontWeight: 500,
                   color: '#fff',
                   backgroundColor: tag.color,
@@ -388,7 +386,7 @@ export const TagsPanel = ({
       {error && (
         <p
           style={{
-            fontSize: '11px',
+            fontSize: '0.75rem',
             color: 'var(--xp-red)',
             backgroundColor: 'color-mix(in srgb, var(--xp-red) 12%, transparent)',
             border: '1px solid color-mix(in srgb, var(--xp-red) 35%, transparent)',
@@ -440,7 +438,7 @@ export const NotesPanel = ({
               onClick={() => setNoteMode(mode)}
               style={{
                 padding: '4px 12px',
-                fontSize: '11px',
+                fontSize: '0.75rem',
                 fontWeight: noteMode === mode ? 600 : 400,
                 color: noteMode === mode ? '#fff' : 'var(--xp-text-muted)',
                 backgroundColor: noteMode === mode ? 'var(--xp-fill)' : 'var(--xp-bg)',
@@ -455,7 +453,7 @@ export const NotesPanel = ({
             </button>
           ))}
         </div>
-        <p style={{ fontSize: '10px', color: 'var(--xp-text-muted)', margin: '4px 0 0 0' }}>
+        <p style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', margin: '4px 0 0 0' }}>
           {noteMode === 'append'
             ? t('dialogs.batchMetadata.noteModeAppendDesc')
             : t('dialogs.batchMetadata.noteModeReplaceDesc')}
@@ -477,7 +475,7 @@ export const NotesPanel = ({
             border: '1px solid var(--xp-border)',
             borderRadius: '6px',
             padding: '5px 10px',
-            fontSize: '12px',
+            fontSize: '0.8125rem',
             color: 'var(--xp-text)',
           }}
         />
@@ -498,7 +496,7 @@ export const NotesPanel = ({
             border: '1px solid var(--xp-border)',
             borderRadius: '6px',
             padding: '8px 10px',
-            fontSize: '12px',
+            fontSize: '0.8125rem',
             color: 'var(--xp-text)',
             resize: 'vertical',
             fontFamily: 'inherit',
@@ -527,7 +525,7 @@ export const NotesPanel = ({
                 style={{
                   padding: '6px 10px',
                   borderBottom: '1px solid var(--xp-border)',
-                  fontSize: '11px',
+                  fontSize: '0.75rem',
                 }}
               >
                 <div
