@@ -10,6 +10,10 @@ export interface FileEntry {
   mime_type?: string;
   /** Whether the file/directory is read-only. */
   is_readonly: boolean;
+  /** When the file came into its folder (macOS), in seconds like `modified`. */
+  added?: number;
+  /** The type in words, as the Finder calls it (macOS): "PDF Document". */
+  kind?: string;
 }
 
 export interface ConflictFileInfo {

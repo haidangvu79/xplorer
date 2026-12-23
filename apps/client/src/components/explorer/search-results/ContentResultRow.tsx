@@ -6,7 +6,7 @@ import { getFileIcon } from '@/lib/utils';
 import { highlightMatch } from './SearchResultItem';
 
 /** One line with the name and two with the passage */
-export const CONTENT_ROW_HEIGHT = 62;
+export const CONTENT_ROW_HEIGHT = 66;
 
 const Excerpt = ({ excerpt }: { excerpt: ContentExcerpt }) => {
   const nodes: React.ReactNode[] = [];
@@ -83,19 +83,22 @@ export const ContentResultRow = ({
       }}
       onDoubleClick={() => onOpen(item)}
     >
-      <div className="flex items-center gap-1.5" style={{ fontSize: '12px', lineHeight: '20px' }}>
+      <div
+        className="flex items-center gap-1.5"
+        style={{ fontSize: '0.875rem', lineHeight: '22px' }}
+      >
         <span className="flex shrink-0 items-center">{getFileIcon(item.file)}</span>
         <span className="min-w-0 truncate">{highlightMatch(result.name, query)}</span>
         <span
           className="ml-auto min-w-0 max-w-[40%] shrink-0 truncate pl-2 text-xp-text-muted"
-          style={{ fontSize: '10px' }}
+          style={{ fontSize: '0.75rem' }}
         >
           {result.offline ? t('search.results.offline') : folder}
         </span>
       </div>
       <div
         className="line-clamp-2 break-words text-xp-text-muted"
-        style={{ fontSize: '11px', lineHeight: '16px' }}
+        style={{ fontSize: '0.75rem', lineHeight: '17px' }}
       >
         {excerpt ? <Excerpt excerpt={excerpt} /> : result.path}
       </div>
@@ -108,10 +111,10 @@ export const ContentHeader = ({ count, more }: { count: number; more: boolean })
   return (
     <div
       className="flex h-full items-end justify-between border-t border-xp-border px-2 pb-1 text-xp-text-muted"
-      style={{ fontSize: '11px', fontWeight: 600 }}
+      style={{ fontSize: '0.8125rem' }}
     >
       <span>{t('search.content.title')}</span>
-      <span style={{ fontWeight: 400 }}>{`${count}${more ? '+' : ''}`}</span>
+      <span>{`${count}${more ? '+' : ''}`}</span>
     </div>
   );
 };

@@ -298,8 +298,8 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         const row = flatItems[index];
         if (row?.type === 'show-more') return 32;
         if (row?.type === 'group-header') return 28;
-        if (row?.type === 'content-header') return 30;
-        return row?.type === 'result' && row.content ? CONTENT_ROW_HEIGHT : 26;
+        if (row?.type === 'content-header') return 34;
+        return row?.type === 'result' && row.content ? CONTENT_ROW_HEIGHT : 30;
       },
       overscan: 10,
       rangeExtractor,
@@ -452,7 +452,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
               <span
                 style={{
                   marginLeft: '6px',
-                  fontSize: '10px',
+                  fontSize: '0.75rem',
                   opacity: 0.6,
                   padding: '1px 5px',
                   borderRadius: '3px',
@@ -463,19 +463,21 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
               </span>
             )}
             {aiProvider === 'fallback' && (
-              <span style={{ marginLeft: '6px', fontSize: '10px', opacity: 0.5 }}>
+              <span style={{ marginLeft: '6px', fontSize: '0.75rem', opacity: 0.5 }}>
                 {t('search.aiNoProvider')}
               </span>
             )}
           </span>
-          {aiParsedInfo && <span style={{ fontSize: '11px', opacity: 0.7 }}>{aiParsedInfo}</span>}
+          {aiParsedInfo && (
+            <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>{aiParsedInfo}</span>
+          )}
           {searchTermsUsed.length > 0 && (
             <div style={{ display: 'flex', gap: '3px', flexWrap: 'wrap' }}>
               {searchTermsUsed.map((term) => (
                 <span
                   key={term}
                   style={{
-                    fontSize: '10px',
+                    fontSize: '0.75rem',
                     padding: '1px 5px',
                     borderRadius: '3px',
                     background: 'rgba(var(--xp-blue-rgb, 99, 102, 241), 0.1)',
@@ -570,7 +572,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         }}
       >
         <Spinner />
-        <span style={{ fontSize: '12px' }}>{label}</span>
+        <span style={{ fontSize: '0.8125rem' }}>{label}</span>
       </div>
     );
 
@@ -601,11 +603,8 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
               <div
                 style={{
                   padding: '4px 8px',
-                  fontSize: '10px',
-                  fontWeight: 600,
+                  fontSize: '0.75rem',
                   color: 'var(--xp-text-muted)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
                 }}
               >
                 {t('search.aiMatchedItems')}
@@ -681,7 +680,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
                         border: '1px solid var(--xp-border)',
                         borderRadius: '4px',
                         padding: '4px 12px',
-                        fontSize: '11px',
+                        fontSize: '0.75rem',
                         color: 'var(--xp-accent-text)',
                         cursor: 'pointer',
                         transition: 'background 0.15s',

@@ -1031,3 +1031,41 @@ html:is(.color-icons, .theme-glass) .xp-file-icon-cyan {
 html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
   color: var(--xp-text-muted);
 }
+
+/* ── List view: name, size, kind and date, like the Finder ─────────────────── */
+.file-list {
+  container-type: inline-size;
+}
+
+.file-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 7.5rem 10rem;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.file-list-stripe {
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--xp-text) 4%, transparent);
+}
+
+/* In a narrow pane the name matters most: it keeps about 10rem */
+@container (max-width: 36rem) {
+  .file-list-kind {
+    display: none;
+  }
+
+  .file-list-row {
+    grid-template-columns: minmax(0, 1fr) 4.5rem 10rem;
+  }
+}
+
+@container (max-width: 27rem) {
+  .file-list-date {
+    display: none;
+  }
+
+  .file-list-row {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+  }
+}

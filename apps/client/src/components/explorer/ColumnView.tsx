@@ -47,7 +47,7 @@ const ColumnFileRow = React.memo(
           gap: '8px',
           padding: '4px 12px',
           cursor: 'pointer',
-          fontSize: '13px',
+          fontSize: '0.875rem',
           color: 'var(--xp-text)',
           backgroundColor: (() => {
             if (isActive) return 'var(--xp-selected)';
@@ -107,7 +107,7 @@ const ColumnFileRow = React.memo(
           <span
             style={{
               color: 'var(--xp-text-secondary)',
-              fontSize: '14px',
+              fontSize: '0.875rem',
               lineHeight: 1,
               flexShrink: 0,
             }}
@@ -182,7 +182,7 @@ const VirtualizedColumnPane = ({
               padding: '20px',
               textAlign: 'center',
               color: 'var(--xp-text-secondary)',
-              fontSize: '12px',
+              fontSize: '0.8125rem',
             }}
           >
             Empty folder
@@ -375,7 +375,7 @@ const ColumnView = ({
             </div>
             <div
               style={{
-                fontSize: '14px',
+                fontSize: '0.875rem',
                 fontWeight: 600,
                 color: 'var(--xp-text)',
                 wordBreak: 'break-all',
@@ -386,7 +386,7 @@ const ColumnView = ({
           </div>
           <div
             style={{
-              fontSize: '12px',
+              fontSize: '0.8125rem',
               color: 'var(--xp-text-secondary)',
               display: 'flex',
               flexDirection: 'column',

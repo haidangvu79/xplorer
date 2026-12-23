@@ -331,7 +331,7 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
       <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-6 py-8">
         {/* Places */}
         <section className="mb-6">
-          <h2 className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-xp-text-muted">
+          <h2 className="mb-3 text-2xs font-medium text-xp-text-muted">
             {t('sidebar.quickAccess')}
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -349,7 +349,7 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
                   >
                     <Icon className="h-3.5 w-3.5" />
                   </div>
-                  <span className="text-sm font-medium text-xp-text">{folder.name}</span>
+                  <span className="text-sm text-xp-text">{folder.name}</span>
                 </button>
               );
             })}
@@ -363,7 +363,7 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
               >
                 <TrashIcon className="h-3.5 w-3.5" />
               </div>
-              <span className="text-sm font-medium text-xp-text">{t('navigation.trash')}</span>
+              <span className="text-sm text-xp-text">{t('navigation.trash')}</span>
             </button>
             <button
               onClick={() => handleNavigate(ROOT_PATH)}
@@ -375,7 +375,7 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
               >
                 <DriveIcon className="h-3.5 w-3.5" />
               </div>
-              <span className="text-sm font-medium text-xp-text">
+              <span className="text-sm text-xp-text">
                 {isWindows ? 'C:' : t('home.macintoshHD')}
               </span>
             </button>
@@ -386,13 +386,11 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
         {hasRecent && (
           <section className="mb-6">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[10px] font-semibold uppercase tracking-widest text-xp-text-muted">
-                {t('sidebar.recent')}
-              </h2>
+              <h2 className="text-2xs font-medium text-xp-text-muted">{t('sidebar.recent')}</h2>
               {hasRecentFiles && (
                 <button
                   onClick={handleClearRecentFiles}
-                  className="text-[11px] text-xp-text-muted transition-colors hover:text-xp-error"
+                  className="text-2xs text-xp-text-muted transition-colors hover:text-xp-error"
                 >
                   {t('home.clearAll')}
                 </button>
@@ -451,8 +449,8 @@ const HomePage = ({ onNavigate, theme: _theme, setTheme }: HomePageProps) => {
                       <RecentFileTypeIcon fileType={file.file_type} className="h-3.5 w-3.5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-xp-text">{file.name}</p>
-                      <p className="text-[10px] text-xp-text-muted">
+                      <p className="truncate text-sm text-xp-text">{file.name}</p>
+                      <p className="text-2xs text-xp-text-muted">
                         {relativeTime(file.accessed_at, t)}
                       </p>
                     </div>

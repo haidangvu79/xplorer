@@ -201,7 +201,7 @@ const CodePreview = ({ file, onError, onLoad }: PreviewProps) => {
                 customStyle={{
                   margin: 0,
                   padding: '12px',
-                  fontSize: '11px',
+                  fontSize: '0.75rem',
                   lineHeight: '1.4',
                   height: '100%',
                   backgroundColor: 'var(--xp-surface)',

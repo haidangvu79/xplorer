@@ -79,7 +79,7 @@ const s = {
     margin: 0,
   },
   badge: {
-    fontSize: '11px',
+    fontSize: '0.75rem',
     fontWeight: 500,
     color: 'var(--xp-text-secondary)',
     backgroundColor: 'var(--xp-surface-light)',
@@ -111,7 +111,7 @@ const s = {
     alignItems: 'center',
     gap: '6px',
     padding: '6px 14px',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     fontWeight: 500,
     borderRadius: '6px',
     border: 'none',
@@ -126,7 +126,7 @@ const s = {
     alignItems: 'center',
     gap: '6px',
     padding: '6px 14px',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     fontWeight: 500,
     borderRadius: '6px',
     border: '1px solid var(--xp-border)',
@@ -145,7 +145,7 @@ const s = {
     textAlign: 'center' as const,
     padding: '40px 0',
     color: 'var(--xp-text-secondary)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
   },
   row: {
     display: 'flex',
@@ -162,7 +162,7 @@ const s = {
     overflow: 'hidden' as const,
   },
   rowName: {
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: 500,
     color: 'var(--xp-text)',
     whiteSpace: 'nowrap' as const,
@@ -170,7 +170,7 @@ const s = {
     textOverflow: 'ellipsis' as const,
   },
   rowMeta: {
-    fontSize: '11px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
     marginTop: '2px',
   },
@@ -199,7 +199,7 @@ const s = {
     border: '1px solid var(--xp-border)',
     backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     padding: '0 10px',
   },
   footer: {
@@ -209,7 +209,7 @@ const s = {
     alignItems: 'center',
     justifyContent: 'space-between',
     flexShrink: 0,
-    fontSize: '11px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
   },
 } as const;
@@ -727,7 +727,7 @@ const WorkspaceLayoutDialog = ({
             <span
               style={{
                 fontFamily: 'ui-monospace, monospace',
-                fontSize: '10px',
+                fontSize: '0.75rem',
                 padding: '1px 5px',
                 backgroundColor: 'var(--xp-surface-light)',
                 border: '1px solid var(--xp-border)',

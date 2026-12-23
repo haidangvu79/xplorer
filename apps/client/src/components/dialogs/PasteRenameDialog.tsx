@@ -332,7 +332,7 @@ const PasteRenameDialog = React.memo(
                 <path d="M9 18h6" />
                 <path d="M12 10v8" />
               </svg>
-              <span style={{ color: 'var(--xp-text)', fontSize: '14px', fontWeight: 600 }}>
+              <span style={{ color: 'var(--xp-text)', fontSize: '0.875rem', fontWeight: 600 }}>
                 Paste &amp; Rename — {orderedFiles.length} files
               </span>
             </div>
@@ -379,7 +379,9 @@ const PasteRenameDialog = React.memo(
               flexWrap: 'wrap',
             }}
           >
-            <span style={{ color: 'var(--xp-text-secondary)', fontSize: '12px', fontWeight: 500 }}>
+            <span
+              style={{ color: 'var(--xp-text-secondary)', fontSize: '0.8125rem', fontWeight: 500 }}
+            >
               Order:
             </span>
             {(
@@ -397,7 +399,7 @@ const PasteRenameDialog = React.memo(
                   alignItems: 'center',
                   gap: '5px',
                   cursor: 'pointer',
-                  fontSize: '12px',
+                  fontSize: '0.8125rem',
                   color: sortStrategy === value ? 'var(--xp-text)' : 'var(--xp-text-secondary)',
                 }}
               >
@@ -430,7 +432,7 @@ const PasteRenameDialog = React.memo(
               <label
                 style={{
                   display: 'block',
-                  fontSize: '12px',
+                  fontSize: '0.8125rem',
                   fontWeight: 500,
                   color: 'var(--xp-text-secondary)',
                   marginBottom: '6px',
@@ -455,7 +457,7 @@ const PasteRenameDialog = React.memo(
                   border: '1px solid var(--xp-border)',
                   borderRadius: '8px',
                   padding: '10px 12px',
-                  fontSize: '13px',
+                  fontSize: '0.875rem',
                   fontFamily: 'monospace',
                   lineHeight: '1.5',
                   boxSizing: 'border-box',
@@ -476,7 +478,7 @@ const PasteRenameDialog = React.memo(
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
-                  fontSize: '12px',
+                  fontSize: '0.8125rem',
                   color: 'var(--xp-yellow)',
                 }}
               >
@@ -512,7 +514,7 @@ const PasteRenameDialog = React.memo(
                   borderRadius: '6px',
                   backgroundColor: 'color-mix(in srgb, var(--xp-red) 12%, transparent)',
                   border: '1px solid color-mix(in srgb, var(--xp-red) 35%, transparent)',
-                  fontSize: '12px',
+                  fontSize: '0.8125rem',
                   color: 'var(--xp-red)',
                 }}
               >
@@ -529,7 +531,7 @@ const PasteRenameDialog = React.memo(
               <div>
                 <div
                   style={{
-                    fontSize: '12px',
+                    fontSize: '0.8125rem',
                     fontWeight: 500,
                     color: 'var(--xp-text-secondary)',
                     marginBottom: '8px',
@@ -552,11 +554,9 @@ const PasteRenameDialog = React.memo(
                       padding: '8px 12px',
                       backgroundColor: 'var(--xp-surface-light)',
                       borderBottom: '1px solid var(--xp-border)',
-                      fontSize: '11px',
+                      fontSize: '0.75rem',
                       fontWeight: 600,
                       color: 'var(--xp-text-secondary)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
                     }}
                   >
                     <span>#</span>
@@ -593,7 +593,7 @@ const PasteRenameDialog = React.memo(
                             gridTemplateColumns: '32px 1fr 28px 1fr',
                             padding: '6px 12px',
                             alignItems: 'center',
-                            fontSize: '12px',
+                            fontSize: '0.8125rem',
                             borderBottom: '1px solid var(--xp-border)',
                             backgroundColor: (() => {
                               if (hasError) {
@@ -614,7 +614,7 @@ const PasteRenameDialog = React.memo(
                           <span
                             style={{
                               color: 'var(--xp-text-muted)',
-                              fontSize: '11px',
+                              fontSize: '0.75rem',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '2px',
@@ -712,7 +712,7 @@ const PasteRenameDialog = React.memo(
                                         // eslint-disable-next-line react/no-array-index-key
                                         key={ei}
                                         style={{
-                                          fontSize: '10px',
+                                          fontSize: '0.75rem',
                                           color:
                                             err.type === 'extension-change'
                                               ? 'var(--xp-yellow)'
@@ -732,7 +732,7 @@ const PasteRenameDialog = React.memo(
                                 style={{
                                   color: 'var(--xp-text-muted)',
                                   fontStyle: 'italic',
-                                  fontSize: '11px',
+                                  fontSize: '0.75rem',
                                 }}
                               >
                                 (no name provided)
@@ -758,7 +758,7 @@ const PasteRenameDialog = React.memo(
               justifyContent: 'space-between',
             }}
           >
-            <div style={{ fontSize: '11px', color: 'var(--xp-text-muted)' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)' }}>
               {validationErrors.filter((e) => e.type !== 'extension-change').length > 0 && (
                 <span style={{ color: 'var(--xp-red)' }}>
                   {validationErrors.filter((e) => e.type !== 'extension-change').length} error(s)
@@ -787,7 +787,7 @@ const PasteRenameDialog = React.memo(
                   border: '1px solid var(--xp-border)',
                   backgroundColor: 'transparent',
                   color: 'var(--xp-text-secondary)',
-                  fontSize: '12px',
+                  fontSize: '0.8125rem',
                   fontWeight: 500,
                   cursor: 'pointer',
                 }}
@@ -811,7 +811,7 @@ const PasteRenameDialog = React.memo(
                   border: 'none',
                   backgroundColor: canApply ? 'var(--xp-fill)' : 'var(--xp-surface-light)',
                   color: canApply ? '#fff' : 'var(--xp-text-muted)',
-                  fontSize: '12px',
+                  fontSize: '0.8125rem',
                   fontWeight: 600,
                   cursor: canApply ? 'pointer' : 'not-allowed',
                   opacity: isApplying ? 0.7 : 1,

@@ -341,7 +341,7 @@ const VersionHistoryDialog = ({
                   {previewVersion === version.version_number && previewContent !== null && (
                     <div className="mt-3 overflow-hidden rounded-md border border-xp-border bg-xp-bg">
                       <div className="flex items-center justify-between border-b border-xp-border bg-xp-surface px-3 py-1.5">
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-xp-text-secondary">
+                        <span className="text-2xs font-medium text-xp-text-secondary">
                           {t('dialogs.versionHistory.previewLabel', { n: version.version_number })}
                         </span>
                         <button

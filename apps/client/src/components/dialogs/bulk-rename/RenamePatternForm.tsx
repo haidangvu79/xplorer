@@ -46,12 +46,10 @@ const RenamePatternForm = ({
       <label
         style={{
           display: 'block',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           fontWeight: 500,
           color: 'var(--xp-text-muted)',
           marginBottom: 8,
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
         }}
       >
         Pattern Templates
@@ -73,7 +71,7 @@ const RenamePatternForm = ({
               color: 'var(--xp-text)',
               cursor: renaming ? 'not-allowed' : 'pointer',
               opacity: renaming ? 0.5 : 1,
-              fontSize: 12,
+              fontSize: '0.8125rem',
               fontWeight: 500,
               fontFamily: 'monospace',
               transition: 'all 0.15s',
@@ -94,7 +92,7 @@ const RenamePatternForm = ({
               }
             }}
           >
-            <span style={{ opacity: 0.7, fontSize: 11 }}>{tmpl.icon}</span>
+            <span style={{ opacity: 0.7, fontSize: '0.75rem' }}>{tmpl.icon}</span>
             {tmpl.label}
           </button>
         ))}
@@ -106,12 +104,10 @@ const RenamePatternForm = ({
       <label
         style={{
           display: 'block',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           fontWeight: 500,
           color: 'var(--xp-text-muted)',
           marginBottom: 8,
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
         }}
       >
         Quick Presets
@@ -143,10 +139,10 @@ const RenamePatternForm = ({
               (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--xp-bg)';
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--xp-text)' }}>
+            <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--xp-text)' }}>
               {preset.label}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--xp-text-muted)', marginTop: 2 }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', marginTop: 2 }}>
               {preset.description}
             </div>
           </button>
@@ -159,12 +155,10 @@ const RenamePatternForm = ({
       <label
         style={{
           display: 'block',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           fontWeight: 500,
           color: 'var(--xp-text-muted)',
           marginBottom: 6,
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
         }}
       >
         Pattern (Regex)
@@ -184,7 +178,7 @@ const RenamePatternForm = ({
           backgroundColor: 'var(--xp-field)',
           color: 'var(--xp-text)',
           fontFamily: 'monospace',
-          fontSize: 13,
+          fontSize: '0.875rem',
           boxSizing: 'border-box',
           transition: 'border-color 0.15s',
         }}
@@ -197,9 +191,9 @@ const RenamePatternForm = ({
         placeholder="e.g. ^(.+)\.txt$ or find_this"
       />
       {patternError && (
-        <p style={{ fontSize: 11, color: 'var(--xp-red)', marginTop: 4 }}>{patternError}</p>
+        <p style={{ fontSize: '0.75rem', color: 'var(--xp-red)', marginTop: 4 }}>{patternError}</p>
       )}
-      <p style={{ fontSize: 11, color: 'var(--xp-text-muted)', marginTop: 4 }}>
+      <p style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', marginTop: 4 }}>
         Applied to the filename only (not the full path). Uses regex syntax.
       </p>
     </div>
@@ -209,12 +203,10 @@ const RenamePatternForm = ({
       <label
         style={{
           display: 'block',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           fontWeight: 500,
           color: 'var(--xp-text-muted)',
           marginBottom: 6,
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
         }}
       >
         Replacement
@@ -233,7 +225,7 @@ const RenamePatternForm = ({
           backgroundColor: 'var(--xp-field)',
           color: 'var(--xp-text)',
           fontFamily: 'monospace',
-          fontSize: 13,
+          fontSize: '0.875rem',
           boxSizing: 'border-box',
           transition: 'border-color 0.15s',
         }}
@@ -245,14 +237,14 @@ const RenamePatternForm = ({
         }}
         placeholder="e.g. $1_renamed.txt or new_name"
       />
-      <p style={{ fontSize: 11, color: 'var(--xp-text-muted)', marginTop: 4 }}>
+      <p style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', marginTop: 4 }}>
         Supports{' '}
         <code
           style={{
             backgroundColor: 'var(--xp-bg)',
             padding: '1px 4px',
             borderRadius: 3,
-            fontSize: 11,
+            fontSize: '0.75rem',
           }}
         >
           $1
@@ -263,7 +255,7 @@ const RenamePatternForm = ({
             backgroundColor: 'var(--xp-bg)',
             padding: '1px 4px',
             borderRadius: 3,
-            fontSize: 11,
+            fontSize: '0.75rem',
           }}
         >
           $2
@@ -274,7 +266,7 @@ const RenamePatternForm = ({
             backgroundColor: 'var(--xp-bg)',
             padding: '1px 4px',
             borderRadius: 3,
-            fontSize: 11,
+            fontSize: '0.75rem',
           }}
         >
           {'{N}'}
@@ -285,7 +277,7 @@ const RenamePatternForm = ({
             backgroundColor: 'var(--xp-bg)',
             padding: '1px 4px',
             borderRadius: 3,
-            fontSize: 11,
+            fontSize: '0.75rem',
           }}
         >
           {'{date}'}
@@ -314,10 +306,8 @@ const RenamePatternForm = ({
           border: 'none',
           color: 'var(--xp-text-muted)',
           cursor: 'pointer',
-          fontSize: 12,
+          fontSize: '0.8125rem',
           fontWeight: 500,
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
         }}
         onMouseEnter={(e) => {
           (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--xp-surface-light)';
@@ -339,7 +329,7 @@ const RenamePatternForm = ({
         >
           <p
             style={{
-              fontSize: 11,
+              fontSize: '0.75rem',
               color: 'var(--xp-text-muted)',
               marginTop: 0,
               marginBottom: 8,
@@ -360,7 +350,7 @@ const RenamePatternForm = ({
                   backgroundColor: 'var(--xp-surface)',
                   color: 'var(--xp-text)',
                   cursor: 'pointer',
-                  fontSize: 12,
+                  fontSize: '0.8125rem',
                   fontFamily: 'monospace',
                   transition: 'all 0.1s',
                 }}
@@ -389,7 +379,7 @@ const RenamePatternForm = ({
             {REGEX_SNIPPETS.map((snippet) => (
               <div
                 key={`${snippet.label}-desc`}
-                style={{ fontSize: 10, color: 'var(--xp-text-muted)', padding: '1px 0' }}
+                style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)', padding: '1px 0' }}
               >
                 <code style={{ color: 'var(--xp-text)', fontFamily: 'monospace' }}>
                   {snippet.label}

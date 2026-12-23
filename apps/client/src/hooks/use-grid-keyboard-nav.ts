@@ -1,5 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { FileEntry } from '@/lib/tauri-api';
+
+/** A row far away is only in the document some frames after scrolling to it */
+const FOCUS_ATTEMPTS = 5;
 
 interface UseGridKeyboardNavOptions {
   files: FileEntry[];
@@ -36,6 +39,9 @@ export const useGridKeyboardNav = ({
   virtualizer,
   onQuickLook,
 }: UseGridKeyboardNavOptions) => {
+  /** Where the last key went, until that file has the focus */
+  const targetRef = useRef<string | null>(null);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       // Don't intercept when an input or textarea is focused
@@ -70,7 +76,9 @@ export const useGridKeyboardNav = ({
 
       // Find currently focused item index
       const focusedEl = (active as HTMLElement)?.closest?.('[role="option"]') as HTMLElement | null;
-      let currentIndex = focusedEl ? items.indexOf(focusedEl) : -1;
+      // By path: a long list only has the rows on screen in the document
+      const currentPath = targetRef.current ?? focusedEl?.dataset.filePath;
+      let currentIndex = currentPath ? files.findIndex((f) => f.path === currentPath) : -1;
 
       // If nothing is focused, start from the first selected item or 0
       if (currentIndex === -1) {
@@ -104,13 +112,13 @@ export const useGridKeyboardNav = ({
 
       switch (e.key) {
         case 'ArrowRight':
-          nextIndex = Math.min(currentIndex + 1, items.length - 1);
+          nextIndex = Math.min(currentIndex + 1, files.length - 1);
           break;
         case 'ArrowLeft':
           nextIndex = Math.max(currentIndex - 1, 0);
           break;
         case 'ArrowDown':
-          nextIndex = Math.min(currentIndex + cols, items.length - 1);
+          nextIndex = Math.min(currentIndex + cols, files.length - 1);
           break;
         case 'ArrowUp':
           nextIndex = Math.max(currentIndex - cols, 0);
@@ -119,7 +127,7 @@ export const useGridKeyboardNav = ({
           nextIndex = 0;
           break;
         case 'End':
-          nextIndex = items.length - 1;
+          nextIndex = files.length - 1;
           break;
       }
 
@@ -147,19 +155,26 @@ export const useGridKeyboardNav = ({
       // Scroll virtualized row into view if needed
       if (needsVirtualization) {
         const rowIndex = Math.floor(nextIndex / columns);
-        virtualizer.scrollToIndex(rowIndex, { align: 'center' });
+        virtualizer.scrollToIndex(rowIndex, { align: 'auto' });
       }
 
       // Focus the DOM element and scroll it into view
-      requestAnimationFrame(() => {
-        const targetEl =
-          items[nextIndex] ||
-          container.querySelector<HTMLElement>(`[data-file-path="${CSS.escape(targetFile.path)}"]`);
-        if (targetEl) {
-          targetEl.focus({ preventScroll: false });
-          targetEl.scrollIntoView({ block: 'nearest' });
+      targetRef.current = targetFile.path;
+      const focusTarget = (attempts: number) => {
+        // A later key has gone on from here
+        if (targetRef.current !== targetFile.path) return;
+        const targetEl = container.querySelector<HTMLElement>(
+          `[data-file-path="${CSS.escape(targetFile.path)}"]`,
+        );
+        if (!targetEl && attempts > 1) {
+          requestAnimationFrame(() => focusTarget(attempts - 1));
+          return;
         }
-      });
+        targetRef.current = null;
+        targetEl?.focus({ preventScroll: true });
+        targetEl?.scrollIntoView({ block: 'nearest' });
+      };
+      requestAnimationFrame(() => focusTarget(FOCUS_ATTEMPTS));
     },
     [
       files,

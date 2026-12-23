@@ -84,7 +84,7 @@ export const SettingRow = ({
     <div className="flex min-w-0 items-center gap-3">
       {Icon && <Icon size={18} className="shrink-0 text-xp-text-secondary" />}
       <div className="min-w-0">
-        <div className="text-sm font-medium text-xp-text">{label}</div>
+        <div className="text-sm text-xp-text">{label}</div>
         {description && (
           <div className="mt-0.5 text-xs leading-relaxed text-xp-text-secondary">{description}</div>
         )}
@@ -97,9 +97,7 @@ export const SettingRow = ({
 /** Section heading. */
 export const SectionTitle = ({ title, description }: { title: string; description?: string }) => (
   <div className="mb-1 px-4 pb-1 pt-2">
-    <h3 className="text-xs font-semibold uppercase tracking-wider text-xp-text-secondary">
-      {title}
-    </h3>
+    <h3 className="text-xs font-medium text-xp-text-secondary">{title}</h3>
     {description && <p className="mt-0.5 text-xs text-xp-text-muted">{description}</p>}
   </div>
 );

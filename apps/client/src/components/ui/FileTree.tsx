@@ -46,7 +46,7 @@ export interface FileTreeProps {
 const styles = {
   container: {
     width: '100%',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     lineHeight: '1.4',
     userSelect: 'none' as const,
   },

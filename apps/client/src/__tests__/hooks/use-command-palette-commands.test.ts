@@ -206,18 +206,6 @@ describe('useCommandPaletteCommands', () => {
       expect(setViewMode).toHaveBeenCalledWith('list');
     });
 
-    it('Details View sets view mode to details', () => {
-      const setViewMode = vi.fn();
-      const opts = makeOptions({ setViewMode });
-      const { result } = renderHook(() =>
-        useCommandPaletteCommands(opts as UseCommandPaletteCommandsOptions),
-      );
-
-      const cmd = result.current.find((c) => c.id === 'view-details');
-      cmd!.action();
-      expect(setViewMode).toHaveBeenCalledWith('details');
-    });
-
     it('Gallery View sets view mode to gallery', () => {
       const setViewMode = vi.fn();
       const opts = makeOptions({ setViewMode });

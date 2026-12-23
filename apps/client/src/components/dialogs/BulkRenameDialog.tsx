@@ -76,7 +76,7 @@ const BulkRenameDialog = ({ isOpen, onClose, files, onComplete }: BulkRenameDial
             </h2>
             <span
               style={{
-                fontSize: 12,
+                fontSize: '0.8125rem',
                 color: 'var(--xp-text-muted)',
                 backgroundColor: 'var(--xp-bg)',
                 padding: '2px 8px',
@@ -216,7 +216,7 @@ const DialogFooter = ({
         flexShrink: 0,
       }}
     >
-      <div style={{ fontSize: 12, color: 'var(--xp-text-muted)' }}>
+      <div style={{ fontSize: '0.8125rem', color: 'var(--xp-text-muted)' }}>
         {displayDataLength > 0 && !results && hasChanges && (
           <span>
             {t('dialogs.bulkRename.willBeRenamed', { count: changedCount })}
@@ -248,7 +248,7 @@ const DialogFooter = ({
             color: 'var(--xp-text)',
             cursor: renaming ? 'not-allowed' : 'pointer',
             opacity: renaming ? 0.5 : 1,
-            fontSize: 13,
+            fontSize: '0.875rem',
             transition: 'background-color 0.15s',
           }}
           onMouseEnter={(e) => {
@@ -275,7 +275,7 @@ const DialogFooter = ({
                 color: 'var(--xp-text)',
                 cursor: loading || renaming || !pattern.trim() ? 'not-allowed' : 'pointer',
                 opacity: loading || renaming || !pattern.trim() ? 0.5 : 1,
-                fontSize: 13,
+                fontSize: '0.875rem',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
@@ -317,7 +317,7 @@ const DialogFooter = ({
                 color: '#fff',
                 cursor: renameDisabled ? 'not-allowed' : 'pointer',
                 opacity: renameDisabled ? 0.5 : 1,
-                fontSize: 13,
+                fontSize: '0.875rem',
                 fontWeight: 500,
                 display: 'flex',
                 alignItems: 'center',

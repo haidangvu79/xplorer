@@ -88,7 +88,7 @@ const S = {
     margin: 0,
   },
   subtitle: {
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     color: 'var(--xp-text-secondary)',
     marginTop: '2px',
   },
@@ -119,10 +119,8 @@ const S = {
   },
   panelHeader: {
     padding: '8px 16px',
-    fontSize: '11px',
+    fontSize: '0.75rem',
     fontWeight: 600,
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.05em',
     color: 'var(--xp-text-secondary)',
     borderBottom: '1px solid var(--xp-border)',
     flexShrink: 0,
@@ -149,7 +147,7 @@ const S = {
     display: 'flex',
     alignItems: 'center',
     gap: '16px',
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     color: 'var(--xp-text-secondary)',
   },
   footerActions: {
@@ -159,7 +157,7 @@ const S = {
   },
   cancelBtn: {
     padding: '7px 16px',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     background: 'none',
     border: '1px solid var(--xp-border)',
     borderRadius: '6px',
@@ -169,7 +167,7 @@ const S = {
   },
   confirmBtn: {
     padding: '7px 20px',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: 600,
     border: 'none',
     borderRadius: '6px',
@@ -190,7 +188,7 @@ const S = {
     justifyContent: 'center',
     padding: '48px 0',
     color: 'var(--xp-text-secondary)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     gap: '8px',
   },
   conflictBadge: {
@@ -199,7 +197,7 @@ const S = {
     gap: '4px',
     padding: '1px 6px',
     borderRadius: '4px',
-    fontSize: '11px',
+    fontSize: '0.75rem',
     fontWeight: 500,
   },
   // Tree row styles
@@ -211,7 +209,7 @@ const S = {
     gap: '4px',
     minHeight: '28px',
     cursor: 'default',
-    fontSize: '13px',
+    fontSize: '0.875rem',
   },
   indentGuide: {
     display: 'inline-block',
@@ -259,12 +257,12 @@ const S = {
     marginLeft: 'auto',
   },
   sizeLabel: {
-    fontSize: '11px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
     whiteSpace: 'nowrap' as const,
   },
   resolutionSelect: {
-    fontSize: '11px',
+    fontSize: '0.75rem',
     padding: '2px 6px',
     borderRadius: '4px',
     border: '1px solid var(--xp-border)',
@@ -330,7 +328,7 @@ const SourceTreeNode = React.memo(({ file }: SourceNodeProps) => {
       </div>
       <div
         style={{
-          fontSize: '10px',
+          fontSize: '0.75rem',
           color: 'var(--xp-text-secondary)',
           marginLeft: '4px',
           maxWidth: '140px',

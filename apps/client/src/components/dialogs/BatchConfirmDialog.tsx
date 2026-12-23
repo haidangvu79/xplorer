@@ -188,7 +188,7 @@ const BatchConfirmDialog = ({
 
         {/* File list */}
         <div className="mx-5 mt-4 min-h-0 flex-1 overflow-hidden">
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-xp-text-muted">
+          <div className="mb-2 text-xs font-medium text-xp-text-muted">
             {t('dialogs.batchConfirm.affectedItems')}
           </div>
           <div className="max-h-[280px] overflow-y-auto rounded-lg border border-xp-border bg-xp-bg">

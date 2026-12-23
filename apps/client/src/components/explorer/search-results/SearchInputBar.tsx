@@ -26,7 +26,7 @@ export const SearchModeToggle = ({
       style={{
         flex: 1,
         padding: '3px 0',
-        fontSize: '10px',
+        fontSize: '0.75rem',
         fontWeight: searchMode === 'local' ? 600 : 400,
         borderRadius: '4px',
         border: 'none',
@@ -61,7 +61,7 @@ export const SearchModeToggle = ({
       style={{
         flex: 1,
         padding: '3px 0',
-        fontSize: '10px',
+        fontSize: '0.75rem',
         fontWeight: searchMode === 'ai' ? 600 : 400,
         borderRadius: '4px',
         border: 'none',
@@ -190,9 +190,9 @@ export const SearchInput = ({
             border: 'none',
             outline: 'none',
             padding: '6px 0',
-            fontSize: '12px',
+            fontSize: '0.875rem',
             color: 'var(--xp-text)',
-            lineHeight: '18px',
+            lineHeight: '20px',
           }}
           aria-label={isLocal ? 'Search files and folders' : 'AI search'}
         />

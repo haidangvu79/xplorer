@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { LayoutGrid, Eye, FileText, FolderOpen, Clock, Filter, FolderTree } from 'lucide-react';
 import { useSidebarOptionalSections } from '@/hooks/use-sidebar-optional-sections';
 import { saveSidebarOptionalSections, type SidebarOptionalSections } from '@/lib/ui-state';
+import { normalizeViewMode } from '@/lib/utils';
 import FileAssociationsSettings from './FileAssociationsSettings';
 import { Toggle, SelectField, SettingRow, SectionTitle, Divider, type AppSettings } from './shared';
 
@@ -20,7 +21,6 @@ const ExplorerSettings = ({ settings, updateSetting }: ExplorerSettingsProps) =>
   const viewModes = [
     { value: 'grid', label: t('settings.explorer.grid') },
     { value: 'list', label: t('settings.explorer.list') },
-    { value: 'details', label: t('settings.explorer.details') },
   ];
 
   return (
@@ -33,7 +33,7 @@ const ExplorerSettings = ({ settings, updateSetting }: ExplorerSettingsProps) =>
       >
         <SelectField
           label={t('settings.explorer.defaultView')}
-          value={settings.defaultView}
+          value={normalizeViewMode(settings.defaultView)}
           onChange={(v) => updateSetting('defaultView', v)}
           options={viewModes}
         />

@@ -80,8 +80,8 @@ export const ResultRow = React.memo(
           alignItems: 'center',
           padding: '3px 8px 3px 24px',
           cursor: 'pointer',
-          fontSize: '12px',
-          lineHeight: '20px',
+          fontSize: '0.875rem',
+          lineHeight: '24px',
           gap: '6px',
           borderRadius: '4px',
           transition: 'background 0.1s',
@@ -128,7 +128,7 @@ export const ResultRow = React.memo(
           <span
             style={{
               flexShrink: 0,
-              fontSize: '10px',
+              fontSize: '0.75rem',
               lineHeight: '14px',
               padding: '0 5px',
               borderRadius: '4px',
@@ -144,7 +144,7 @@ export const ResultRow = React.memo(
           <span
             style={{
               flexShrink: 0,
-              fontSize: '10px',
+              fontSize: '0.75rem',
               color: 'var(--xp-text-muted)',
               marginLeft: '4px',
             }}
@@ -193,7 +193,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
       style={{
         padding: '6px 8px',
         cursor: 'pointer',
-        fontSize: '12px',
+        fontSize: '0.8125rem',
         lineHeight: '18px',
         borderBottom: '1px solid var(--xp-border)',
         transition: 'background 0.1s',
@@ -224,7 +224,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
         <span
           style={{
             flexShrink: 0,
-            fontSize: '9px',
+            fontSize: '0.75rem',
             padding: '1px 5px',
             borderRadius: '8px',
             backgroundColor: `${relevanceBadge.color}20`,
@@ -237,7 +237,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
         <span
           style={{
             flexShrink: 0,
-            fontSize: '9px',
+            fontSize: '0.75rem',
             padding: '1px 5px',
             borderRadius: '8px',
             backgroundColor: 'rgba(var(--xp-blue-rgb), 0.15)',
@@ -250,7 +250,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
       </div>
       <div
         style={{
-          fontSize: '10px',
+          fontSize: '0.75rem',
           color: 'var(--xp-text-muted)',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -262,7 +262,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
       {result.snippet && (
         <div
           style={{
-            fontSize: '10px',
+            fontSize: '0.75rem',
             color: 'var(--xp-text-secondary)',
             marginTop: '2px',
             overflow: 'hidden',
@@ -281,7 +281,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
             <span
               key={match.token}
               style={{
-                fontSize: '9px',
+                fontSize: '0.75rem',
                 padding: '0 4px',
                 borderRadius: '3px',
                 backgroundColor: 'rgba(250, 204, 21, 0.15)',
@@ -293,7 +293,7 @@ export const AIResultRow = React.memo(({ result, query, onSelect }: AIResultRowP
             </span>
           ))}
           {result.matches.length > 3 && (
-            <span style={{ fontSize: '9px', color: 'var(--xp-text-muted)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--xp-text-muted)' }}>
               +{result.matches.length - 3}
             </span>
           )}
@@ -328,9 +328,7 @@ export const GroupHeader = React.memo(({ parentDir, basePath }: GroupHeaderProps
         display: 'flex',
         alignItems: 'center',
         padding: '4px 8px',
-        fontSize: '10px',
-        fontWeight: 600,
-        letterSpacing: '0.03em',
+        fontSize: '0.75rem',
         gap: '4px',
         marginTop: '4px',
         color: 'var(--xp-text-muted)',

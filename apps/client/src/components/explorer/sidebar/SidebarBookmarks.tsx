@@ -53,7 +53,7 @@ export const BookmarkRows = ({
         return (
           <div
             key={bookmark.path}
-            className={`group flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-xs transition-colors ${
+            className={`group flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-sm transition-colors ${
               isActive ? 'bg-xp-selected text-xp-text' : 'text-xp-text hover:bg-xp-surface-light'
             }`}
             onClick={() => navigateToPath(bookmark.path)}
@@ -91,14 +91,14 @@ export const BookmarkRows = ({
             )}
             {bookmark.is_dir ? (
               <FolderClosed
-                size={15}
+                size={16}
                 className="mr-2.5 flex-shrink-0"
                 style={{ color: bookmarkColor ?? 'var(--xp-icon, var(--xp-text-secondary))' }}
                 aria-hidden="true"
               />
             ) : (
               <File
-                size={15}
+                size={16}
                 className="mr-2.5 flex-shrink-0"
                 style={{ color: 'var(--xp-icon, var(--xp-text-secondary))' }}
                 aria-hidden="true"

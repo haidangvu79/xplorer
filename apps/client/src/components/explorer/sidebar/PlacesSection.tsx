@@ -21,13 +21,11 @@ const PlacesSection = ({ userDirectories, currentPath, navigateToPath }: PlacesS
   const { t } = useTranslation();
   return (
     <div
-      className="border-xp-border border-b px-3 py-2"
+      className="border-b border-xp-border px-3 py-2"
       role="region"
       aria-label={t('sidebar.quickAccess')}
     >
-      <h4 className="text-xp-text-muted mb-1.5 text-[10px] font-semibold uppercase tracking-widest">
-        {t('sidebar.quickAccess')}
-      </h4>
+      <h4 className="mb-1.5 text-xs text-xp-text-muted">{t('sidebar.quickAccess')}</h4>
       <div className="space-y-0.5">
         {userDirectories &&
           (
@@ -70,13 +68,13 @@ const PlacesSection = ({ userDirectories, currentPath, navigateToPath }: PlacesS
               <button
                 key={labelKey}
                 onClick={() => navigateToPath(path)}
-                className={`flex w-full items-center rounded px-2 py-1.5 text-xs transition-colors ${
-                  isActive ? 'bg-xp-blue/15 text-xp-blue' : 'hover:bg-xp-surface-light text-xp-text'
+                className={`flex w-full items-center rounded-md px-2 py-1.5 text-sm transition-colors ${
+                  isActive ? 'bg-xp-blue/15 text-xp-blue' : 'text-xp-text hover:bg-xp-surface-light'
                 }`}
                 aria-label={t('sidebar.navigateTo', { label })}
               >
                 <Icon
-                  size={15}
+                  size={16}
                   className={`mr-2.5 flex-shrink-0 ${isActive ? 'text-xp-blue' : color}`}
                   aria-hidden="true"
                 />

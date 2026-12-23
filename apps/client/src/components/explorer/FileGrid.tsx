@@ -14,9 +14,17 @@ import { isImageFile } from './FileGridHelpers';
 import FileGridItem from './FileGridItem';
 import TreeView from './TreeView';
 import GalleryView from './GalleryView';
-import DetailsView from './DetailsView';
+import {
+  getListRowHeight,
+  getListRowKey,
+  LIST_HEADER_HEIGHT,
+  ListHeader,
+  ListRowView,
+  toListRows,
+  type ListSort,
+} from './ListView';
 import ColumnView from './ColumnView';
-import type { FileGroup } from '@/lib/utils';
+import type { DateField, FileGroup } from '@/lib/utils';
 import { FileGridSkeleton } from '@/components/ui/Skeleton';
 import {
   CROSS_TAB_SELECTION_EVENT,
@@ -29,6 +37,10 @@ const REVEAL_DELAY_MS = 50;
 interface FileGridProps {
   files: FileEntry[];
   fileGroups?: FileGroup[] | null;
+  /** The date the list view shows */
+  dateField?: DateField;
+  /** Order of the files, for the column titles of the list view */
+  sort?: ListSort;
   isLoading: boolean;
   viewMode: string;
   selectedFiles: Set<string>;
@@ -61,6 +73,8 @@ interface FileGridProps {
 const FileGrid = ({
   files,
   fileGroups,
+  dateField,
+  sort,
   isLoading,
   viewMode,
   selectedFiles,
@@ -439,15 +453,42 @@ const FileGrid = ({
 
   const rowCount = Math.ceil(files.length / columns);
   const needsVirtualization =
-    files.length >= 200 && !['tree', 'gallery', 'details', 'column'].includes(viewMode);
+    files.length >= 200 && !['tree', 'gallery', 'column'].includes(viewMode);
+
+  // The list also has rows with the names of groups
+  const listRows = useMemo(
+    () => (listView ? toListRows(files, fileGroups) : null),
+    [listView, files, fileGroups],
+  );
 
   const virtualizer = useVirtualizer({
-    count: needsVirtualization ? rowCount : 0,
+    count: needsVirtualization ? (listRows?.length ?? rowCount) : 0,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => getEstimatedRowHeight(),
+    estimateSize: (index) =>
+      listRows ? getListRowHeight(listRows[index]) : getEstimatedRowHeight(),
+    // A new function whenever the rows change: their heights are looked up again
+    getItemKey: useCallback(
+      (index: number) => (listRows?.[index] ? getListRowKey(listRows[index]) : index),
+      [listRows],
+    ),
     overscan: 5,
+    // The names of the columns are above the rows and cover the top
+    scrollMargin: listRows ? LIST_HEADER_HEIGHT : 0,
+    scrollPaddingStart: listRows ? LIST_HEADER_HEIGHT : 0,
     enabled: needsVirtualization,
   });
+
+  /** Scrolls to a row of files, wherever the names of groups have moved it */
+  const scroller = useMemo(
+    () => ({
+      scrollToIndex: (row: number, options?: Record<string, unknown>) => {
+        const path = files[row]?.path;
+        const listRow = listRows?.findIndex((r) => r.type === 'file' && r.file.path === path);
+        virtualizer.scrollToIndex(listRow ?? row, options);
+      },
+    }),
+    [files, listRows, virtualizer],
+  );
 
   // Bring a file opened from the search results into view
   useEffect(() => {
@@ -461,7 +502,7 @@ const FileGrid = ({
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (needsVirtualization) {
-          virtualizer.scrollToIndex(Math.floor(index / columns), { align: 'center' });
+          scroller.scrollToIndex(Math.floor(index / columns), { align: 'center' });
           return;
         }
         document
@@ -471,7 +512,7 @@ const FileGrid = ({
     };
     window.addEventListener(REVEAL_FILE_EVENT, onReveal);
     return () => window.removeEventListener(REVEAL_FILE_EVENT, onReveal);
-  }, [files, columns, needsVirtualization, virtualizer]);
+  }, [files, columns, needsVirtualization, scroller]);
 
   // ─── Keyboard grid navigation + type-ahead search ─────────────────────────
   const { handleGridKeyDown: handleTypeAhead } = useTypeAheadSearch({
@@ -479,7 +520,7 @@ const FileGrid = ({
     viewMode,
     needsVirtualization,
     columns,
-    virtualizer,
+    virtualizer: scroller,
     getColumnsCount,
   });
 
@@ -492,7 +533,7 @@ const FileGrid = ({
     handleFileClick,
     handleFileDoubleClick,
     needsVirtualization,
-    virtualizer,
+    virtualizer: scroller,
     onQuickLook,
   });
 
@@ -583,15 +624,19 @@ const FileGrid = ({
     return <GalleryView {...viewComponentProps} />;
   }
 
-  if (viewMode === 'details') {
-    return <DetailsView {...viewComponentProps} fileGroups={fileGroups} />;
-  }
-
   if (viewMode === 'column') {
     return <ColumnView {...viewComponentProps} />;
   }
 
   const itemSize = getItemSize();
+
+  /** The element is what scrolls and what files can be dropped on */
+  const setScrollRef = (el: HTMLDivElement | null) => {
+    (parentRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+    if (bgDropRef && 'current' in bgDropRef) {
+      (bgDropRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+    }
+  };
 
   // Cross-tab selection visual indicator style
   const crossTabOutlineStyle: React.CSSProperties = {
@@ -622,7 +667,11 @@ const FileGrid = ({
     const isCrossTabSelected = mergedCrossTabPaths.has(file.path);
     const isFileRenaming = renamingPath === file.path;
     return (
-      <div key={file.path} style={{ position: 'relative', overflow: 'hidden', minWidth: 0 }}>
+      <div
+        key={file.path}
+        className={listView ? 'h-full' : undefined}
+        style={{ position: 'relative', overflow: 'hidden', minWidth: 0 }}
+      >
         {isCrossTabSelected && (
           <>
             <div style={crossTabOutlineStyle} />
@@ -651,6 +700,8 @@ const FileGrid = ({
           onFileRightClick={onFileRightClick}
           getFolderSize={getFolderSize}
           isCalculatingSize={isCalculatingSize}
+          dateField={dateField}
+          onCalculateFolderSize={calculateFolderSize}
           showSizeBadge={showSizeBadges}
           sizeBadgeInfo={sizePercentiles.get(file.path) || null}
           thumbnailUrl={isImageFile(file) ? getThumbnailUrl(file.path) : undefined}
@@ -663,6 +714,52 @@ const FileGrid = ({
       </div>
     );
   };
+
+  if (listRows) {
+    const listProps = {
+      role: 'listbox',
+      'aria-label': t('explorer.details.fileListAria'),
+      'aria-multiselectable': true,
+      onKeyDown: handleGridKeyDown,
+    };
+    if (!needsVirtualization) {
+      return (
+        <div
+          ref={bgDropRef}
+          className="file-list relative"
+          onContextMenu={handleBackgroundRightClick || undefined}
+        >
+          <ListHeader dateField={dateField ?? 'modified'} sort={sort} />
+          <div {...listProps}>
+            {listRows.map((row) => (
+              <ListRowView key={getListRowKey(row)} row={row} renderFile={renderFileItem} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div
+        ref={setScrollRef}
+        className="file-list relative h-full overflow-auto"
+        onContextMenu={handleBackgroundRightClick || undefined}
+      >
+        <ListHeader dateField={dateField ?? 'modified'} sort={sort} />
+        <div {...listProps} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map((virtualRow) => (
+            <div
+              key={virtualRow.key}
+              role="presentation"
+              className="absolute left-0 top-0 w-full"
+              style={{ transform: `translateY(${virtualRow.start - LIST_HEADER_HEIGHT}px)` }}
+            >
+              <ListRowView row={listRows[virtualRow.index]} renderFile={renderFileItem} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   // For small file counts (< 200), skip virtualization for simplicity
   if (!needsVirtualization) {
@@ -681,9 +778,7 @@ const FileGrid = ({
           {fileGroups.map((group) => (
             <div key={group.group}>
               <div className="sticky top-0 z-10 border-b border-xp-border bg-xp-surface/80 px-3 py-2 backdrop-blur-sm">
-                <span className="text-xs font-semibold uppercase tracking-wide text-xp-text-muted">
-                  {group.group}
-                </span>
+                <span className="text-xs font-medium text-xp-text-muted">{group.group}</span>
                 <span className="ml-2 text-xs text-xp-text-muted">({group.files.length})</span>
               </div>
               <div className={`${getGridLayout()} p-2`}>{group.files.map(renderFileItem)}</div>
@@ -711,12 +806,7 @@ const FileGrid = ({
   // Virtualized rendering for large directories
   return (
     <div
-      ref={(el) => {
-        (parentRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
-        if (bgDropRef && 'current' in bgDropRef) {
-          (bgDropRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
-        }
-      }}
+      ref={setScrollRef}
       role="listbox"
       aria-label="File list"
       aria-multiselectable={true}
@@ -746,9 +836,9 @@ const FileGrid = ({
                 width: '100%',
                 height: `${virtualRow.size}px`,
                 transform: `translateY(${virtualRow.start}px)`,
-                display: listView ? 'block' : 'grid',
-                gridTemplateColumns: listView ? undefined : `repeat(${columns}, 1fr)`,
-                gap: listView ? undefined : `${gap}px`,
+                display: 'grid',
+                gridTemplateColumns: `repeat(${columns}, 1fr)`,
+                gap: `${gap}px`,
               }}
             >
               {rowFiles.map((file: FileEntry) => {

@@ -9,6 +9,7 @@ pub mod docker_ops;
 pub mod encryption_ops;
 pub mod file_associations_ops;
 pub mod file_ops;
+pub mod finder_info;
 pub mod folder_ops;
 pub mod image_ops;
 pub mod metadata_ops;

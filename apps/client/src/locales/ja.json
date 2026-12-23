@@ -194,7 +194,6 @@
     "mediumIcons": "中アイコン",
     "smallIcons": "小さいアイコン",
     "list": "リスト",
-    "details": "詳細",
     "sortBy": "並べ替え",
     "name": "名前",
     "dateModified": "更新日時",
@@ -311,7 +310,6 @@
       "defaultViewDesc": "ファイルのデフォルト表示方法",
       "grid": "グリッド",
       "list": "List",
-      "details": "Details",
       "showHidden": "隠しファイルを表示",
       "showHiddenDesc": "ドットで始まるファイルを表示",
       "fileExtensions": "ファイル拡張子",
@@ -1447,7 +1445,6 @@
     "largeIcons": "大きいアイコン",
     "mediumIcons": "中アイコン",
     "listView": "リストビュー",
-    "detailsView": "詳細ビュー",
     "galleryView": "ギャラリービュー",
     "treeView": "ツリービュー",
     "togglePreview": "プレビューパネルを切り替え",
@@ -2200,13 +2197,13 @@
     },
     "details": {
       "fileListAria": "File list",
-      "iconCol": "Icon",
       "nameCol": "Name",
       "sizeCol": "Size",
-      "typeCol": "Type",
-      "modifiedCol": "Modified",
-      "calculate": "Calculate",
-      "calculateTitle": "Click to calculate folder size"
+      "typeCol": "種類",
+      "modifiedCol": "変更日",
+      "calculateTitle": "Click to calculate folder size",
+      "addedCol": "追加日",
+      "kindOfExtension": "{{ext}} ファイル"
     },
     "quickLook": {
       "loadingImage": "Loading image...",
@@ -2225,6 +2222,13 @@
       "pressKey": "Press",
       "orKey": "or",
       "toClose": "to close"
+    },
+    "dateGroup": {
+      "today": "今日",
+      "yesterday": "昨日",
+      "previous7Days": "過去7日間",
+      "previous30Days": "過去30日間",
+      "none": "日付なし"
     }
   },
   "search": {

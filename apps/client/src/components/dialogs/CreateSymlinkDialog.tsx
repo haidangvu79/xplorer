@@ -205,8 +205,6 @@ const CreateSymlinkDialog = ({
                 fontSize: '0.75rem',
                 color: 'var(--xp-text-muted)',
                 marginBottom: '0.25rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
               }}
             >
               {t('dialogs.symlink.targetLabel')}

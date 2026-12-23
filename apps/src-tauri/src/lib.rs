@@ -45,6 +45,8 @@ mod tests {
             file_type: "file".to_string(),
             mime_type: None,
             is_readonly: false,
+            added: None,
+            kind: None,
         };
         assert_eq!(entry.name, "test.txt");
         assert!(!entry.is_dir);

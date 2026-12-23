@@ -272,7 +272,7 @@ const KeyboardShortcutsSettings = () => {
                               {shortcut.description || getLabelForAction(shortcut.action)}
                             </span>
                             {isExtension && (
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-xp-border bg-xp-surface-light px-1.5 py-0.5 text-[10px] font-medium text-xp-text-secondary">
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-xp-border bg-xp-surface-light px-1.5 py-0.5 text-2xs font-medium text-xp-text-secondary">
                                 <Puzzle size={10} />
                                 {extensionName}
                               </span>

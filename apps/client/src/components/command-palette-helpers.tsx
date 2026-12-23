@@ -152,10 +152,8 @@ export const highlightStyle: React.CSSProperties = {
 
 export const sectionHeaderStyle: React.CSSProperties = {
   padding: '10px 16px 4px 16px',
-  fontSize: '10px',
+  fontSize: '0.75rem',
   fontWeight: 600,
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
   color: 'var(--xp-text-muted, #565f89)',
 };
 
@@ -166,7 +164,7 @@ export const itemBaseStyle: React.CSSProperties = {
   gap: '12px',
   padding: '8px 16px',
   textAlign: 'left',
-  fontSize: '14px',
+  fontSize: '0.875rem',
   border: 'none',
   background: 'transparent',
   cursor: 'pointer',
@@ -192,7 +190,7 @@ export const iconWrapStyle: React.CSSProperties = {
 
 export const shortcutStyle: React.CSSProperties = {
   flexShrink: 0,
-  fontSize: '11px',
+  fontSize: '0.75rem',
   color: 'var(--xp-text-muted, #565f89)',
   fontFamily: 'monospace',
   backgroundColor: 'rgba(var(--xp-bg-rgb, 26, 27, 38), 0.5)',
@@ -203,7 +201,7 @@ export const shortcutStyle: React.CSSProperties = {
 
 export const timestampStyle: React.CSSProperties = {
   flexShrink: 0,
-  fontSize: '10px',
+  fontSize: '0.75rem',
   color: 'var(--xp-text-muted, #565f89)',
 };
 
@@ -224,7 +222,7 @@ export const kbdStyle: React.CSSProperties = {
   backgroundColor: 'rgba(var(--xp-bg-rgb, 26, 27, 38), 0.5)',
   borderRadius: '3px',
   border: '1px solid rgba(var(--xp-border-rgb, 41, 46, 66), 0.5)',
-  fontSize: '10px',
+  fontSize: '0.75rem',
   fontFamily: 'monospace',
 };
 
@@ -250,7 +248,7 @@ export const fileNameStyle: React.CSSProperties = {
 
 export const filePathStyle: React.CSSProperties = {
   display: 'block',
-  fontSize: '10px',
+  fontSize: '0.75rem',
   color: 'var(--xp-text-muted, #565f89)',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -301,7 +299,7 @@ export const inputStyle: React.CSSProperties = {
   flex: 1,
   background: 'transparent',
   color: 'var(--xp-text, #c0caf5)',
-  fontSize: '14px',
+  fontSize: '0.875rem',
   outline: 'none',
   border: 'none',
 };
@@ -323,7 +321,7 @@ export const emptyStateStyle: React.CSSProperties = {
   padding: '32px 16px',
   textAlign: 'center',
   color: 'var(--xp-text-muted, #565f89)',
-  fontSize: '14px',
+  fontSize: '0.875rem',
 };
 
 export const loadingContainerStyle: React.CSSProperties = {
@@ -332,7 +330,7 @@ export const loadingContainerStyle: React.CSSProperties = {
   alignItems: 'center',
   gap: '8px',
   color: 'var(--xp-text-muted, #565f89)',
-  fontSize: '12px',
+  fontSize: '0.8125rem',
 };
 
 export const loadingSpinnerStyle: React.CSSProperties = {
@@ -347,7 +345,7 @@ export const loadingSpinnerStyle: React.CSSProperties = {
 export const footerStyle: React.CSSProperties = {
   padding: '8px 16px',
   borderTop: '1px solid var(--xp-border, #292e42)',
-  fontSize: '11px',
+  fontSize: '0.75rem',
   color: 'var(--xp-text-muted, #565f89)',
   display: 'flex',
   alignItems: 'center',

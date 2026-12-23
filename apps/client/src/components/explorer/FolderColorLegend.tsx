@@ -105,7 +105,7 @@ const FolderColorLegend = React.memo(
                 background: isActive ? `${def.hex}25` : 'transparent',
                 cursor: onFilterByColor ? 'pointer' : 'default',
                 lineHeight: 1,
-                fontSize: 11,
+                fontSize: '0.75rem',
                 color: 'var(--xp-text-muted)',
                 transition: 'background 0.15s ease',
               }}

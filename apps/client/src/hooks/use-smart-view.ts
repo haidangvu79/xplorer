@@ -92,8 +92,8 @@ const detectOptimalView = (files: FileEntry[], _currentPath: string): ViewMode =
     if (mediaCount / fileCount > 0.6) return 'gallery';
   }
 
-  // Details view: if >100 files (too many for grid)
-  if (files.length > 100) return 'details';
+  // A list: if >100 files (too many for grid)
+  if (files.length > 100) return 'list';
 
   // Large icons: if mostly folders (like a home directory)
   const dirCount = files.filter((f) => f.is_dir).length;

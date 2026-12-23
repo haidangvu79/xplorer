@@ -97,7 +97,7 @@ const ThumbnailPreview = React.memo(
     };
 
     const fileNameStyle: React.CSSProperties = {
-      fontSize: 11,
+      fontSize: '0.75rem',
       fontWeight: 600,
       color: 'var(--xp-text)',
       overflow: 'hidden',
@@ -106,7 +106,7 @@ const ThumbnailPreview = React.memo(
     };
 
     const metaStyle: React.CSSProperties = {
-      fontSize: 10,
+      fontSize: '0.75rem',
       color: 'var(--xp-text-muted)',
       display: 'flex',
       gap: 8,

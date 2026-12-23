@@ -97,7 +97,7 @@ const s = {
     borderRadius: '6px',
     border: 'none',
     cursor: 'pointer',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: active ? 600 : 400,
     color: active ? 'var(--xp-text)' : 'var(--xp-text-secondary)',
     backgroundColor: active ? 'var(--xp-selected)' : 'transparent',
@@ -131,7 +131,7 @@ const s = {
     gap: '6px',
   }),
   cardName: {
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: 600,
     color: 'var(--xp-text)',
     overflow: 'hidden' as const,
@@ -139,12 +139,12 @@ const s = {
     whiteSpace: 'nowrap' as const,
   },
   cardExt: {
-    fontSize: '11px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
     fontFamily: 'monospace',
   },
   cardSnippet: {
-    fontSize: '10px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
     fontFamily: 'monospace',
     whiteSpace: 'pre' as const,
@@ -154,10 +154,8 @@ const s = {
     lineHeight: '12px',
   },
   cardCategory: {
-    fontSize: '10px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.5px',
   },
   configPanel: {
     borderTop: '1px solid var(--xp-border)',
@@ -179,7 +177,7 @@ const s = {
     flex: 1,
   },
   label: {
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     fontWeight: 500,
     color: 'var(--xp-text-secondary)',
   },
@@ -190,7 +188,7 @@ const s = {
     border: '1px solid var(--xp-border)',
     backgroundColor: 'var(--xp-field)',
     color: 'var(--xp-text)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontFamily: 'inherit',
   },
   preview: {
@@ -201,7 +199,7 @@ const s = {
     border: '1px solid var(--xp-border)',
     backgroundColor: 'var(--xp-bg)',
     fontFamily: 'monospace',
-    fontSize: '11px',
+    fontSize: '0.75rem',
     color: 'var(--xp-text-secondary)',
     whiteSpace: 'pre-wrap' as const,
     lineHeight: '1.5',
@@ -216,7 +214,7 @@ const s = {
     flexShrink: 0,
   },
   footerLink: {
-    fontSize: '12px',
+    fontSize: '0.8125rem',
     color: 'var(--xp-accent-text)',
     background: 'none',
     border: 'none',
@@ -235,7 +233,7 @@ const s = {
     backgroundColor: 'transparent',
     color: 'var(--xp-text)',
     cursor: 'pointer',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: 500,
   },
   btnCreate: (disabled: boolean) => ({
@@ -245,7 +243,7 @@ const s = {
     backgroundColor: disabled ? 'var(--xp-surface-light)' : 'var(--xp-fill)',
     color: disabled ? 'var(--xp-text-secondary)' : '#fff',
     cursor: disabled ? 'not-allowed' : 'pointer',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontWeight: 500,
     opacity: disabled ? 0.5 : 1,
   }),
@@ -256,7 +254,7 @@ const s = {
     height: '100%',
     padding: '40px',
     color: 'var(--xp-text-secondary)',
-    fontSize: '13px',
+    fontSize: '0.875rem',
     fontStyle: 'italic' as const,
   },
   deleteBtn: {

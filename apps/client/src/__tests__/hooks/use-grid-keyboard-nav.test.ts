@@ -229,4 +229,14 @@ describe('useGridKeyboardNav', () => {
 
     document.body.removeChild(input);
   });
+
+  it('goes one step per key even before the focus has followed', () => {
+    const { result } = renderHook(() => useGridKeyboardNav(defaultOptions));
+    const press = () => result.current.handleKeyDown(createKeyboardEvent('ArrowRight'));
+    press();
+    press();
+    press();
+    const visited = mockHandleFileClick.mock.calls.map(([f]) => f.name);
+    expect(visited).toEqual(['b.txt', 'c.txt', 'd.txt']);
+  });
 });

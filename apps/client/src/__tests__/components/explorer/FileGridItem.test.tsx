@@ -24,7 +24,8 @@ vi.mock('@/components/explorer/FileGridHelpers', () => ({
     isReadonly ? <span data-testid="lock-badge" /> : null,
   isImageFile: () => false,
 }));
-vi.mock('@/lib/utils', () => ({
+vi.mock('@/lib/utils', async (original) => ({
+  ...(await original<typeof import('@/lib/utils')>()),
   formatFileSize: (bytes: number) => `${bytes} B`,
 }));
 vi.mock('@/lib/folder-colors', () => ({
@@ -176,7 +177,7 @@ describe('FileGridItem', () => {
         <FileGridItem {...defaultProps} isGridView={false} isListView={true} viewMode="list" />,
       );
       const item = screen.getByRole('option');
-      expect(item.className).toContain('flex');
+      expect(item.className).toContain('file-list-row');
     });
 
     it('renders content view with size and date in content mode', () => {

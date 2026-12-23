@@ -61,9 +61,9 @@ const GalleryStripThumb = React.memo(
         aria-label={`${file.name}${file.is_dir ? ', folder' : ', file'}`}
         data-gallery-path={file.path}
         className={`h-16 w-16 flex-shrink-0 cursor-pointer overflow-hidden rounded-md border-2 transition-all ${(() => {
-          if (isFocused) return 'border-xp-blue/70 ring-xp-blue/50 scale-105 ring-1';
+          if (isFocused) return 'scale-105 border-xp-blue/70 ring-1 ring-xp-blue/50';
           if (isSelected) return 'border-xp-blue/50';
-          return 'hover:border-xp-text-muted/30 border-transparent';
+          return 'border-transparent hover:border-xp-text-muted/30';
         })()} `}
         style={{ position: 'relative' }}
         onClick={onClick}
@@ -91,7 +91,7 @@ const GalleryStripThumb = React.memo(
             )}
           </>
         ) : (
-          <div className="bg-xp-surface-light flex h-full w-full items-center justify-center">
+          <div className="flex h-full w-full items-center justify-center bg-xp-surface-light">
             <span className="text-xl opacity-60">{getFileIcon(file)}</span>
           </div>
         )}
@@ -293,14 +293,14 @@ const GalleryView = ({
     >
       {/* -- Large preview area -- */}
       <div
-        className="bg-xp-bg/50 relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-xp-bg/50"
         aria-label={displayFile ? `Preview of ${displayFile.name}` : 'No file selected'}
         onDoubleClick={() => displayFile && handleFileDoubleClick(displayFile)}
         onContextMenu={(e) => displayFile && handleFileRightClick(displayFile, e)}
       >
         {(() => {
           if (!displayFile) {
-            return <div className="text-xp-text-muted text-sm">No files</div>;
+            return <div className="text-sm text-xp-text-muted">No files</div>;
           }
           if (isDisplayImage && !previewError) {
             return (
@@ -323,7 +323,7 @@ const GalleryView = ({
                       position: 'absolute',
                       top: 8,
                       right: 8,
-                      fontSize: 11,
+                      fontSize: '0.75rem',
                       padding: '3px 8px',
                       borderRadius: 4,
                       background: 'rgba(0,0,0,0.55)',
@@ -340,7 +340,7 @@ const GalleryView = ({
             );
           }
           return (
-            <div className="text-xp-text-muted flex flex-col items-center gap-3">
+            <div className="flex flex-col items-center gap-3 text-xp-text-muted">
               <span className="text-7xl opacity-50">{getFileIcon(displayFile)}</span>
               <span className="text-sm font-medium">{displayFile.name}</span>
               <span className="text-xs">
@@ -381,7 +381,7 @@ const GalleryView = ({
       </div>
 
       {/* -- Horizontal filmstrip (virtualized) -- */}
-      <div className="border-xp-border bg-xp-surface flex-shrink-0 border-t">
+      <div className="flex-shrink-0 border-t border-xp-border bg-xp-surface">
         <div
           ref={stripRef}
           className="gallery-filmstrip overflow-x-auto p-2"

@@ -8,6 +8,8 @@ import {
   formatDate,
   viewModes,
   sortOptions,
+  normalizeViewMode,
+  type DateField,
   type FileGroup,
   type SortField,
 } from '@/lib/utils';
@@ -25,6 +27,9 @@ interface PaneFileExplorerProps {
   setSortBy: (field: SortField) => void;
   sortOrder: 'asc' | 'desc';
   toggleSortOrder: () => void;
+  sortByColumn: (field: SortField) => void;
+  /** The date shown in the list, and grouped by */
+  dateField: DateField;
   groupByDate: boolean;
   setGroupByDate: (enabled: boolean) => void;
   sortedFiles: FileEntry[];
@@ -60,12 +65,14 @@ interface PaneFileExplorerProps {
 
 const PaneFileExplorer = React.memo(
   ({
-    viewMode,
+    viewMode: savedViewMode,
     setViewMode,
     sortBy,
     setSortBy,
     sortOrder,
     toggleSortOrder,
+    sortByColumn,
+    dateField,
     groupByDate,
     setGroupByDate,
     sortedFiles,
@@ -94,6 +101,7 @@ const PaneFileExplorer = React.memo(
     onProperties,
   }: PaneFileExplorerProps) => {
     const { t } = useTranslation();
+    const viewMode = normalizeViewMode(savedViewMode);
     const [showSizeBadges, setShowSizeBadges] = useState(false);
     const toggleSizeBadges = useCallback(() => setShowSizeBadges((prev) => !prev), []);
 
@@ -236,6 +244,8 @@ const PaneFileExplorer = React.memo(
           <FileGrid
             files={displayFiles}
             fileGroups={colorFilter ? null : fileGroups}
+            dateField={dateField}
+            sort={{ sortBy, sortOrder, onSort: sortByColumn }}
             isLoading={isLoading}
             viewMode={viewMode}
             selectedFiles={selectedFiles}

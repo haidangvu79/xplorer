@@ -25,7 +25,7 @@ const TYPE_FILTERS: ReadonlyArray<{ key: SearchFilterType; label: string }> = [
 
 const chipStyle = (active: boolean): React.CSSProperties => ({
   padding: '2px 8px',
-  fontSize: '10px',
+  fontSize: '0.75rem',
   borderRadius: '10px',
   border: '1px solid',
   borderColor: active ? 'var(--xp-blue)' : 'var(--xp-border)',
@@ -44,7 +44,7 @@ const fieldRowStyle: React.CSSProperties = {
 };
 
 const labelStyle: React.CSSProperties = {
-  fontSize: '10px',
+  fontSize: '0.75rem',
   color: 'var(--xp-text-muted)',
   minWidth: '58px',
   flexShrink: 0,
@@ -53,7 +53,7 @@ const labelStyle: React.CSSProperties = {
 const controlStyle: React.CSSProperties = {
   flex: 1,
   minWidth: 0,
-  fontSize: '11px',
+  fontSize: '0.75rem',
   padding: '3px 6px',
   borderRadius: '4px',
   border: '1px solid var(--xp-border)',
@@ -160,7 +160,7 @@ export const SearchFilterBar = ({
                 height: '14px',
                 padding: '0 3px',
                 borderRadius: '7px',
-                fontSize: '9px',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 background: 'var(--xp-fill)',
                 color: 'var(--xp-bg)',

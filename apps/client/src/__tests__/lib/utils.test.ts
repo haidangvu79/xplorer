@@ -15,7 +15,10 @@ import {
   formatFolderSize,
   formatDate,
   sortFiles,
-  getDateGroup,
+  formatListDate,
+  getDateField,
+  getFileKind,
+  normalizeViewMode,
   groupFilesByDate,
   themes,
   slugifyThemeName,
@@ -340,69 +343,91 @@ describe('sortFiles', () => {
   });
 });
 
-// ── getDateGroup ──────────────────────────────────────────────────────────
+// ── Dates in lists ────────────────────────────────────────────────────────
 
-describe('getDateGroup', () => {
-  it('returns "Today" for current timestamp', () => {
-    const nowSeconds = Math.floor(Date.now() / 1000);
-    expect(getDateGroup(nowSeconds)).toBe('Today');
-  });
-
-  it('returns "Older" for very old timestamp', () => {
-    const old = new Date('2020-01-01T00:00:00Z').getTime() / 1000;
-    expect(getDateGroup(old)).toBe('Older');
-  });
-
-  it('returns "Yesterday" for yesterday timestamp', () => {
-    const now = new Date();
-    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0);
-    const ts = Math.floor(yesterday.getTime() / 1000);
-    expect(getDateGroup(ts)).toBe('Yesterday');
-  });
-});
-
-// ── groupFilesByDate ──────────────────────────────────────────────────────
+const at = (date: string) => new Date(date).getTime() / 1000;
 
 describe('groupFilesByDate', () => {
-  it('returns empty array for empty input', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-23T10:00:00'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const dates = [
+    ['2019-05-01T10:00:00', '2019'],
+    ['2025-12-31T10:00:00', '2025'],
+    ['2026-02-10T10:00:00', 'February'],
+    ['2026-11-22T10:00:00', 'November'],
+    ['2026-11-24T10:00:00', 'Previous 30 Days'],
+    ['2026-12-16T10:00:00', 'Previous 7 Days'],
+    ['2026-12-22T00:00:00', 'Yesterday'],
+    ['2026-12-23T00:00:00', 'Today'],
+  ];
+
+  it('makes the groups of the Finder, the newest first', () => {
+    const files = dates.map(([date]) => makeFile({ name: date, modified: at(date) }));
+    const groups = groupFilesByDate(files);
+    expect(groups.map((g) => g.group)).toEqual(dates.map(([, group]) => group).reverse());
+    expect(groups.every((g) => g.files.length === 1)).toBe(true);
+  });
+
+  it('keeps the order of the files, and puts those without a date last', () => {
+    const files = [
+      makeFile({ name: 'none', modified: 0 }),
+      makeFile({ name: 'b', modified: at('2026-12-23T08:00:00') }),
+      makeFile({ name: 'a', modified: at('2026-12-23T09:00:00') }),
+    ];
+    expect(groupFilesByDate(files).map((g) => g.files.map((f) => f.name))).toEqual([
+      ['b', 'a'],
+      ['none'],
+    ]);
     expect(groupFilesByDate([])).toEqual([]);
   });
 
-  it('groups files and omits empty groups', () => {
-    const now = Math.floor(Date.now() / 1000);
-    const old = Math.floor(new Date('2020-01-01').getTime() / 1000);
+  it('goes by the day a file came when asked to', () => {
+    const file = makeFile({
+      modified: at('2019-05-01T10:00:00'),
+      added: at('2026-12-22T10:00:00'),
+    });
+    expect(groupFilesByDate([file], 'added')[0].group).toBe('Yesterday');
+    expect(groupFilesByDate([file])[0].group).toBe('2019');
+  });
+});
 
-    const files = [
-      makeFile({ name: 'today.txt', modified: now }),
-      makeFile({ name: 'old.txt', modified: old }),
-    ];
-
-    const groups = groupFilesByDate(files);
-    expect(groups.length).toBeGreaterThanOrEqual(2);
-
-    const groupNames = groups.map((g) => g.group);
-    expect(groupNames).toContain('Today');
-    expect(groupNames).toContain('Older');
-
-    const todayGroup = groups.find((g) => g.group === 'Today')!;
-    expect(todayGroup.files).toHaveLength(1);
-    expect(todayGroup.files[0].name).toBe('today.txt');
+describe('dates and kinds in lists', () => {
+  it('shows the day a file came, unless it is unknown or not what is sorted by', () => {
+    const known = [makeFile({ added: 5 }), makeFile({})];
+    expect(getDateField(known, 'size')).toBe('added');
+    expect(getDateField(known, 'dateModified')).toBe('modified');
+    expect(getDateField([makeFile({})], 'size')).toBe('modified');
   });
 
-  it('preserves date group ordering (Today first, Older last)', () => {
-    const now = Math.floor(Date.now() / 1000);
-    const old = Math.floor(new Date('2020-01-01').getTime() / 1000);
-
+  it('sorts by the day a file came', () => {
     const files = [
-      makeFile({ name: 'old.txt', modified: old }),
-      makeFile({ name: 'today.txt', modified: now }),
+      makeFile({ name: 'old', modified: 9, added: 1 }),
+      makeFile({ name: 'unknown', modified: 2 }),
+      makeFile({ name: 'new', modified: 1, added: 3 }),
     ];
+    const names = sortFiles(files, 'dateAdded', 'desc').map((f) => f.name);
+    expect(names).toEqual(['new', 'unknown', 'old']);
+  });
 
-    const groups = groupFilesByDate(files);
-    const groupNames = groups.map((g) => g.group);
-    const todayIdx = groupNames.indexOf('Today');
-    const olderIdx = groupNames.indexOf('Older');
-    expect(todayIdx).toBeLessThan(olderIdx);
+  it('names the kind like the system, or by the extension', () => {
+    expect(getFileKind(makeFile({ name: 'a.pdf', kind: 'PDF Document' }))).toBe('PDF Document');
+    expect(getFileKind(makeFile({ name: 'a.xyz' }))).toBe('XYZ file');
+    expect(getFileKind(makeFile({ name: '.gitignore' }))).toBe('File');
+    expect(getFileKind(makeFile({ name: 'a.b', is_dir: true }))).toBe('Folder');
+  });
+
+  it('writes dates short', () => {
+    expect(formatListDate(at('2026-12-18T18:32:10'))).toMatch(/^Dec 18, 2026, 6:32\sPM$/);
+    expect(formatListDate(0)).toBe('—');
+  });
+
+  it('opens the former details view as a list', () => {
+    expect(normalizeViewMode('details')).toBe('list');
+    expect(normalizeViewMode('medium')).toBe('medium');
   });
 });
 

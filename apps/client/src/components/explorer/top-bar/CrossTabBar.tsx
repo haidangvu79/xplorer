@@ -26,7 +26,7 @@ const CrossTabBar = ({
         padding: '4px 12px',
         background: 'color-mix(in srgb, var(--xp-blue) 12%, var(--xp-surface))',
         borderTop: '1px solid color-mix(in srgb, var(--xp-blue) 25%, var(--xp-border))',
-        fontSize: 12,
+        fontSize: '0.8125rem',
         color: 'var(--xp-text)',
       }}
     >
@@ -40,7 +40,7 @@ const CrossTabBar = ({
           borderRadius: 10,
           background: 'var(--xp-fill)',
           color: '#fff',
-          fontSize: 11,
+          fontSize: '0.75rem',
           fontWeight: 600,
         }}
       >
@@ -68,7 +68,7 @@ const CrossTabBar = ({
             })}
       </span>
 
-      <span style={{ color: 'var(--xp-text-muted)', fontSize: 11 }}>
+      <span style={{ color: 'var(--xp-text-muted)', fontSize: '0.75rem' }}>
         {t('topBar.crossTabHint')}
       </span>
 
@@ -81,7 +81,7 @@ const CrossTabBar = ({
           onClick={onOpenBatchActions}
           style={{
             padding: '3px 10px',
-            fontSize: 11,
+            fontSize: '0.75rem',
             fontWeight: 500,
             borderRadius: 5,
             border: '1px solid var(--xp-blue)',
@@ -125,7 +125,7 @@ const CrossTabBar = ({
           onClick={onClearCrossTabSelection}
           style={{
             padding: '3px 10px',
-            fontSize: 11,
+            fontSize: '0.75rem',
             fontWeight: 500,
             borderRadius: 5,
             border: '1px solid var(--xp-border)',

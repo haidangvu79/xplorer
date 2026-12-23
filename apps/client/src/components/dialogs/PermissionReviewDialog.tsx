@@ -94,9 +94,7 @@ const PermissionReviewDialog = ({
         {/* Permissions */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-xp-text">
-              Permissions ({permissions.length})
-            </h4>
+            <h4 className="text-xs font-medium text-xp-text">Permissions ({permissions.length})</h4>
             {hasDanger && (
               <span className="flex items-center gap-1 text-xs text-xp-red">
                 <ShieldAlert className="h-3 w-3" />

@@ -1,7 +1,13 @@
 import React, { useMemo, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
-import { sortFiles, groupFilesByDate, type FileGroup, type SortField } from '@/lib/utils';
+import {
+  sortFiles,
+  getDateField,
+  groupFilesByDate,
+  type FileGroup,
+  type SortField,
+} from '@/lib/utils';
 import { useFolderSizes } from '@/hooks/use-folder-sizes';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { useCollectionFiles } from '@/hooks/use-collection-files';
@@ -198,7 +204,7 @@ const EditorGroupPane = ({
   const localSetSortBy = folderSettings.setSortBy;
   const localSortOrder = folderSettings.sortOrder;
   const _localSetSortOrder = folderSettings.setSortOrder;
-  const { groupByDate, setGroupByDate, toggleSortOrder } = folderSettings;
+  const { groupByDate, setGroupByDate, toggleSortOrder, sortByColumn } = folderSettings;
 
   // Detect collection paths
   const isCollectionPath = currentPath.startsWith('collection://');
@@ -314,7 +320,7 @@ const EditorGroupPane = ({
   );
 
   // Apply filter preset if one is active
-  const sortedFiles = useMemo(
+  const filteredFiles = useMemo(
     () =>
       activeCollectionFilter
         ? applyCollectionToFiles(sortedFilesRaw, activeCollectionFilter)
@@ -322,10 +328,18 @@ const EditorGroupPane = ({
     [sortedFilesRaw, activeCollectionFilter],
   );
 
+  const dateField = useMemo(() => getDateField(files, localSortBy), [files, localSortBy]);
+
   // Grouped files (only computed when grouping is active)
   const fileGroups: FileGroup[] | null = useMemo(
-    () => (groupByDate ? groupFilesByDate(sortedFiles) : null),
-    [groupByDate, sortedFiles],
+    () => (groupByDate ? groupFilesByDate(filteredFiles, dateField) : null),
+    [groupByDate, filteredFiles, dateField],
+  );
+
+  // In the order they are shown: arrow keys and Shift+click go by it
+  const sortedFiles = useMemo(
+    () => fileGroups?.flatMap((g) => g.files) ?? filteredFiles,
+    [fileGroups, filteredFiles],
   );
 
   // Clear selection when this pane navigates to a new path
@@ -589,6 +603,8 @@ const EditorGroupPane = ({
         setSortBy={localSetSortBy}
         sortOrder={localSortOrder}
         toggleSortOrder={toggleSortOrder}
+        sortByColumn={sortByColumn}
+        dateField={dateField}
         groupByDate={groupByDate}
         setGroupByDate={setGroupByDate}
         sortedFiles={sortedFiles}

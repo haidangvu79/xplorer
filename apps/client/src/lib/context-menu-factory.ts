@@ -35,7 +35,6 @@ import {
   Grid3X3,
   Grid2X2,
   List,
-  Table,
   ArrowUpDown,
   ArrowDownAZ,
   ArrowUpAZ,
@@ -952,12 +951,6 @@ export class ContextMenuFactory {
           icon: mi(List),
           action: () => this.actions.setViewMode('list'),
         },
-        {
-          id: 'view-details',
-          label: i18n.t('contextMenu.details'),
-          icon: mi(Table),
-          action: () => this.actions.setViewMode('details'),
-        },
       ],
     });
 
@@ -977,6 +970,12 @@ export class ContextMenuFactory {
           label: i18n.t('contextMenu.dateModified'),
           icon: mi(Calendar),
           action: () => this.actions.setSortBy('dateModified'),
+        },
+        {
+          id: 'sort-added',
+          label: i18n.t('explorer.details.addedCol'),
+          icon: mi(Calendar),
+          action: () => this.actions.setSortBy('dateAdded'),
         },
         {
           id: 'sort-size',

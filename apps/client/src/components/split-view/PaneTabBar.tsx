@@ -179,7 +179,7 @@ const TabContextMenu = ({
     display: 'flex',
     alignItems: 'center',
     padding: '6px 12px',
-    fontSize: 12,
+    fontSize: '0.8125rem',
     color: 'var(--xp-text)',
     cursor: 'pointer',
     border: 'none',
@@ -560,7 +560,7 @@ const PaneTabBar = ({
               />
               <span
                 style={{
-                  fontSize: 12,
+                  fontSize: '0.8125rem',
                   fontWeight: 500,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
