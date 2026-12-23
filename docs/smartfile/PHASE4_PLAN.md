@@ -1,6 +1,6 @@
 # PHASE4_PLAN — Tìm trong nội dung tài liệu
 
-Trạng thái (23/12/2026): **cả ba đợt (4.0–4.9) xong.** Đợt 1 và 2 đã gộp vào `claude/ui-neutral`; đợt 3 ở nhánh `feature/phase4`, chờ duyệt. Kết quả: `PHASE4_REPORT.md`. Người dùng đã duyệt cả bốn đề xuất ở cuối và việc dùng `objc2`.
+Trạng thái (23/12/2026): **cả ba đợt (4.0–4.9) xong và đã gộp vào `claude/ui-neutral`.** Kết quả: `PHASE4_REPORT.md`. Người dùng đã duyệt cả bốn đề xuất ở cuối và việc dùng `objc2`.
 
 ## Mục tiêu
 
