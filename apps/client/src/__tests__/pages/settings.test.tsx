@@ -477,13 +477,13 @@ describe('Settings Page', () => {
       });
     });
 
-    it('renders Coloured file icons toggle off by default and toggles html.color-icons', async () => {
+    it('renders Coloured file icons toggle on by default and toggles html.color-icons', async () => {
       render(<Settings />);
 
       await waitFor(() => {
         const iconToggle = document.getElementById('coloredFileIcons') as HTMLButtonElement;
         expect(iconToggle).toBeInTheDocument();
-        expect(iconToggle.getAttribute('aria-checked')).toBe('false');
+        expect(iconToggle.getAttribute('aria-checked')).toBe('true');
       });
       expect(document.documentElement.classList.contains('color-icons')).toBe(false);
 
@@ -491,10 +491,10 @@ describe('Settings Page', () => {
       fireEvent.click(iconToggle);
 
       await waitFor(() => {
-        expect(iconToggle.getAttribute('aria-checked')).toBe('true');
-        expect(document.documentElement.classList.contains('color-icons')).toBe(true);
+        expect(iconToggle.getAttribute('aria-checked')).toBe('false');
+        expect(document.documentElement.classList.contains('color-icons')).toBe(false);
         const saved = JSON.parse(localStorage.getItem('xplorer:ui-state') || '{}');
-        expect(saved.coloredFileIcons).toBe(true);
+        expect(saved.coloredFileIcons).toBe(false);
       });
     });
 

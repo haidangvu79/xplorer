@@ -2,7 +2,7 @@ import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { applyTheme, loadFontSize, watchSystemTheme, DEFAULT_THEME } from '@/lib/utils';
 
 /** Raise when stored UI state needs a one-time change; see `migrateUiState`. */
-const UI_STATE_VERSION = 2;
+const UI_STATE_VERSION = 3;
 
 type UiState = Record<string, unknown>;
 
@@ -41,7 +41,7 @@ export const applyColoredFileIcons = (enabled: boolean): void => {
 
 export const loadColoredFileIcons = (): boolean => {
   const { coloredFileIcons } = readUiState();
-  return coloredFileIcons === true;
+  return coloredFileIcons !== false;
 };
 
 export const saveColoredFileIcons = (enabled: boolean): void => {
@@ -156,9 +156,12 @@ export const startTheme = (): void => {
  */
 export const migrateUiState = (): void => {
   const state = readUiState();
-  if (typeof state.version === 'number' && state.version >= UI_STATE_VERSION) return;
+  const version = typeof state.version === 'number' ? state.version : 0;
+  if (version >= UI_STATE_VERSION) return;
+  // 3: file icons were redrawn and are coloured unless switched off again
+  patchUiState({ version: UI_STATE_VERSION, coloredFileIcons: undefined });
+  if (version >= 2) return;
   patchUiState({
-    version: UI_STATE_VERSION,
     rightSidebarCollapsed: true,
     ...(state.theme === 'glass' ? { theme: DEFAULT_THEME } : {}),
   });

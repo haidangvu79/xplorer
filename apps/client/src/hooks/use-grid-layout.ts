@@ -96,9 +96,9 @@ export const useGridLayout = (viewMode: string, containerRef?: RefObject<HTMLEle
     return () => {
       switch (viewMode) {
         case 'large':
-          return 120;
+          return 140;
         case 'medium':
-          return 100;
+          return 112;
         case 'small':
           return 48;
         case 'tiles':
@@ -142,15 +142,15 @@ export const useGridLayout = (viewMode: string, containerRef?: RefObject<HTMLEle
     return () => {
       switch (viewMode) {
         case 'large':
-          return 'text-4xl';
+          return 'text-6xl';
         case 'medium':
-          return 'text-2xl';
+          return 'text-4xl';
         case 'small':
           return 'text-lg';
         case 'tiles':
           return 'text-2xl';
         case 'list':
-          return 'text-sm';
+          return 'text-xl';
         case 'details':
           return 'text-sm';
         case 'tree':

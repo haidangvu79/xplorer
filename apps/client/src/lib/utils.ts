@@ -5,6 +5,8 @@ import React from 'react';
 import i18n from '@/i18n';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { getFolderColorHex } from '@/lib/folder-colors';
+import { getFileIconType } from '@/lib/file-types';
+import { FileTypeIcon } from '@/components/ui/FileTypeIcon';
 import {
   FolderClosed,
   FolderOpen,
@@ -92,108 +94,12 @@ export const cn = (...inputs: ClassValue[]) => {
   return twMerge(clsx(inputs));
 };
 
-// Helper to create a file icon element
-const icon = (Icon: LucideIcon, colorClass: string, inlineColor?: string | null): React.ReactNode =>
-  React.createElement(Icon, {
-    size: '1em',
-    className: `inline-block xp-file-icon ${colorClass}`,
-    style: inlineColor ? { color: inlineColor } : undefined,
+/** The icon for a file or folder, as large as the text around it. */
+export const getFileIcon = (file: FileEntry): React.ReactNode =>
+  React.createElement(FileTypeIcon, {
+    type: getFileIconType(file.name, file.is_dir),
+    tint: file.is_dir && file.path ? getFolderColorHex(file.path) : null,
   });
-
-// File icon mapping utility
-export const getFileIcon = (fileEntry: FileEntry): React.ReactNode => {
-  if (fileEntry.is_dir) {
-    const folderColor = fileEntry.path ? getFolderColorHex(fileEntry.path) : null;
-    return icon(FolderClosed, 'xp-file-icon-blue', folderColor);
-  }
-
-  const ext = fileEntry.name.split('.').pop()?.toLowerCase();
-  switch (ext) {
-    case 'txt':
-    case 'md':
-    case 'log':
-      return icon(FileText, 'xp-file-icon-muted');
-    case 'js':
-    case 'ts':
-    case 'jsx':
-    case 'tsx':
-      return icon(FileCode, 'xp-file-icon-yellow');
-    case 'py':
-    case 'rb':
-    case 'go':
-    case 'rs':
-    case 'java':
-    case 'c':
-    case 'cpp':
-    case 'cs':
-      return icon(FileCode, 'xp-file-icon-green');
-    case 'html':
-    case 'css':
-    case 'scss':
-    case 'sass':
-      return icon(Globe, 'xp-file-icon-orange');
-    case 'json':
-    case 'xml':
-    case 'yaml':
-    case 'yml':
-    case 'toml':
-      return icon(FileJson, 'xp-file-icon-green');
-    case 'jpg':
-    case 'jpeg':
-    case 'png':
-    case 'gif':
-    case 'svg':
-    case 'webp':
-    case 'ico':
-      return icon(ImageIcon, 'xp-file-icon-purple');
-    case 'mp4':
-    case 'avi':
-    case 'mkv':
-    case 'mov':
-    case 'webm':
-      return icon(Film, 'xp-file-icon-red');
-    case 'mp3':
-    case 'wav':
-    case 'flac':
-    case 'ogg':
-    case 'aac':
-      return icon(Music, 'xp-file-icon-cyan');
-    case 'pdf':
-      return icon(BookOpen, 'xp-file-icon-red');
-    case 'doc':
-    case 'docx':
-      return icon(FileText, 'xp-file-icon-blue');
-    case 'xls':
-    case 'xlsx':
-    case 'csv':
-      return icon(FileSpreadsheet, 'xp-file-icon-green');
-    case 'ppt':
-    case 'pptx':
-      return icon(Presentation, 'xp-file-icon-orange');
-    case 'zip':
-    case 'rar':
-    case '7z':
-    case 'tar':
-    case 'gz':
-    case 'bz2':
-      return icon(Package, 'xp-file-icon-orange');
-    case 'exe':
-    case 'msi':
-    case 'dmg':
-    case 'app':
-      return icon(Settings, 'xp-file-icon-muted');
-    case 'sh':
-    case 'bash':
-    case 'zsh':
-    case 'bat':
-    case 'cmd':
-      return icon(Zap, 'xp-file-icon-yellow');
-    case 'chat':
-      return icon(MessageSquare, 'xp-file-icon-purple');
-    default:
-      return icon(FileIcon, 'xp-file-icon-muted');
-  }
-};
 
 // ── Icon Name Registry ────────────────────────────────────────────────────────
 // Maps string icon names to lucide-react components. Used by collections,

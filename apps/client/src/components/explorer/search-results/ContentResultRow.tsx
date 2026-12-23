@@ -87,7 +87,7 @@ export const ContentResultRow = ({
         className="flex items-center gap-1.5"
         style={{ fontSize: '0.875rem', lineHeight: '22px' }}
       >
-        <span className="flex shrink-0 items-center">{getFileIcon(item.file)}</span>
+        <span className="flex shrink-0 items-center text-base">{getFileIcon(item.file)}</span>
         <span className="min-w-0 truncate">{highlightMatch(result.name, query)}</span>
         <span
           className="ml-auto min-w-0 max-w-[40%] shrink-0 truncate pl-2 text-xp-text-muted"

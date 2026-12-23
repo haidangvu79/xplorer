@@ -110,9 +110,7 @@ export const ResultRow = React.memo(
         }}
         title={file.path}
       >
-        <span style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
-          {getFileIcon(file)}
-        </span>
+        <span className="flex shrink-0 items-center text-base">{getFileIcon(file)}</span>
         <span
           style={{
             flex: 1,

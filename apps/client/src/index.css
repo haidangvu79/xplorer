@@ -989,47 +989,9 @@ html.high-contrast *:focus-visible {
   opacity: 1;
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   FILE ICON COLOURS
-   Neutral by default; coloured per file type when html.color-icons or
-   html.theme-glass is set. User-picked folder colours use inline style,
-   which wins over both.
-   ═══════════════════════════════════════════════════════════════════ */
-
-html:not(.color-icons, .theme-glass) .xp-file-icon {
+/* File icons without colours; a folder colour the user picked is inline and wins */
+.xp-file-icon {
   color: var(--xp-icon, var(--xp-text-secondary));
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-blue {
-  color: var(--xp-code-function);
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-purple {
-  color: var(--xp-code-keyword);
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-yellow {
-  color: var(--xp-yellow);
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-green {
-  color: var(--xp-green);
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-orange {
-  color: var(--xp-orange);
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-red {
-  color: var(--xp-red);
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-cyan {
-  color: var(--xp-cyan);
-}
-
-html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
-  color: var(--xp-text-muted);
 }
 
 /* ── List view: name, size, kind and date, like the Finder ─────────────────── */
@@ -1050,7 +1012,7 @@ html:is(.color-icons, .theme-glass) .xp-file-icon-muted {
 }
 
 /* In a narrow pane the name matters most: it keeps about 10rem */
-@container (max-width: 36rem) {
+@container (max-width: 34rem) {
   .file-list-kind {
     display: none;
   }
