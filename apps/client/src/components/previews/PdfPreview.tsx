@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { PreviewProps } from '@/lib/preview-factory';
 import { convertAssetUrl } from '@/lib/transport';
 
@@ -11,11 +11,14 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
   const [error, setError] = useState<string | null>(null);
   const [pdfSrc, setPdfSrc] = useState<string>('');
   const [pdfLib, setPdfLib] = useState<ReactPdfModule | null>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [areaWidth, setAreaWidth] = useState(0);
 
   // Dynamically import react-pdf (and pdfjs-dist ~1.3MB) on first render
   useEffect(() => {
     import('react-pdf').then((mod) => {
-      // Set up PDF.js worker — use the bundled mjs worker from pdfjs-dist
+      // The worker must be of the very version react-pdf uses, so package.json
+      // has that exact version of pdfjs-dist
       mod.pdfjs.GlobalWorkerOptions.workerSrc = new URL(
         'pdfjs-dist/build/pdf.worker.min.mjs',
         import.meta.url,
@@ -35,6 +38,17 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
     const assetUrl = convertAssetUrl(file.path);
     setPdfSrc(assetUrl);
   }, [file.path]);
+
+  const showsPdf = !error && pdfLib !== null;
+
+  // The page is as wide as the panel, also while that is resized
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area) return undefined;
+    const observer = new ResizeObserver(() => setAreaWidth(area.clientWidth));
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [showsPdf]);
 
   const onDocumentLoadSuccess = ({ numPages: pages }: { numPages: number }) => {
     setNumPages(pages);
@@ -59,9 +73,9 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
   const { Document, Page } = pdfLib ?? {};
 
   return (
-    <div className="flex h-full flex-col">
-      {(loading || !pdfLib) && (
-        <div className="flex flex-1 items-center justify-center rounded border border-xp-border bg-xp-surface">
+    <div className="relative flex h-full flex-col">
+      {(loading || !pdfLib) && !error && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded border border-xp-border bg-xp-surface">
           <div className="text-center text-xp-text-muted">
             <div className="animate-pulse">
               <div className="mx-auto mb-2 h-20 w-16 rounded bg-xp-bg" />
@@ -87,27 +101,33 @@ const PdfPreview = ({ file, onError, onLoad }: PreviewProps) => {
         </div>
       ) : null}
 
-      {!error && pdfLib && Document && Page && (
-        <div className="flex flex-1 flex-col">
-          <div className="flex flex-1 items-center justify-center overflow-hidden rounded border border-xp-border bg-xp-surface">
+      {showsPdf && Document && Page && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {/* The scrollbar is always there: the page would change size with it */}
+          <div
+            ref={areaRef}
+            className="min-h-0 flex-1 overflow-x-hidden overflow-y-scroll border-b border-xp-border bg-xp-surface"
+          >
             <Document
               file={pdfSrc}
               onLoadSuccess={onDocumentLoadSuccess}
               onLoadError={onDocumentLoadError}
               loading={null}
             >
-              <Page
-                pageNumber={pageNumber}
-                width={Math.min(400, window.innerWidth - 100)}
-                loading={null}
-                renderTextLayer={false}
-                renderAnnotationLayer={false}
-              />
+              {areaWidth > 0 && (
+                <Page
+                  pageNumber={pageNumber}
+                  width={areaWidth}
+                  loading={null}
+                  renderTextLayer={false}
+                  renderAnnotationLayer={false}
+                />
+              )}
             </Document>
           </div>
 
           {numPages > 0 && (
-            <div className="mt-2 flex items-center justify-between rounded border border-xp-border bg-xp-bg px-2 py-1 text-xs">
+            <div className="flex flex-shrink-0 items-center justify-between bg-xp-bg px-2 py-1.5 text-xs">
               <button
                 onClick={goToPrevPage}
                 disabled={pageNumber <= 1}
