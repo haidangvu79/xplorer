@@ -1,16 +1,8 @@
-# Tauri Icons
+# App icon
 
-This directory should contain your application icons in the following formats:
+`icon.svg` is the source. The other files are made from it:
 
-- 32x32.png
-- 128x128.png  
-- 128x128@2x.png
-- icon.icns (for macOS)
-- icon.ico (for Windows)
+- `icon.icns` (macOS): the shape is 824 of 1024 pixels wide, with room and a soft shadow around it, as Apple's grid asks
+- `icon.ico` (Windows) and `icon.png` (Linux, and the picture while dragging files): the shape fills the image
 
-You can generate these icons from a single high-resolution source image using tools like:
-- `tauri icon` command
-- Online icon generators
-- Image editing software
-
-For now, you can use placeholder icons or generate them from your app logo.
+`concepts/` has earlier ideas that are not used.
