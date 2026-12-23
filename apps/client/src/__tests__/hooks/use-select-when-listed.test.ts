@@ -53,6 +53,15 @@ describe('useSelectWhenListed', () => {
     expect(setSelectedFiles).toHaveBeenCalledWith(new Set(['/new/c.txt']));
   });
 
+  it('selects several files together', () => {
+    const { result, rerender } = setup(oldFolder);
+    act(() => result.current(['/new/c.txt', '/new/b.txt']));
+    rerender({ files: newFolder });
+    expect(setSelectedFiles).toHaveBeenCalledTimes(1);
+    expect(setSelectedFiles).toHaveBeenCalledWith(new Set(['/new/b.txt', '/new/c.txt']));
+    expect(revealed).toHaveBeenCalledWith('/new/b.txt');
+  });
+
   it('selects only once', () => {
     const { result, rerender } = setup(oldFolder);
     act(() => result.current('/new/c.txt'));

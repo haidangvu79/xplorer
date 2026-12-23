@@ -9,6 +9,7 @@ import {
   Images,
   RotateCcw,
   RotateCw,
+  Shrink,
   type LucideIcon,
 } from 'lucide-react';
 import i18n from '@/i18n';
@@ -24,10 +25,19 @@ export interface PdfMenuActions {
   splitPdf: (file: FileEntry) => void;
   extractPdfPages: (file: FileEntry) => void;
   rotatePdf: (file: FileEntry, direction: RotateDirection) => void;
+  /** PDFs only */
+  compressPdfs: (files: FileEntry[]) => void;
 }
 
 const menuIcon = (Icon: LucideIcon): React.ReactNode =>
   React.createElement(Icon, { size: 14, className: 'inline-block' });
+
+const compressItem = (files: FileEntry[], actions: PdfMenuActions): ContextMenuItem => ({
+  id: 'pdf-compress',
+  label: i18n.t('contextMenu.pdf.compress'),
+  icon: menuIcon(Shrink),
+  action: () => actions.compressPdfs(files),
+});
 
 const singlePdfItems = (file: FileEntry, actions: PdfMenuActions): ContextMenuItem[] => [
   {
@@ -42,6 +52,7 @@ const singlePdfItems = (file: FileEntry, actions: PdfMenuActions): ContextMenuIt
     icon: menuIcon(FileOutput),
     action: () => actions.extractPdfPages(file),
   },
+  compressItem([file], actions),
   {
     id: 'pdf-rotate-left',
     label: i18n.t('contextMenu.pdf.rotateLeft'),
@@ -76,6 +87,8 @@ const submenuItems = (files: FileEntry[], actions: PdfMenuActions): ContextMenuI
       icon: menuIcon(Combine),
       action: () => actions.mergeToPdf(files),
     },
+    // Images among the PDFs can only be merged
+    ...(pdfCount === files.length ? [compressItem(files, actions)] : []),
   ];
 };
 

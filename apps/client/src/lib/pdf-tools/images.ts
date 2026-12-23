@@ -29,7 +29,7 @@ interface EmbeddedImage {
 
 // ── Decoding with the webview ───────────────────────────────────────────────
 
-const toDataUrl = (bytes: Uint8Array, mimeType: string): Promise<string> =>
+export const toDataUrl = (bytes: Uint8Array, mimeType: string): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
@@ -37,7 +37,7 @@ const toDataUrl = (bytes: Uint8Array, mimeType: string): Promise<string> =>
     reader.readAsDataURL(new Blob([bytes], { type: mimeType }));
   });
 
-const loadImage = (url: string): Promise<HTMLImageElement> =>
+export const loadImage = (url: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const element = new Image();
     element.onload = () => resolve(element);

@@ -14,7 +14,7 @@ interface SelectWhenListedOptions {
 }
 
 /**
- * Select a file by path, now or as soon as its folder is listed.
+ * Select a file by path, or several, now or as soon as their folder is listed.
  *
  * Opening another folder clears the selection, so a file cannot be selected
  * together with the navigation that leads to it.
@@ -24,35 +24,37 @@ export const useSelectWhenListed = ({
   setSelectedFile,
   setSelectedFiles,
 }: SelectWhenListedOptions) => {
-  const pendingRef = useRef<string | null>(null);
+  const pendingRef = useRef<string[]>([]);
 
   const select = useCallback(
-    (file: FileEntry) => {
-      pendingRef.current = null;
-      setSelectedFile(file);
-      setSelectedFiles(new Set([file.path]));
-      window.dispatchEvent(new CustomEvent(REVEAL_FILE_EVENT, { detail: { path: file.path } }));
+    (found: FileEntry[]) => {
+      const [first] = found;
+      pendingRef.current = [];
+      setSelectedFile(first);
+      setSelectedFiles(new Set(found.map((f) => f.path)));
+      window.dispatchEvent(new CustomEvent(REVEAL_FILE_EVENT, { detail: { path: first.path } }));
     },
     [setSelectedFile, setSelectedFiles],
   );
 
   useEffect(() => {
-    const target = pendingRef.current;
-    if (!target || files.length === 0) return;
-    const file = files.find((f) => f.path === target);
-    if (file) {
-      select(file);
-    } else if (parentOf(files[0].path) === parentOf(target)) {
+    const targets = pendingRef.current;
+    if (targets.length === 0 || files.length === 0) return;
+    const found = files.filter((f) => targets.includes(f.path));
+    if (found.length > 0) {
+      select(found);
+    } else if (targets.some((target) => parentOf(files[0].path) === parentOf(target))) {
       // The right folder, but the file is gone or not shown
-      pendingRef.current = null;
+      pendingRef.current = [];
     }
   }, [files, select]);
 
   return useCallback(
-    (path: string) => {
-      const file = files.find((f) => f.path === path);
-      if (file) select(file);
-      else pendingRef.current = path;
+    (paths: string | string[]) => {
+      const targets = typeof paths === 'string' ? [paths] : paths;
+      const found = files.filter((f) => targets.includes(f.path));
+      if (found.length > 0 && found.length === targets.length) select(found);
+      else pendingRef.current = targets;
     },
     [files, select],
   );

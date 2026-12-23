@@ -58,7 +58,7 @@ export class PageRangeError extends Error {
   }
 }
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+export type Translate =(key: string, options?: Record<string, unknown>) => string;
 
 /** Translated text for anything a PDF tool can throw. */
 export const describePdfError = (error: unknown, t: Translate): string => {

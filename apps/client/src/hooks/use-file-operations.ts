@@ -19,6 +19,7 @@ import {
 import { executePaste, showPasteResultToast } from '@/lib/paste-helpers';
 import { usePdfActions } from '@/hooks/use-pdf-actions';
 import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
+import type { CompressPdfRequest } from '@/components/dialogs/CompressPdfDialog';
 import type { BottomPanelTabId } from '@/hooks/use-layout-state';
 import type { SortField } from '@/lib/utils';
 
@@ -78,9 +79,10 @@ interface UseFileOperationsDeps {
     ) => void;
     openBatchMetadataDialog: (files: FileEntry[]) => void;
     openExtractPagesDialog: (request: ExtractPagesRequest) => void;
+    openCompressPdfDialog: (request: CompressPdfRequest) => void;
   };
-  /** Select a new file as soon as it is listed */
-  selectWhenListed: (path: string) => void;
+  /** Select new files as soon as they are listed */
+  selectWhenListed: (paths: string | string[]) => void;
   setBottomPanelCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
   setBottomPanelTab: React.Dispatch<React.SetStateAction<BottomPanelTabId>>;
   setTerminalCwd: React.Dispatch<React.SetStateAction<string>>;
@@ -240,6 +242,7 @@ export const useFileOperations = (deps: UseFileOperationsDeps) => {
   const pdfActions = usePdfActions({
     toast,
     openExtractPagesDialog: dialogs.openExtractPagesDialog,
+    openCompressPdfDialog: dialogs.openCompressPdfDialog,
     selectWhenListed,
     emitFilesChanged,
     emitFileActivity,

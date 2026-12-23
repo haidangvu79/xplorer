@@ -43,13 +43,17 @@ const countPages = (doc: PDFDocument): number => {
   }
 };
 
-/** Open a PDF that has pages and is not encrypted, or throw an error naming the file. */
-export const openPdf = async (path: string): Promise<PDFDocument> => {
-  const doc = await parsePdf(await readSource(path), path);
+/** Same as `openPdf`, for a file that was already read. `bytes` is not changed. */
+export const openPdfBytes = async (bytes: Uint8Array, path: string): Promise<PDFDocument> => {
+  const doc = await parsePdf(bytes, path);
   if (doc.isEncrypted) throw new PdfFileError('encrypted', path);
   if (countPages(doc) === 0) throw new PdfFileError('corrupt', path);
   return doc;
 };
+
+/** Open a PDF that has pages and is not encrypted, or throw an error naming the file. */
+export const openPdf = async (path: string): Promise<PDFDocument> =>
+  openPdfBytes(await readSource(path), path);
 
 export const createPdf = async (): Promise<PDFDocument> =>
   (await loadPdfLib()).PDFDocument.create();
@@ -69,10 +73,16 @@ export const appendPages = async (
   }
 };
 
-/** Save next to the source under the first free name. Returns the path written. */
-export const savePdf = async (doc: PDFDocument, wantedPath: string): Promise<string> => {
-  const bytes = await doc.save({ addDefaultPage: false });
+export const serializePdf = (doc: PDFDocument): Promise<Uint8Array> =>
+  doc.save({ addDefaultPage: false });
+
+/** Write under the first free name. Returns the path written. */
+export const writePdf = async (bytes: Uint8Array, wantedPath: string): Promise<string> => {
   const path = await findAvailablePathAsync(wantedPath, TauriAPI.fileExists);
   await TauriAPI.writeBinaryFile(path, bytes);
   return path;
 };
+
+/** Save next to the source under the first free name. Returns the path written. */
+export const savePdf = async (doc: PDFDocument, wantedPath: string): Promise<string> =>
+  writePdf(await serializePdf(doc), wantedPath);

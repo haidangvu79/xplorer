@@ -11,6 +11,7 @@ const actions = {
   splitPdf: vi.fn(),
   extractPdfPages: vi.fn(),
   rotatePdf: vi.fn(),
+  compressPdfs: vi.fn(),
 };
 
 const entry = (name: string, isDir = false): FileEntry => ({
@@ -28,7 +29,13 @@ const ids = (item: ContextMenuItem | null | undefined): string[] =>
 const click = (item: ContextMenuItem | null, id: string) =>
   item?.submenu?.find((child) => child.id === id)?.action?.();
 
-const SINGLE_PDF_IDS = ['pdf-split', 'pdf-extract', 'pdf-rotate-left', 'pdf-rotate-right'];
+const SINGLE_PDF_IDS = [
+  'pdf-split',
+  'pdf-extract',
+  'pdf-compress',
+  'pdf-rotate-left',
+  'pdf-rotate-right',
+];
 
 describe('buildPdfMenuItem', () => {
   beforeEach(() => {
@@ -43,17 +50,26 @@ describe('buildPdfMenuItem', () => {
     SINGLE_PDF_IDS.forEach((id) => click(item, id));
     expect(actions.splitPdf).toHaveBeenCalledWith(file);
     expect(actions.extractPdfPages).toHaveBeenCalledWith(file);
+    expect(actions.compressPdfs).toHaveBeenCalledWith([file]);
     expect(actions.rotatePdf.mock.calls).toEqual([
       [file, 'left'],
       [file, 'right'],
     ]);
   });
 
-  it.each([
-    ['several PDFs', ['a.pdf', 'b.pdf', 'c.pdf']],
-    ['a PDF and images', ['a.pdf', 'b.jpg', 'c.png']],
-  ])('offers only merging for %s', (_selection, names) => {
-    const selected = names.map((name) => entry(name));
+  it('offers merging and compressing for several PDFs', () => {
+    const selected = ['a.pdf', 'b.pdf', 'c.pdf'].map((name) => entry(name));
+    const item = buildPdfMenuItem(selected, actions);
+
+    expect(ids(item)).toEqual(['pdf-merge', 'pdf-compress']);
+    click(item, 'pdf-merge');
+    expect(actions.mergeToPdf).toHaveBeenCalledWith(selected);
+    click(item, 'pdf-compress');
+    expect(actions.compressPdfs).toHaveBeenCalledWith(selected);
+  });
+
+  it('offers only merging for a PDF and images', () => {
+    const selected = ['a.pdf', 'b.jpg', 'c.png'].map((name) => entry(name));
     const item = buildPdfMenuItem(selected, actions);
 
     expect(ids(item)).toEqual(['pdf-merge']);
@@ -103,7 +119,10 @@ describe('PDF submenu in the file context menu', () => {
 
     expect(pdfItemFor([entry('a.pdf')])?.label).toBe('PDF');
     expect(ids(pdfItemFor([entry('a.pdf')]))).toEqual(SINGLE_PDF_IDS);
-    expect(ids(pdfItemFor([entry('a.pdf'), entry('b.pdf')]))).toEqual(['pdf-merge']);
+    expect(ids(pdfItemFor([entry('a.pdf'), entry('b.pdf')]))).toEqual([
+      'pdf-merge',
+      'pdf-compress',
+    ]);
     expect(ids(pdfItemFor([entry('a.jpg'), entry('b.png')]))).toEqual(['pdf-from-images']);
     expect(ids(pdfItemFor([entry('a.pdf'), entry('b.png')]))).toEqual(['pdf-merge']);
   });

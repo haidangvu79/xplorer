@@ -158,6 +158,7 @@ const ExplorerUnified = () => {
       openBatchConfirmDialog: dialogManager.openBatchConfirmDialog,
       openBatchMetadataDialog: dialogManager.openBatchMetadataDialog,
       openExtractPagesDialog: dialogManager.openExtractPagesDialog,
+      openCompressPdfDialog: dialogManager.openCompressPdfDialog,
     },
     selectWhenListed,
     setBottomPanelCollapsed: layout.setBottomPanelCollapsed,

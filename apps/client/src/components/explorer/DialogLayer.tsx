@@ -13,6 +13,7 @@ import type { OpenHandler } from '@/hooks/use-open-with-prefs';
 
 import type { BatchOperationType } from '@/components/dialogs/BatchConfirmDialog';
 import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
+import type { CompressPdfRequest } from '@/components/dialogs/CompressPdfDialog';
 
 // Lazy-loaded built-in dialogs (fallbacks when no extension is registered)
 const BatchConfirmDialog = React.lazy(() => import('@/components/dialogs/BatchConfirmDialog'));
@@ -35,6 +36,7 @@ const CreateSymlinkDialog = React.lazy(() => import('@/components/dialogs/Create
 const PasteRenameDialog = React.lazy(() => import('@/components/dialogs/PasteRenameDialog'));
 const BatchMetadataDialog = React.lazy(() => import('@/components/dialogs/BatchMetadataDialog'));
 const ExtractPagesDialog = React.lazy(() => import('@/components/dialogs/ExtractPagesDialog'));
+const CompressPdfDialog = React.lazy(() => import('@/components/dialogs/CompressPdfDialog'));
 import AdvancedSelectDialog from '@/components/explorer/AdvancedSelectDialog';
 import { AdvancedSelectionExtension } from '@/extensions/advanced-selection';
 
@@ -94,6 +96,8 @@ export interface DialogLayerProps {
     closeBatchMetadataDialog: () => void;
     extractPagesRequest: ExtractPagesRequest | null;
     closeExtractPagesDialog: () => void;
+    compressPdfRequest: CompressPdfRequest | null;
+    closeCompressPdfDialog: () => void;
   };
   fileComparison: {
     selectionDialogOpen: boolean;
@@ -441,6 +445,18 @@ const DialogLayer = ({
             <ExtractPagesDialog
               request={dialogManager.extractPagesRequest}
               onClose={dialogManager.closeExtractPagesDialog}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
+      )}
+
+      {/* Compress PDF Dialog */}
+      {dialogManager.compressPdfRequest && (
+        <ErrorBoundary>
+          <React.Suspense fallback={null}>
+            <CompressPdfDialog
+              request={dialogManager.compressPdfRequest}
+              onClose={dialogManager.closeCompressPdfDialog}
             />
           </React.Suspense>
         </ErrorBoundary>

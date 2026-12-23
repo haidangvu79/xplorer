@@ -5,6 +5,7 @@ import type { FileDetailsTab } from '@/components/dialogs/FileDetailsDialog';
 import type { EncryptionMode } from '@/components/dialogs/EncryptionDialog';
 import type { BatchOperationType } from '@/components/dialogs/BatchConfirmDialog';
 import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
+import type { CompressPdfRequest } from '@/components/dialogs/CompressPdfDialog';
 import type { MoveTreePreviewData } from '@/components/dialogs/MoveTreePreviewDialog';
 import type { ConflictResolutionType } from '@/lib/move-tree-preview';
 import type { FileCollection } from '@/lib/collections';
@@ -115,6 +116,11 @@ export interface DialogState {
   extractPagesRequest: ExtractPagesRequest | null;
   openExtractPagesDialog: (request: ExtractPagesRequest) => void;
   closeExtractPagesDialog: () => void;
+
+  // Compress PDF (open while there is a request)
+  compressPdfRequest: CompressPdfRequest | null;
+  openCompressPdfDialog: (request: CompressPdfRequest) => void;
+  closeCompressPdfDialog: () => void;
 
   // Move Tree Preview
   moveTreePreviewOpen: boolean;
@@ -365,6 +371,14 @@ export const useDialogs = (): DialogState => {
   );
   const closeExtractPagesDialog = useCallback(() => setExtractPagesRequest(null), []);
 
+  // Compress PDF
+  const [compressPdfRequest, setCompressPdfRequest] = useState<CompressPdfRequest | null>(null);
+  const openCompressPdfDialog = useCallback(
+    (request: CompressPdfRequest) => setCompressPdfRequest(request),
+    [],
+  );
+  const closeCompressPdfDialog = useCallback(() => setCompressPdfRequest(null), []);
+
   // Move Tree Preview
   const [moveTreePreviewOpen, setMoveTreePreviewOpen] = useState(false);
   const [moveTreePreviewData, setMoveTreePreviewData] = useState<MoveTreePreviewData | null>(null);
@@ -520,6 +534,9 @@ export const useDialogs = (): DialogState => {
     extractPagesRequest,
     openExtractPagesDialog,
     closeExtractPagesDialog,
+    compressPdfRequest,
+    openCompressPdfDialog,
+    closeCompressPdfDialog,
     moveTreePreviewOpen,
     moveTreePreviewData,
     moveTreePreviewOnConfirm: moveTreePreviewOnConfirmRef.current,

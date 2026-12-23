@@ -12,6 +12,7 @@ import type { EncryptionMode } from '@/components/dialogs/EncryptionDialog';
 import type { FileDetailsTab } from '@/components/dialogs/FileDetailsDialog';
 import type { BatchOperationType } from '@/components/dialogs/BatchConfirmDialog';
 import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
+import type { CompressPdfRequest } from '@/components/dialogs/CompressPdfDialog';
 
 // Components (lightweight, always needed)
 import DialogLayer from '@/components/explorer/DialogLayer';
@@ -105,6 +106,8 @@ export interface DialogsOverlayProps {
     closeBatchMetadataDialog: () => void;
     extractPagesRequest: ExtractPagesRequest | null;
     closeExtractPagesDialog: () => void;
+    compressPdfRequest: CompressPdfRequest | null;
+    closeCompressPdfDialog: () => void;
   };
   fileComparison: {
     selectionDialogOpen: boolean;
