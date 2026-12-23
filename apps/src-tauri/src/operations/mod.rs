@@ -12,7 +12,10 @@ pub mod file_ops;
 pub mod finder_info;
 pub mod folder_ops;
 pub mod image_ops;
+#[cfg(target_os = "macos")]
+mod macos_file_viewer;
 pub mod metadata_ops;
+pub mod opened_paths;
 pub mod progress;
 pub mod properties_ops;
 pub mod secure_delete_ops;
@@ -34,6 +37,7 @@ pub use file_ops::*;
 pub use folder_ops::FolderSizeInfo;
 pub use image_ops::*;
 pub use metadata_ops::*;
+pub use opened_paths::*;
 pub use progress::*;
 pub use properties_ops::*;
 pub use secure_delete_ops::*;

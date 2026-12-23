@@ -42,6 +42,7 @@ import {
   type AppSettings,
   DEFAULT_SETTINGS,
 } from './shared';
+import { MacFileViewerSettings } from './MacFileViewerSettings';
 
 interface GeneralSettingsProps {
   settings: AppSettings;
@@ -240,6 +241,7 @@ const GeneralSettings = ({ settings, updateSetting, setSettings }: GeneralSettin
       </SettingRow>
 
       <SystemIntegrationSettings />
+      <MacFileViewerSettings />
 
       <Divider />
       <SectionTitle title={t('settings.general.advanced')} />

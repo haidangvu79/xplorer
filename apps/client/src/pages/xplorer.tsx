@@ -29,6 +29,7 @@ import { useCrossTabSelection } from '@/hooks/use-cross-tab-selection';
 import { applyCollectionToFiles } from '@/lib/collections';
 import { usePaneSync } from '@/hooks/use-pane-sync';
 import { useSelectWhenListed } from '@/hooks/use-select-when-listed';
+import { useOpenedPaths } from '@/hooks/use-opened-paths';
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -305,6 +306,8 @@ const ExplorerUnified = () => {
     openGDriveManager: actions.openGDriveManager,
     vimActions: actions.vimActions,
   });
+
+  useOpenedPaths(actions.handleCommandPaletteFileSelect);
 
   // ── Extension: compare-files event ────────────────────────────────────────
   useWindowEvent(

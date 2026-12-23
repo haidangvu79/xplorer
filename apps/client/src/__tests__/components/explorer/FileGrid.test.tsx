@@ -34,11 +34,12 @@ vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: vi.fn((path: string) => `asset://localhost/${path}`),
 }));
 
+const scrollToIndex = vi.hoisted(() => vi.fn());
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: () => ({
     getTotalSize: () => 0,
     getVirtualItems: () => [],
-    scrollToIndex: vi.fn(),
+    scrollToIndex,
   }),
 }));
 
@@ -208,6 +209,27 @@ describe('FileGrid', () => {
       expect(scrollIntoView.mock.contexts).toEqual([
         screen.getByText('image.png').closest('[data-file-path]'),
       ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('scrolls with the view of the folder it lands in, not the one before', () => {
+    vi.useFakeTimers();
+    const files = Array.from({ length: 300 }, (_, i) => ({
+      ...mockFiles[1],
+      name: `f${i}.txt`,
+      path: `/many/f${i}.txt`,
+    }));
+    try {
+      const props = { ...mockProps, files, currentPath: '/many' };
+      const { rerender } = render(<FileGrid {...props} />);
+      window.dispatchEvent(
+        new CustomEvent(REVEAL_FILE_EVENT, { detail: { path: files[250].path } }),
+      );
+      rerender(<FileGrid {...props} viewMode="list" />);
+      vi.runAllTimers();
+      expect(scrollToIndex.mock.calls.map(([row]) => row)).toEqual([250]);
     } finally {
       vi.useRealTimers();
     }

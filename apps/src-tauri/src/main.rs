@@ -626,11 +626,12 @@ fn main() {
             operations::docker_ops::docker_remove_container,
             operations::docker_ops::docker_remove_image,
             operations::docker_ops::docker_container_logs,
-            // Shell integration operations (Windows registry)
+            // Shell integration operations (Windows registry, macOS file viewer)
             operations::set_default_folder_handler,
             operations::add_context_menu_entry,
             operations::remove_context_menu_entry,
             operations::get_shell_integration_status,
+            operations::take_opened_paths,
             // File versioning operations
             file_versions::enable_versioning,
             file_versions::disable_versioning,
@@ -675,11 +676,22 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|_app, event| {
-            if let tauri::RunEvent::Exit = event {
+        .run(|app, event| match event {
+            tauri::RunEvent::Exit => {
                 // SmartFile: persist incremental index changes not saved yet.
                 xplorer::search::content::content().stop();
                 xplorer::search::global::global().save_if_dirty();
             }
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Opened { urls } => {
+                let paths = urls.iter().filter_map(|url| url.to_file_path().ok());
+                operations::keep_opened_paths(paths.collect());
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.unminimize();
+                    let _ = window.show();
+                }
+                let _ = app.emit(operations::PATHS_OPENED_EVENT, ());
+            }
+            _ => {}
         });
 }

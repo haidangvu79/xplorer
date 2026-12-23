@@ -9,6 +9,7 @@ import NotFound from '@/pages/not-found';
 import { TauriAPI } from '@/lib/tauri-api';
 import { extensionHost } from '@/lib/extension-host';
 import { useToast } from '@/hooks/use-toast';
+import { useExplorerForOpenedPaths } from '@/hooks/use-opened-paths';
 import XtensionInstallDialog from '@/components/dialogs/XtensionInstallDialog';
 import { Toaster } from '@/components/ui/Toast';
 import './styles/tokyo-night.css';
@@ -111,6 +112,8 @@ const XtensionFileHandler = () => {
 };
 
 const App = () => {
+  useExplorerForOpenedPaths();
+
   useEffect(() => {
     // Signal to the Rust backend that the frontend is ready to receive events.
     // The backend defers CLI-triggered events (xtension-file-opened, folder-opened)

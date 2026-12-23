@@ -490,29 +490,37 @@ const FileGrid = ({
     [files, listRows, virtualizer],
   );
 
-  // Bring a file opened from the search results into view
+  // Bring a file opened from the search results into view. Always with the
+  // current layout: a folder just opened may still change to its own view.
+  const scrollToFile = (path: string) => {
+    const index = files.findIndex((f) => f.path === path);
+    if (index < 0) return;
+    if (needsVirtualization) {
+      scroller.scrollToIndex(Math.floor(index / columns), { align: 'center' });
+      return;
+    }
+    document
+      .querySelector(`[data-file-path="${CSS.escape(path)}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
+  };
+  const scrollToFileRef = useRef(scrollToFile);
+  scrollToFileRef.current = scrollToFile;
+
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onReveal = (e: Event) => {
       const { path } = (e as CustomEvent<{ path: string }>).detail;
-      const index = files.findIndex((f) => f.path === path);
-      if (index < 0) return;
       // Once the pane has restored the scroll position it keeps across
       // refreshes. Animation frames stop while the window is in the background.
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (needsVirtualization) {
-          scroller.scrollToIndex(Math.floor(index / columns), { align: 'center' });
-          return;
-        }
-        document
-          .querySelector(`[data-file-path="${CSS.escape(path)}"]`)
-          ?.scrollIntoView({ block: 'nearest' });
-      }, REVEAL_DELAY_MS);
+      timer = setTimeout(() => scrollToFileRef.current(path), REVEAL_DELAY_MS);
     };
     window.addEventListener(REVEAL_FILE_EVENT, onReveal);
-    return () => window.removeEventListener(REVEAL_FILE_EVENT, onReveal);
-  }, [files, columns, needsVirtualization, scroller]);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(REVEAL_FILE_EVENT, onReveal);
+    };
+  }, []);
 
   // ─── Keyboard grid navigation + type-ahead search ─────────────────────────
   const { handleGridKeyDown: handleTypeAhead } = useTypeAheadSearch({
