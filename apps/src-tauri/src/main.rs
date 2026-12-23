@@ -199,8 +199,9 @@ fn main() {
                 });
             }
 
+            // For development; with ⌥⌘I they open at any time in a debug build
             #[cfg(debug_assertions)]
-            {
+            if std::env::var_os("XPLORER_DEVTOOLS").is_some() {
                 if let Some(window) = app.get_webview_window("main") {
                     window.open_devtools();
                 } else {
