@@ -1,15 +1,16 @@
-// Folders and files macOS asks the app to show: "Open With", a folder dropped on
-// the Dock icon, and "Show in Finder" of other apps once this app stands in for
-// the Finder. They all arrive as the same "open documents" event, often before
-// the window has loaded, so they wait here until the frontend takes them.
+// Folders and files macOS asks the app to show: a folder dropped on the Dock icon,
+// "Open in Xplorer" in the Services menu, and "Show in Finder" of other apps once
+// this app stands in for the Finder. Often they come before the window has
+// loaded, so they wait here until the frontend takes them.
 
 use serde::Serialize;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager};
 
 /// Tells the frontend that paths are waiting.
-pub const PATHS_OPENED_EVENT: &str = "paths-opened";
+const PATHS_OPENED_EVENT: &str = "paths-opened";
 
 static WAITING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
@@ -21,10 +22,20 @@ pub struct OpenedPath {
 
 /// Keeps the paths until `take_opened_paths`. Only the latest request counts:
 /// the window can show one place at a time.
-pub fn keep_opened_paths(paths: Vec<PathBuf>) {
+fn keep_opened_paths(paths: Vec<PathBuf>) {
     if !paths.is_empty() {
         *WAITING.lock().unwrap_or_else(|e| e.into_inner()) = paths;
     }
+}
+
+/// Shows the paths in the window, now or as soon as it has loaded.
+pub fn show_opened_paths(app: &AppHandle, paths: Vec<PathBuf>) {
+    keep_opened_paths(paths);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+    }
+    let _ = app.emit(PATHS_OPENED_EVENT, ());
 }
 
 /// The path as folder listings spell it, without a slash at the end. macOS sends

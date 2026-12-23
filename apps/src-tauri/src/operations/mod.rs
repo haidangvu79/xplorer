@@ -14,6 +14,8 @@ pub mod folder_ops;
 pub mod image_ops;
 #[cfg(target_os = "macos")]
 mod macos_file_viewer;
+#[cfg(target_os = "macos")]
+pub mod macos_folder_service;
 pub mod metadata_ops;
 pub mod opened_paths;
 pub mod progress;
