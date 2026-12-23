@@ -80,6 +80,11 @@ export const readBinaryFile = async (path: string): Promise<Uint8Array> => {
   return new Uint8Array(data as number[]);
 };
 
+/** Write bytes to a new file. Rejects if the file already exists. */
+export const writeBinaryFile = async (path: string, data: Uint8Array): Promise<void> => {
+  return await transport('write_binary_file', { path, data: Array.from(data) });
+};
+
 export const showInFolder = async (path: string): Promise<void> => {
   return await transport('show_in_folder', { path });
 };

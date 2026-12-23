@@ -203,6 +203,10 @@ export const readBinaryFile = async (path: string): Promise<Uint8Array> => {
   return new Uint8Array(data as number[]);
 };
 
+/** Write bytes to a new file. Rejects if the file already exists. */
+export const writeBinaryFile = async (path: string, data: Uint8Array): Promise<void> =>
+  await transport('write_binary_file', { path, data: Array.from(data) });
+
 // ── Folder size operations ──────────────────────────────────────────────────
 
 export const calculateFolderSize = async (folderPath: string): Promise<FolderSizeInfo> =>

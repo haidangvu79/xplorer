@@ -12,6 +12,7 @@ import { extensionHost } from '@/lib/extension-host';
 import type { OpenHandler } from '@/hooks/use-open-with-prefs';
 
 import type { BatchOperationType } from '@/components/dialogs/BatchConfirmDialog';
+import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
 
 // Lazy-loaded built-in dialogs (fallbacks when no extension is registered)
 const BatchConfirmDialog = React.lazy(() => import('@/components/dialogs/BatchConfirmDialog'));
@@ -33,6 +34,7 @@ const VersionHistoryDialog = React.lazy(() => import('@/components/dialogs/Versi
 const CreateSymlinkDialog = React.lazy(() => import('@/components/dialogs/CreateSymlinkDialog'));
 const PasteRenameDialog = React.lazy(() => import('@/components/dialogs/PasteRenameDialog'));
 const BatchMetadataDialog = React.lazy(() => import('@/components/dialogs/BatchMetadataDialog'));
+const ExtractPagesDialog = React.lazy(() => import('@/components/dialogs/ExtractPagesDialog'));
 import AdvancedSelectDialog from '@/components/explorer/AdvancedSelectDialog';
 import { AdvancedSelectionExtension } from '@/extensions/advanced-selection';
 
@@ -90,6 +92,8 @@ export interface DialogLayerProps {
     batchMetadataDialogOpen: boolean;
     batchMetadataDialogFiles: FileEntry[];
     closeBatchMetadataDialog: () => void;
+    extractPagesRequest: ExtractPagesRequest | null;
+    closeExtractPagesDialog: () => void;
   };
   fileComparison: {
     selectionDialogOpen: boolean;
@@ -429,6 +433,18 @@ const DialogLayer = ({
           />
         </React.Suspense>
       </ErrorBoundary>
+
+      {/* Extract PDF Pages Dialog */}
+      {dialogManager.extractPagesRequest && (
+        <ErrorBoundary>
+          <React.Suspense fallback={null}>
+            <ExtractPagesDialog
+              request={dialogManager.extractPagesRequest}
+              onClose={dialogManager.closeExtractPagesDialog}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
+      )}
 
       {/* File Conflict Resolution Dialog */}
       {fileConflict && (

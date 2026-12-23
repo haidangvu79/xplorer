@@ -4,6 +4,7 @@ import type { OpenHandler } from '@/hooks/use-open-with-prefs';
 import type { FileDetailsTab } from '@/components/dialogs/FileDetailsDialog';
 import type { EncryptionMode } from '@/components/dialogs/EncryptionDialog';
 import type { BatchOperationType } from '@/components/dialogs/BatchConfirmDialog';
+import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
 import type { MoveTreePreviewData } from '@/components/dialogs/MoveTreePreviewDialog';
 import type { ConflictResolutionType } from '@/lib/move-tree-preview';
 import type { FileCollection } from '@/lib/collections';
@@ -109,6 +110,11 @@ export interface DialogState {
   batchMetadataDialogFiles: FileEntry[];
   openBatchMetadataDialog: (files: FileEntry[]) => void;
   closeBatchMetadataDialog: () => void;
+
+  // Extract PDF pages (open while there is a request)
+  extractPagesRequest: ExtractPagesRequest | null;
+  openExtractPagesDialog: (request: ExtractPagesRequest) => void;
+  closeExtractPagesDialog: () => void;
 
   // Move Tree Preview
   moveTreePreviewOpen: boolean;
@@ -351,6 +357,14 @@ export const useDialogs = (): DialogState => {
   }, []);
   const closeBatchMetadataDialog = useCallback(() => setBatchMetadataDialogOpen(false), []);
 
+  // Extract PDF pages
+  const [extractPagesRequest, setExtractPagesRequest] = useState<ExtractPagesRequest | null>(null);
+  const openExtractPagesDialog = useCallback(
+    (request: ExtractPagesRequest) => setExtractPagesRequest(request),
+    [],
+  );
+  const closeExtractPagesDialog = useCallback(() => setExtractPagesRequest(null), []);
+
   // Move Tree Preview
   const [moveTreePreviewOpen, setMoveTreePreviewOpen] = useState(false);
   const [moveTreePreviewData, setMoveTreePreviewData] = useState<MoveTreePreviewData | null>(null);
@@ -503,6 +517,9 @@ export const useDialogs = (): DialogState => {
     batchMetadataDialogFiles,
     openBatchMetadataDialog,
     closeBatchMetadataDialog,
+    extractPagesRequest,
+    openExtractPagesDialog,
+    closeExtractPagesDialog,
     moveTreePreviewOpen,
     moveTreePreviewData,
     moveTreePreviewOnConfirm: moveTreePreviewOnConfirmRef.current,

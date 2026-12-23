@@ -17,6 +17,8 @@ import {
   type ClipboardState,
 } from '@/lib/file-operation-helpers';
 import { executePaste, showPasteResultToast } from '@/lib/paste-helpers';
+import { usePdfActions } from '@/hooks/use-pdf-actions';
+import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
 import type { BottomPanelTabId } from '@/hooks/use-layout-state';
 import type { SortField } from '@/lib/utils';
 
@@ -75,7 +77,10 @@ interface UseFileOperationsDeps {
       destination?: string,
     ) => void;
     openBatchMetadataDialog: (files: FileEntry[]) => void;
+    openExtractPagesDialog: (request: ExtractPagesRequest) => void;
   };
+  /** Select a new file as soon as it is listed */
+  selectWhenListed: (path: string) => void;
   setBottomPanelCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
   setBottomPanelTab: React.Dispatch<React.SetStateAction<BottomPanelTabId>>;
   setTerminalCwd: React.Dispatch<React.SetStateAction<string>>;
@@ -111,6 +116,7 @@ export const useFileOperations = (deps: UseFileOperationsDeps) => {
     activeGroupId,
     fileComparison,
     dialogs,
+    selectWhenListed,
     setBottomPanelCollapsed,
     setBottomPanelTab,
     setTerminalCwd,
@@ -231,10 +237,19 @@ export const useFileOperations = (deps: UseFileOperationsDeps) => {
   const runPasteRef = useRef(runPaste);
   runPasteRef.current = runPaste;
 
+  const pdfActions = usePdfActions({
+    toast,
+    openExtractPagesDialog: dialogs.openExtractPagesDialog,
+    selectWhenListed,
+    emitFilesChanged,
+    emitFileActivity,
+  });
+
   // ── Context-menu action bag ────────────────────────────────────────────
 
   const contextMenuActions: ContextMenuAction = useMemo(
     () => ({
+      ...pdfActions,
       openFile: async (file: FileEntry) => {
         if (file.is_dir) {
           navigateToPathRef.current(file.path);
@@ -731,7 +746,7 @@ export const useFileOperations = (deps: UseFileOperationsDeps) => {
         }
       },
     }),
-    [],
+    [pdfActions],
   );
 
   // ── Context menu factory ───────────────────────────────────────────────

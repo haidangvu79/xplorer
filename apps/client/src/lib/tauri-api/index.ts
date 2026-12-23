@@ -80,6 +80,7 @@ export class TauriAPI {
   static readTextFile = fileSystem.readTextFile;
   static extractDocumentText = fileSystem.extractDocumentText;
   static readBinaryFile = fileSystem.readBinaryFile;
+  static writeBinaryFile = fileSystem.writeBinaryFile;
   static calculateFolderSize = fileSystem.calculateFolderSize;
   static getCachedFolderSizes = fileSystem.getCachedFolderSizes;
   static clearFolderSizeCache = fileSystem.clearFolderSizeCache;

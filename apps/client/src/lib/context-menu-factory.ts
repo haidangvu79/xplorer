@@ -9,6 +9,7 @@ import { getRecentEntries, type ClipboardEntry } from '@/hooks/use-clipboard-his
 import type { SortField } from '@/lib/utils';
 import { shouldShowMenuItem } from '@/lib/context-menu-rules';
 import { loadAdvancedFeatures } from '@/lib/ui-state';
+import { buildPdfMenuItem, type PdfMenuActions } from '@/lib/pdf-tools/pdf-menu';
 import {
   FolderOpen,
   ExternalLink,
@@ -75,7 +76,7 @@ export type { ContextMenuItem } from '@/components/ui/ContextMenu';
 const mi = (Icon: LucideIcon): React.ReactNode =>
   React.createElement(Icon, { size: 14, className: 'inline-block' });
 
-export interface ContextMenuAction {
+export interface ContextMenuAction extends PdfMenuActions {
   openInNewTab: (file: FileEntry) => void;
   openFile: (file: FileEntry) => void;
   copy: (files: FileEntry[]) => void;
@@ -424,6 +425,15 @@ export class ContextMenuFactory {
         });
       }
     }
+
+    // PDF submenu (only when every selected item is a PDF or an image)
+    const pdfItem = buildPdfMenuItem(
+      isMultiSelect
+        ? selectedFilesList.map((path) => (path === file.path ? file : entryFromPath(path)))
+        : [file],
+      this.actions,
+    );
+    if (pdfItem) items.push(pdfItem);
 
     // --- "More" submenu: less-common actions grouped together ---
     const moreItems: ContextMenuItem[] = [];

@@ -261,6 +261,7 @@ fn main() {
             operations::read_text_file,
             operations::extract_document_text,
             operations::read_binary_file,
+            operations::write_binary_file,
             operations::get_file_properties,
             operations::get_file_meta_data,
             operations::copy,

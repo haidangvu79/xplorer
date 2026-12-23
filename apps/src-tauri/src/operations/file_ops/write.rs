@@ -1,6 +1,7 @@
 use crate::operations::validate_file_path;
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::io::{ErrorKind, Write};
 use std::path::Path;
 use tauri::command;
 
@@ -54,6 +55,39 @@ pub async fn create_file_with_content(path: String, content: String) -> Result<(
         }
 
         fs::write(file_path, content).map_err(|e| format!("Failed to write file: {}", e))?;
+
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Write bytes to a new file. Never overwrites: `create_new` makes the existence
+/// check and the creation one atomic step. The parent directory must exist.
+#[command]
+pub async fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String> {
+    validate_file_path(&path)?;
+
+    tokio::task::spawn_blocking(move || {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|e| {
+                if e.kind() == ErrorKind::AlreadyExists {
+                    format!("File already exists: {}", path)
+                } else {
+                    format!("Failed to create file {}: {}", path, e)
+                }
+            })?;
+
+        if let Err(e) = file.write_all(&data) {
+            // This call created the file, so removing the partial output is safe.
+            // Close it first: Windows cannot delete a file that is still open.
+            drop(file);
+            let _ = fs::remove_file(&path);
+            return Err(format!("Failed to write binary file {}: {}", path, e));
+        }
 
         Ok(())
     })
@@ -267,6 +301,53 @@ mod tests {
             file_path.exists(),
             "file should exist after creation with nested dirs"
         );
+    }
+
+    #[tokio::test]
+    async fn test_write_binary_file_creates_file_with_exact_bytes() {
+        let temp = tempdir().expect("Failed to create temp dir");
+        let file_path = temp.path().join("output.pdf");
+        let path = file_path.to_string_lossy().to_string();
+        let data: Vec<u8> = vec![0x25, 0x50, 0x44, 0x46, 0x00, 0x0D, 0x0A, 0xFF];
+
+        let result = write_binary_file(path, data.clone()).await;
+
+        assert!(
+            result.is_ok(),
+            "write_binary_file should succeed: {:?}",
+            result.err()
+        );
+        assert_eq!(fs::read(&file_path).unwrap(), data);
+    }
+
+    #[tokio::test]
+    async fn test_write_binary_file_refuses_to_overwrite() {
+        let temp = tempdir().expect("Failed to create temp dir");
+        let file_path = temp.path().join("existing.pdf");
+        fs::write(&file_path, b"original").unwrap();
+
+        let result = write_binary_file(
+            file_path.to_string_lossy().to_string(),
+            b"replacement".to_vec(),
+        )
+        .await;
+
+        assert!(result.is_err(), "should fail when file already exists");
+        assert!(result.unwrap_err().contains("already exists"));
+        assert_eq!(fs::read(&file_path).unwrap(), b"original");
+    }
+
+    #[tokio::test]
+    async fn test_write_binary_file_missing_parent_returns_error() {
+        let temp = tempdir().expect("Failed to create temp dir");
+        let parent = temp.path().join("missing");
+        let file_path = parent.join("output.pdf");
+
+        let result =
+            write_binary_file(file_path.to_string_lossy().to_string(), vec![1, 2, 3]).await;
+
+        assert!(result.is_err(), "should fail when parent does not exist");
+        assert!(!parent.exists(), "parent should not be created");
     }
 
     #[tokio::test]

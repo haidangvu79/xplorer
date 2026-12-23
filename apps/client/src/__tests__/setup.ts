@@ -53,6 +53,8 @@ const mockInvoke = vi.fn().mockImplementation((command, _args) => {
   switch (command) {
     case 'read_directory':
       return Promise.resolve([]);
+    case 'write_binary_file':
+      return Promise.resolve(null);
     default:
       return Promise.resolve(null);
   }
@@ -166,6 +168,7 @@ vi.mock('@/lib/tauri-api', () => ({
     getCachedFolderSizes: vi.fn(() => Promise.resolve({})),
     clearFolderSizeCache: vi.fn(() => Promise.resolve()),
     readTextFile: vi.fn(() => Promise.resolve('')),
+    writeBinaryFile: vi.fn(() => Promise.resolve()),
   },
   FileEntry: {},
   FolderSizeInfo: {},

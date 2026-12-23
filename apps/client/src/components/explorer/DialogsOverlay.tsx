@@ -11,6 +11,7 @@ import type { Command } from '@/components/CommandPalette';
 import type { EncryptionMode } from '@/components/dialogs/EncryptionDialog';
 import type { FileDetailsTab } from '@/components/dialogs/FileDetailsDialog';
 import type { BatchOperationType } from '@/components/dialogs/BatchConfirmDialog';
+import type { ExtractPagesRequest } from '@/components/dialogs/ExtractPagesDialog';
 
 // Components (lightweight, always needed)
 import DialogLayer from '@/components/explorer/DialogLayer';
@@ -102,6 +103,8 @@ export interface DialogsOverlayProps {
     batchMetadataDialogOpen: boolean;
     batchMetadataDialogFiles: FileEntry[];
     closeBatchMetadataDialog: () => void;
+    extractPagesRequest: ExtractPagesRequest | null;
+    closeExtractPagesDialog: () => void;
   };
   fileComparison: {
     selectionDialogOpen: boolean;
