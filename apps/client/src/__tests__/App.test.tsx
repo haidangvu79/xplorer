@@ -5,7 +5,6 @@ import { showConfirmationToast } from '@/components/ui/Toast';
 
 vi.mock('@/pages/xplorer', () => ({ default: () => null }));
 vi.mock('@/pages/settings', () => ({ default: () => null }));
-vi.mock('@/components/UpdateBanner', () => ({ default: () => null }));
 vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: { listenToEvent: vi.fn(() => Promise.resolve(() => {})) },
 }));
