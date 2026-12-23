@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 
 vi.mock('@/i18n', () => ({
   default: {
@@ -7,8 +7,13 @@ vi.mock('@/i18n', () => ({
 }));
 
 import { getTourSteps, type TourStep } from '@/lib/tour-steps';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 describe('tour-steps', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
   describe('getTourSteps() array', () => {
     it('is a non-empty array', () => {
       expect(Array.isArray(getTourSteps())).toBe(true);
@@ -75,13 +80,57 @@ describe('tour-steps', () => {
     });
 
     it('includes a step targeting extensions bar', () => {
+      saveAdvancedFeatures(true);
       const extStep = getTourSteps().find((s) => s.target === 'extensions-bar');
       expect(extStep).toBeDefined();
     });
 
     it('includes a step targeting bottom panel', () => {
+      saveAdvancedFeatures(true);
       const bottomStep = getTourSteps().find((s) => s.target === 'bottom-panel-toggle');
       expect(bottomStep).toBeDefined();
+    });
+  });
+
+  describe('advanced features', () => {
+    // The mocked t() returns the last key segment, so steps are told apart by icon
+    const icons = () => getTourSteps().map((s) => s.icon);
+
+    it('leaves out extensions, terminal and extension packs while off', () => {
+      expect(icons()).toEqual([
+        'Sparkles',
+        'Shield',
+        'PanelLeft',
+        'FolderOpen',
+        'Search',
+        'Keyboard',
+        'Command',
+        'CheckCircle',
+      ]);
+    });
+
+    it('keeps every step in its place while on', () => {
+      saveAdvancedFeatures(true);
+      expect(icons()).toEqual([
+        'Sparkles',
+        'Shield',
+        'PanelLeft',
+        'FolderOpen',
+        'Search',
+        'Puzzle',
+        'Terminal',
+        'Keyboard',
+        'Command',
+        'Package',
+        'CheckCircle',
+      ]);
+    });
+
+    it.each(['Command', 'CheckCircle'])('words the %s step without hidden features', (icon) => {
+      const description = () => getTourSteps().find((s) => s.icon === icon)?.description;
+      expect(description()).toBe('descriptionBasic');
+      saveAdvancedFeatures(true);
+      expect(description()).toBe('description');
     });
   });
 

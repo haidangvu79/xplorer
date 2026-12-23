@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import BottomPanel from '@/components/panels/BottomPanel';
 import { saveAdvancedFeatures } from '@/lib/ui-state';
@@ -178,6 +178,15 @@ describe('BottomPanel', () => {
     it('shows file count in activity-log tab', () => {
       render(<BottomPanel {...defaultProps} bottomPanelTab="activity-log" />);
       expect(screen.getByText(/Loaded 1 files from/)).toBeInTheDocument();
+    });
+
+    it('names the terminal directory in activity-log only with advanced features on', () => {
+      render(<BottomPanel {...defaultProps} bottomPanelTab="activity-log" />);
+      expect(screen.queryByText(/Terminal working directory/)).not.toBeInTheDocument();
+
+      act(() => saveAdvancedFeatures(true));
+      expect(screen.getByText(/Terminal working directory/)).toBeInTheDocument();
+      act(() => saveAdvancedFeatures(false));
     });
 
     it('shows theme info in activity-log tab', () => {

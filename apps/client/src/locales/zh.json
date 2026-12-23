@@ -562,7 +562,7 @@
     },
     "tokenizer": {
       "title": "File Tokenizer",
-      "subtitle": "Index file contents for lightning-fast search and AI integration",
+      "subtitle": "Index file contents for lightning-fast search",
       "statsFilesTokens": "{{files}} files, {{tokens}} tokens",
       "enableIndexing": "Enable File Indexing",
       "enableIndexingDesc": "Automatically index whitelisted directories for fast search",
@@ -719,7 +719,7 @@
       "stopTracking": "Stop tracking this directory"
     },
     "about": {
-      "description": "一款现代化的 AI 驱动文件管理器。使用风险自负。",
+      "description": "一款现代化的文件管理器。使用风险自负。",
       "links": "链接",
       "sponsorTitle": "支持 Xplorer",
       "sponsorDescription": "Xplorer 是免费开源的。如果您觉得有用，请考虑赞助该项目以帮助持续开发。每一份贡献，无论大小，都意义非凡。",
@@ -809,7 +809,8 @@
     },
     "commandPalette": {
       "title": "命令面板",
-      "description": "按 Ctrl+Shift+P 打开命令面板——即时访问所有操作、扩展命令和文件。输入 > 搜索命令，或直接输入搜索文件。"
+      "description": "按 Ctrl+Shift+P 打开命令面板——即时访问所有操作、扩展命令和文件。输入 > 搜索命令，或直接输入搜索文件。",
+      "descriptionBasic": "按 Ctrl+Shift+P 打开命令面板——即时访问所有操作和文件。输入 > 搜索命令，或直接输入搜索文件。"
     },
     "extensionPacks": {
       "title": "扩展包",
@@ -817,7 +818,8 @@
     },
     "allSet": {
       "title": "一切就绪！",
-      "description": "探索您的文件，试用 AI 助手，或前往设置自定义一切。您可以随时从设置 > 通用中重新播放此导览。"
+      "description": "探索您的文件，试用 AI 助手，或前往设置自定义一切。您可以随时从设置 > 通用中重新播放此导览。",
+      "descriptionBasic": "探索您的文件，或前往设置自定义一切。您可以随时从设置 > 通用中重新播放此导览。"
     },
     "closeTour": "Close tour",
     "skip": "Skip",

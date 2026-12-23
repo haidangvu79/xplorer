@@ -562,7 +562,7 @@
     },
     "tokenizer": {
       "title": "File Tokenizer",
-      "subtitle": "Index file contents for lightning-fast search and AI integration",
+      "subtitle": "Index file contents for lightning-fast search",
       "statsFilesTokens": "{{files}} files, {{tokens}} tokens",
       "enableIndexing": "Enable File Indexing",
       "enableIndexingDesc": "Automatically index whitelisted directories for fast search",
@@ -719,7 +719,7 @@
       "stopTracking": "Stop tracking this directory"
     },
     "about": {
-      "description": "Penjelajah file modern bertenaga AI. Gunakan dengan risiko sendiri.",
+      "description": "Penjelajah file modern. Gunakan dengan risiko sendiri.",
       "links": "Tautan",
       "sponsorTitle": "Dukung Xplorer",
       "sponsorDescription": "Xplorer gratis dan open source. Jika Anda merasa berguna, pertimbangkan untuk mensponsori proyek ini agar pengembangan tetap berjalan. Setiap kontribusi, sekecil apa pun, sangat berarti.",
@@ -809,7 +809,8 @@
     },
     "commandPalette": {
       "title": "Palet Perintah",
-      "description": "Tekan Ctrl+Shift+P untuk membuka Palet Perintah — akses instan ke setiap tindakan, perintah ekstensi, dan file. Ketik > untuk perintah atau mulai mengetik untuk mencari file."
+      "description": "Tekan Ctrl+Shift+P untuk membuka Palet Perintah — akses instan ke setiap tindakan, perintah ekstensi, dan file. Ketik > untuk perintah atau mulai mengetik untuk mencari file.",
+      "descriptionBasic": "Tekan Ctrl+Shift+P untuk membuka Palet Perintah — akses instan ke setiap tindakan dan file. Ketik > untuk perintah atau mulai mengetik untuk mencari file."
     },
     "extensionPacks": {
       "title": "Paket Ekstensi",
@@ -817,7 +818,8 @@
     },
     "allSet": {
       "title": "Anda Siap!",
-      "description": "Jelajahi file, coba asisten AI, atau buka Pengaturan untuk menyesuaikan segalanya. Anda bisa memutar ulang tur ini kapan saja dari Pengaturan > Umum."
+      "description": "Jelajahi file, coba asisten AI, atau buka Pengaturan untuk menyesuaikan segalanya. Anda bisa memutar ulang tur ini kapan saja dari Pengaturan > Umum.",
+      "descriptionBasic": "Jelajahi file, atau buka Pengaturan untuk menyesuaikan segalanya. Anda bisa memutar ulang tur ini kapan saja dari Pengaturan > Umum."
     },
     "closeTour": "Close tour",
     "skip": "Skip",

@@ -554,7 +554,7 @@
     },
     "tokenizer": {
       "title": "File Tokenizer",
-      "subtitle": "Index file contents for lightning-fast search and AI integration",
+      "subtitle": "Index file contents for lightning-fast search",
       "statsFilesTokens": "{{files}} files, {{tokens}} tokens",
       "enableIndexing": "Enable File Indexing",
       "enableIndexingDesc": "Automatically index whitelisted directories for fast search",
@@ -719,7 +719,7 @@
       "stopTracking": "Stop tracking this directory"
     },
     "about": {
-      "description": "A modern, AI-powered file explorer. Use at your own risk.",
+      "description": "A modern file explorer. Use at your own risk.",
       "links": "Links",
       "sponsorTitle": "Support Xplorer",
       "sponsorDescription": "Xplorer is free and open source. If you find it useful, please consider sponsoring the project to help keep development going. Every contribution, no matter how small, makes a difference.",
@@ -809,7 +809,8 @@
     },
     "commandPalette": {
       "title": "Command Palette",
-      "description": "Press Ctrl+Shift+P to open the Command Palette — instant access to every action, extension command, and file. Type > for commands or just start typing to search files."
+      "description": "Press Ctrl+Shift+P to open the Command Palette — instant access to every action, extension command, and file. Type > for commands or just start typing to search files.",
+      "descriptionBasic": "Press Ctrl+Shift+P to open the Command Palette — instant access to every action and file. Type > for commands or just start typing to search files."
     },
     "extensionPacks": {
       "title": "Extension Packs",
@@ -817,7 +818,8 @@
     },
     "allSet": {
       "title": "You're All Set!",
-      "description": "Explore your files, try the AI assistant, or head to Settings to customize everything. You can replay this tour anytime from Settings > General."
+      "description": "Explore your files, try the AI assistant, or head to Settings to customize everything. You can replay this tour anytime from Settings > General.",
+      "descriptionBasic": "Explore your files, or head to Settings to customize everything. You can replay this tour anytime from Settings > General."
     },
     "closeTour": "Close tour",
     "skip": "Skip",

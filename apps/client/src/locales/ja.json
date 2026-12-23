@@ -562,7 +562,7 @@
     },
     "tokenizer": {
       "title": "File Tokenizer",
-      "subtitle": "Index file contents for lightning-fast search and AI integration",
+      "subtitle": "Index file contents for lightning-fast search",
       "statsFilesTokens": "{{files}} files, {{tokens}} tokens",
       "enableIndexing": "Enable File Indexing",
       "enableIndexingDesc": "Automatically index whitelisted directories for fast search",
@@ -719,7 +719,7 @@
       "stopTracking": "Stop tracking this directory"
     },
     "about": {
-      "description": "モダンなAI搭載ファイルエクスプローラー。ご利用は自己責任で。",
+      "description": "モダンなファイルエクスプローラー。ご利用は自己責任で。",
       "links": "リンク",
       "sponsorTitle": "Xplorer を応援する",
       "sponsorDescription": "Xplorer は無料のオープンソースです。便利だと感じたら、開発を継続するためにプロジェクトのスポンサーになることをご検討ください。",
@@ -809,7 +809,8 @@
     },
     "commandPalette": {
       "title": "コマンドパレット",
-      "description": "Ctrl+Shift+P でコマンドパレットを開きます。すべてのアクション、拡張機能コマンド、ファイルに即座にアクセス。> でコマンド検索、または入力してファイルを検索。"
+      "description": "Ctrl+Shift+P でコマンドパレットを開きます。すべてのアクション、拡張機能コマンド、ファイルに即座にアクセス。> でコマンド検索、または入力してファイルを検索。",
+      "descriptionBasic": "Ctrl+Shift+P でコマンドパレットを開きます。すべてのアクションとファイルに即座にアクセス。> でコマンド検索、または入力してファイルを検索。"
     },
     "extensionPacks": {
       "title": "拡張機能パック",
@@ -817,7 +818,8 @@
     },
     "allSet": {
       "title": "準備完了！",
-      "description": "ファイルを探索し、AI アシスタントを試し、設定ですべてをカスタマイズしましょう。このツアーは設定 > 一般からいつでも再生できます。"
+      "description": "ファイルを探索し、AI アシスタントを試し、設定ですべてをカスタマイズしましょう。このツアーは設定 > 一般からいつでも再生できます。",
+      "descriptionBasic": "ファイルを探索し、設定ですべてをカスタマイズしましょう。このツアーは設定 > 一般からいつでも再生できます。"
     },
     "closeTour": "Close tour",
     "skip": "Skip",

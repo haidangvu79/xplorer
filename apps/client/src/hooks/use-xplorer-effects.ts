@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowEvent } from '@/hooks/use-window-event';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { loadAdvancedFeatures } from '@/lib/ui-state';
@@ -842,7 +843,8 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
     handleDelete: fileOps.handleDelete,
   });
 
-  // Merge extension commands into the palette
+  // Merge extension commands into the palette (advanced features only)
+  const advanced = useAdvancedFeatures();
   const [extCommandVersion, setExtCommandVersion] = useState(0);
   useEffect(() => {
     const sub = extensionHost.onCommandsChanged(() => setExtCommandVersion((v) => v + 1));
@@ -851,9 +853,10 @@ export const useXplorerEffects = (deps: XplorerEffectsDeps) => {
 
   const commandPaletteCommands = useMemo(() => {
     void extCommandVersion; // trigger re-compute when extension commands change
+    if (!advanced) return builtinCommands;
     const extCommands = extensionHost.getCommandPaletteEntries();
     return extCommands.length > 0 ? [...builtinCommands, ...extCommands] : builtinCommands;
-  }, [builtinCommands, extCommandVersion]);
+  }, [advanced, builtinCommands, extCommandVersion]);
 
   return {
     vimState,

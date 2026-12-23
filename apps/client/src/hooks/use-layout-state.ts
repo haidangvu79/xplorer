@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { isAdvancedBottomTab, isAdvancedRightPanel, loadAdvancedFeatures } from '@/lib/ui-state';
 import type { SortField } from '@/lib/utils';
 
 // ── Helpers for persisting UI state to localStorage ──────────────────────────
@@ -17,6 +18,24 @@ const loadUiState = <T>(key: string, fallback: T): T => {
   }
   return fallback;
 };
+
+const loadRightPanelTab = (): string => loadUiState('rightPanelTab', 'preview');
+
+const loadBottomPanelTab = (): string => {
+  const fallback = loadAdvancedFeatures() ? 'terminal' : 'activity-log';
+  const stored = loadUiState<string>('bottomPanelTab', fallback);
+  // Migrate old tab IDs that were merged into 'activity-log'
+  if (stored === 'output' || stored === 'activity' || stored === 'history') return 'activity-log';
+  return stored;
+};
+
+// A saved advanced panel must not be mounted while advanced features are off,
+// not even for the first frame: `useAdvancedPanelGuard` only runs after it.
+const isRightPanelHidden = (): boolean =>
+  !loadAdvancedFeatures() && isAdvancedRightPanel(loadRightPanelTab());
+
+const isBottomTabHidden = (): boolean =>
+  !loadAdvancedFeatures() && isAdvancedBottomTab(loadBottomPanelTab());
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -79,23 +98,20 @@ export const useLayoutState = (): LayoutState => {
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(() =>
     loadUiState('leftSidebarCollapsed', false),
   );
-  const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(() =>
-    loadUiState('rightSidebarCollapsed', true),
+  const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState<boolean>(
+    () => isRightPanelHidden() || loadUiState('rightSidebarCollapsed', true),
   );
-  const [bottomPanelCollapsed, setBottomPanelCollapsed] = useState(() =>
-    loadUiState('bottomPanelCollapsed', true),
+  const [bottomPanelCollapsed, setBottomPanelCollapsed] = useState<boolean>(
+    () => isBottomTabHidden() || loadUiState('bottomPanelCollapsed', true),
   );
 
   // Panel tabs
   const [rightPanelTab, setRightPanelTab] = useState<string>(() =>
-    loadUiState('rightPanelTab', 'preview'),
+    isRightPanelHidden() ? 'preview' : loadRightPanelTab(),
   );
-  const [bottomPanelTab, _setBottomPanelTabRaw] = useState<BottomPanelTabId>(() => {
-    const stored = loadUiState<string>('bottomPanelTab', 'terminal');
-    // Migrate old tab IDs that were merged into 'activity-log'
-    if (stored === 'output' || stored === 'activity' || stored === 'history') return 'activity-log';
-    return stored as BottomPanelTabId;
-  });
+  const [bottomPanelTab, _setBottomPanelTabRaw] = useState<BottomPanelTabId>(() =>
+    isBottomTabHidden() ? 'activity-log' : loadBottomPanelTab(),
+  );
 
   // Wrapped setter: switching the bottom panel tab automatically expands the panel
   // so that context menu actions (Properties, Open in Terminal, etc.) reveal the panel.

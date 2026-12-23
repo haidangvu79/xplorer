@@ -171,6 +171,8 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
 
   // Track previous path to avoid redundant git lookups
   const prevPathRef = useRef<string>('');
+  // The latest git lookup; an answer to an older one is dropped
+  const gitRequestRef = useRef(0);
 
   // Determine the single selected file (if exactly one text file is selected)
   const singleSelectedTextFile = React.useMemo(() => {
@@ -207,27 +209,29 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
   // Fetch git info (branch + file status counts)
   const refreshGitInfo = useCallback(async () => {
     if (!advanced || currentPath.startsWith('xplorer://')) return;
+    gitRequestRef.current += 1;
+    const request = gitRequestRef.current;
     try {
       const repoPath = await TauriAPI.findGitRepository(currentPath);
-      if (repoPath) {
-        const info = await TauriAPI.getRepositoryInfo(repoPath);
-        setGitInfo({
+      const info = repoPath ? await TauriAPI.getRepositoryInfo(repoPath) : null;
+      if (request !== gitRequestRef.current) return;
+      setGitInfo(
+        info && {
           branch: info.current_branch,
           modifiedCount: info.modified_files?.length ?? 0,
           stagedCount: info.staged_files?.length ?? 0,
           untrackedCount: info.untracked_files?.length ?? 0,
-        });
-      } else {
-        setGitInfo(null);
-      }
+        },
+      );
     } catch {
-      setGitInfo(null);
+      if (request === gitRequestRef.current) setGitInfo(null);
     }
   }, [advanced, currentPath]);
 
   // Refresh when path changes
   useEffect(() => {
     if (!advanced) {
+      gitRequestRef.current += 1;
       setGitInfo(null);
       prevPathRef.current = '';
       return;
@@ -450,7 +454,7 @@ const StatusBar = ({ files, selectedFiles, currentPath, activeTab, vimState }: S
         )}
 
         {/* Git info */}
-        {gitInfo && (
+        {advanced && gitInfo && (
           <>
             <button
               type="button"

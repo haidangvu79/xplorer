@@ -363,6 +363,7 @@ const ActivityLogContent = ({
   selectedFile,
   onNavigate,
 }: ActivityLogContentProps) => {
+  const advanced = useAdvancedFeatures();
   return (
     <div className="flex h-full flex-col">
       {/* Sub-filter toolbar */}
@@ -399,9 +400,11 @@ const ActivityLogContent = ({
               {selectedFiles.size > 0 && (
                 <div className="text-xp-blue">[INFO] {selectedFiles.size} file(s) selected</div>
               )}
-              <div className="text-xp-text-muted">
-                [INFO] Terminal working directory: {terminalCwd}
-              </div>
+              {advanced && (
+                <div className="text-xp-text-muted">
+                  [INFO] Terminal working directory: {terminalCwd}
+                </div>
+              )}
               <div className="text-xp-text-muted">[INFO] Theme applied: {themes[theme]?.name}</div>
               <div className="text-xp-text-muted">
                 [INFO] Loaded {files.length} files from {currentPath}

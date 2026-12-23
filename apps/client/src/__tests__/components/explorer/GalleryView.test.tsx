@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import GalleryView from '@/components/explorer/GalleryView';
-import type { FileEntry } from '@/lib/tauri-api';
+import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
+import { saveAdvancedFeatures } from '@/lib/ui-state';
 
 vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: {
@@ -213,6 +214,66 @@ describe('GalleryView', () => {
       render(<GalleryView {...defaultProps} />);
       expect(screen.getByLabelText('photo1.jpg, file')).toBeInTheDocument();
       expect(screen.getByLabelText('folder, folder')).toBeInTheDocument();
+    });
+  });
+
+  describe('AI descriptions', () => {
+    const describeAs = (description: string) =>
+      vi.mocked(TauriAPI.getAIIndexEntry).mockResolvedValue({
+        path: imageFiles[0].path,
+        description,
+        tags: [],
+        model_used: 'llava',
+        indexed_at: 0,
+      });
+
+    afterEach(() => {
+      act(() => saveAdvancedFeatures(false));
+      vi.mocked(TauriAPI.getAIIndexEntry).mockResolvedValue(null);
+    });
+
+    it('neither looks up nor indexes images while advanced features are off', async () => {
+      describeAs('A red car');
+      render(<GalleryView {...defaultProps} />);
+      await act(async () => {});
+
+      expect(TauriAPI.getAIIndexEntry).not.toHaveBeenCalled();
+      expect(TauriAPI.triggerAIIndexing).not.toHaveBeenCalled();
+      expect(screen.queryByText('A red car')).not.toBeInTheDocument();
+      expect(screen.queryByText('Generating description...')).not.toBeInTheDocument();
+    });
+
+    it('follows the switch while the gallery is open', async () => {
+      describeAs('A red car');
+      render(<GalleryView {...defaultProps} />);
+
+      act(() => saveAdvancedFeatures(true));
+      expect(await screen.findByText('A red car')).toBeInTheDocument();
+
+      vi.mocked(TauriAPI.getAIIndexEntry).mockClear();
+      await act(async () => saveAdvancedFeatures(false));
+      expect(screen.queryByText('A red car')).not.toBeInTheDocument();
+      expect(TauriAPI.getAIIndexEntry).not.toHaveBeenCalled();
+    });
+
+    it('stops showing indexing progress when advanced features are turned off', async () => {
+      saveAdvancedFeatures(true);
+      render(<GalleryView {...defaultProps} />);
+      expect(await screen.findByText('Generating description...')).toBeInTheDocument();
+      expect(TauriAPI.triggerAIIndexing).toHaveBeenCalledWith(imageFiles.map((f) => f.path));
+
+      act(() => saveAdvancedFeatures(false));
+      expect(screen.queryByText('Generating description...')).not.toBeInTheDocument();
+    });
+
+    it('keeps the image size on screen when the switch changes', async () => {
+      render(<GalleryView {...defaultProps} />);
+      // The large preview comes before the filmstrip; jsdom images are 0 x 0
+      fireEvent.load(screen.getAllByAltText('photo1.jpg')[0]);
+      expect(screen.getByText('0 x 0')).toBeInTheDocument();
+
+      await act(async () => saveAdvancedFeatures(true));
+      expect(screen.getByText('0 x 0')).toBeInTheDocument();
     });
   });
 });

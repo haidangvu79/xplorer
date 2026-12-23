@@ -1,7 +1,8 @@
 import { useEffect, useCallback, useRef } from 'react';
 import { TauriAPI, ShortcutAction, ShortcutBinding } from '@/lib/tauri-api';
 import { listenToEvent } from '@/lib/transport';
-import { getKeyString } from '@/lib/shortcut-utils';
+import { getKeyString, isAdvancedAction } from '@/lib/shortcut-utils';
+import { loadAdvancedFeatures } from '@/lib/ui-state';
 
 export interface ShortcutHandlers {
   // File operations
@@ -107,6 +108,8 @@ const resolveAction = (keyCombo: string, context: string): ShortcutAction | null
   const bindings = shortcutMap.get(keyCombo);
   if (!bindings) return null;
   for (const b of bindings) {
+    // A hidden action leaves its key to the next binding, or to the page
+    if (isAdvancedAction(b.action) && !loadAdvancedFeatures()) continue;
     if (b.context === null || b.context === context) {
       return b.action;
     }

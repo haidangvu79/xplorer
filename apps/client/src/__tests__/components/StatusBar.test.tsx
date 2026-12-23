@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import StatusBar from '@/components/StatusBar';
 import { TauriAPI, type FileEntry } from '@/lib/tauri-api';
@@ -202,6 +202,28 @@ describe('StatusBar', () => {
       await waitFor(() => expect(TauriAPI.listDrives).toHaveBeenCalled());
       expect(TauriAPI.findGitRepository).not.toHaveBeenCalled();
       expect(screen.queryByRole('button', { name: /openGitPanel/ })).not.toBeInTheDocument();
+    });
+
+    it('drops git status that arrives after advanced features are turned off', async () => {
+      let answer: (info: unknown) => void = () => {};
+      vi.mocked(TauriAPI.findGitRepository).mockResolvedValueOnce('C:\\Users\\Test');
+      vi.mocked(TauriAPI.getRepositoryInfo).mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+
+      render(<StatusBar {...defaultProps} currentPath="C:\\Users\\Test" />);
+      await waitFor(() => expect(TauriAPI.getRepositoryInfo).toHaveBeenCalled());
+
+      act(() => saveAdvancedFeatures(false));
+      await act(async () => answer({ current_branch: 'late-branch' }));
+      expect(screen.queryByText('late-branch')).not.toBeInTheDocument();
+
+      // The old answer was dropped, not just hidden
+      await act(async () => saveAdvancedFeatures(true));
+      expect(screen.queryByText('late-branch')).not.toBeInTheDocument();
+      expect(TauriAPI.findGitRepository).toHaveBeenCalledTimes(2);
     });
 
     it('shows git branch as a clickable button when path is in a git repository', async () => {

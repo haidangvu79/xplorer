@@ -4,6 +4,7 @@ import { FileEntry, TauriAPI } from '@/lib/tauri-api';
 import { useDraggable } from '@/hooks/use-draggable';
 import { useDroppable } from '@/hooks/use-droppable';
 import { useThumbnailCache } from '@/hooks/use-thumbnail-cache';
+import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import { isImageFile } from './FileGridHelpers';
 import { ViewComponentProps } from './FileGridTypes';
 
@@ -115,6 +116,8 @@ const GalleryView = ({
   handleFileRightClick,
   handleBackgroundRightClick,
 }: ViewComponentProps) => {
+  // AI descriptions are an advanced feature: no lookup, indexing or text while off
+  const advancedFeatures = useAdvancedFeatures();
   const [focusedFile, setFocusedFile] = useState<FileEntry | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const [previewDimensions, setPreviewDimensions] = useState<{ w: number; h: number } | null>(null);
@@ -154,14 +157,19 @@ const GalleryView = ({
     focusedFile ?? files.find((f) => selectedFiles.has(f.path)) ?? files[0] ?? null;
   const isDisplayImage = displayFile ? isImageFile(displayFile) : false;
 
-  // Reset preview error, fetch AI description, and auto-index current + nearby images
+  // Reset the preview for the new image. Kept apart from the AI effect: switching
+  // advanced features does not reload the image, so its size would stay lost.
   useEffect(() => {
     setPreviewError(false);
     setPreviewDimensions(null);
+  }, [displayFile?.path, files]);
+
+  // Fetch AI description, and auto-index current + nearby images
+  useEffect(() => {
     setAiDescription(null);
     setIndexingStatus('idle');
 
-    if (!displayFile || !isImageFile(displayFile)) return;
+    if (!advancedFeatures || !displayFile || !isImageFile(displayFile)) return;
 
     let cancelled = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
@@ -210,7 +218,7 @@ const GalleryView = ({
             return;
           }
           const entry = await TauriAPI.getAIIndexEntry(displayFile.path).catch(() => null);
-          if (entry?.description) {
+          if (!cancelled && entry?.description) {
             setAiDescription(entry.description);
             setIndexingStatus('done');
             if (pollTimer) clearInterval(pollTimer);
@@ -233,7 +241,7 @@ const GalleryView = ({
     };
     // displayFile?.path is sufficient; we don't need the full object reference
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayFile?.path, files]);
+  }, [displayFile?.path, files, advancedFeatures]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -359,6 +367,7 @@ const GalleryView = ({
               {displayFile.modified > 0 && <> &middot; {formatDate(displayFile.modified)}</>}
             </div>
             {(() => {
+              if (!advancedFeatures) return null;
               if (aiDescription) {
                 return (
                   <div className="mt-1 line-clamp-2 text-xs italic text-white/60">

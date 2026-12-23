@@ -374,7 +374,7 @@ const MainLayout = (props: MainLayoutProps) => {
   // Listen for workspace open events (from bottom panel "expand" button)
   useEffect(() => {
     const handleOpenWorkspace = () => {
-      setAgentWorkspaceOpen(true);
+      if (loadAdvancedFeatures()) setAgentWorkspaceOpen(true);
     };
     window.addEventListener('xplorer-open-agent-workspace', handleOpenWorkspace);
     return () => window.removeEventListener('xplorer-open-agent-workspace', handleOpenWorkspace);

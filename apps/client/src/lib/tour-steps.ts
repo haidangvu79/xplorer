@@ -1,4 +1,5 @@
 import i18n from '@/i18n';
+import { loadAdvancedFeatures } from '@/lib/ui-state';
 
 export interface TourStep {
   /** data-tour attribute value of the target element, or null for a centered step */
@@ -11,7 +12,35 @@ export interface TourStep {
   icon: string;
 }
 
+/** Tour steps; anything about a hidden feature is left out while advanced features are off. */
 export const getTourSteps = (): TourStep[] => {
+  const advanced = loadAdvancedFeatures();
+
+  const panelSteps: TourStep[] = [
+    {
+      target: 'extensions-bar',
+      title: i18n.t('tour.extensions.title'),
+      description: i18n.t('tour.extensions.description'),
+      placement: 'left',
+      icon: 'Puzzle',
+    },
+    {
+      target: 'bottom-panel-toggle',
+      title: i18n.t('tour.terminal.title'),
+      description: i18n.t('tour.terminal.description'),
+      placement: 'top',
+      icon: 'Terminal',
+    },
+  ];
+
+  const extensionPacksStep: TourStep = {
+    target: 'extensions-bar',
+    title: i18n.t('tour.extensionPacks.title'),
+    description: i18n.t('tour.extensionPacks.description'),
+    placement: 'left',
+    icon: 'Package',
+  };
+
   return [
     {
       target: null,
@@ -48,20 +77,7 @@ export const getTourSteps = (): TourStep[] => {
       placement: 'bottom',
       icon: 'Search',
     },
-    {
-      target: 'extensions-bar',
-      title: i18n.t('tour.extensions.title'),
-      description: i18n.t('tour.extensions.description'),
-      placement: 'left',
-      icon: 'Puzzle',
-    },
-    {
-      target: 'bottom-panel-toggle',
-      title: i18n.t('tour.terminal.title'),
-      description: i18n.t('tour.terminal.description'),
-      placement: 'top',
-      icon: 'Terminal',
-    },
+    ...(advanced ? panelSteps : []),
     {
       target: null,
       title: i18n.t('tour.shortcuts.title'),
@@ -72,21 +88,19 @@ export const getTourSteps = (): TourStep[] => {
     {
       target: null,
       title: i18n.t('tour.commandPalette.title'),
-      description: i18n.t('tour.commandPalette.description'),
+      description: advanced
+        ? i18n.t('tour.commandPalette.description')
+        : i18n.t('tour.commandPalette.descriptionBasic'),
       placement: 'center',
       icon: 'Command',
     },
-    {
-      target: 'extensions-bar',
-      title: i18n.t('tour.extensionPacks.title'),
-      description: i18n.t('tour.extensionPacks.description'),
-      placement: 'left',
-      icon: 'Package',
-    },
+    ...(advanced ? [extensionPacksStep] : []),
     {
       target: null,
       title: i18n.t('tour.allSet.title'),
-      description: i18n.t('tour.allSet.description'),
+      description: advanced
+        ? i18n.t('tour.allSet.description')
+        : i18n.t('tour.allSet.descriptionBasic'),
       placement: 'center',
       icon: 'CheckCircle',
     },
