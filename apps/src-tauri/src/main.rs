@@ -207,6 +207,17 @@ fn main() {
                     warn!("[Xplorer] could not find 'main' webview window to open devtools");
                 }
             }
+            #[cfg(target_os = "macos")]
+            {
+                let handle = app.handle().clone();
+                operations::macos_folder_service::register(move |paths| {
+                    operations::show_opened_paths(&handle, paths);
+                    // Unlike an opened document, this leaves the Finder in front
+                    if let Some(window) = handle.get_webview_window("main") {
+                        let _ = window.set_focus();
+                    }
+                });
+            }
             // Auto-install CLI on first launch
             #[cfg(not(target_os = "windows"))]
             {
@@ -685,12 +696,7 @@ fn main() {
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Opened { urls } => {
                 let paths = urls.iter().filter_map(|url| url.to_file_path().ok());
-                operations::keep_opened_paths(paths.collect());
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.show();
-                }
-                let _ = app.emit(operations::PATHS_OPENED_EVENT, ());
+                operations::show_opened_paths(app, paths.collect());
             }
             _ => {}
         });
