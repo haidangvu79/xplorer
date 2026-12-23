@@ -369,18 +369,14 @@ describe('Settings Page', () => {
       });
     });
 
-    it('switches to Indexing tab and shows TokenizerSettings', async () => {
+    it('shows both searches in the Search tab, and the older engine only when advanced', async () => {
       render(<Settings />);
-
-      await waitFor(() => {
-        expect(document.querySelector('nav')).toBeInTheDocument();
-      });
-
       clickSidebarTab('indexing');
+      expect(await screen.findByRole('switch', { name: 'title' })).toBeInTheDocument();
+      expect(screen.queryByTestId('tokenizer-settings')).not.toBeInTheDocument();
 
-      await waitFor(() => {
-        expect(screen.getByTestId('tokenizer-settings')).toBeInTheDocument();
-      });
+      act(() => saveAdvancedFeatures(true));
+      expect(screen.getByTestId('tokenizer-settings')).toBeInTheDocument();
     });
 
     it('switches to Marketplace tab when clicked', async () => {

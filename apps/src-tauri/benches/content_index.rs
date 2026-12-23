@@ -356,7 +356,7 @@ fn bench_real(data: &std::path::Path, folder: Option<&String>) {
     use xplorer::search::content::query::ContentQuery;
     use xplorer::search::content::settings::ContentSettings;
     use xplorer::search::content::ContentIndex;
-    use xplorer::search::global::{persist, GlobalIndex, GlobalIndexSettings};
+    use xplorer::search::global::{persist, GlobalIndex, GlobalIndexSettings, GlobalQuery};
 
     // Neither index is written to: this one is a copy in memory
     let names = match folder {
@@ -378,10 +378,20 @@ fn bench_real(data: &std::path::Path, folder: Option<&String>) {
             names
         }
     };
+    let names = Arc::new(names);
+    let by_name = || {
+        ["report", "in", "hop dong", "invoice 2024"].map(|text| {
+            let q = GlobalQuery {
+                text: text.into(),
+                ..Default::default()
+            };
+            time(|| names.search(&q).results.len())
+        })
+    };
     let app = std::env::current_exe().unwrap().with_file_name("xplorer");
     let app = app.parent().unwrap().parent().unwrap().join("xplorer");
     let index = Arc::new(ContentIndex::new(
-        Arc::new(names),
+        Arc::clone(&names),
         data,
         Reader::with_program(app),
     ));
@@ -394,9 +404,13 @@ fn bench_real(data: &std::path::Path, folder: Option<&String>) {
             ..Default::default()
         })
         .unwrap();
+    let alone = by_name();
     let before = peak_mb();
     let start = Instant::now();
     index.start();
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let busy = index.status().state == State::Working;
+    let meanwhile = by_name();
     while index.status().state != State::Idle {
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
@@ -407,6 +421,11 @@ fn bench_real(data: &std::path::Path, folder: Option<&String>) {
         start.elapsed().as_secs_f64(),
         peak_mb()
     );
+    println!("files by name, alone and while documents are read ({busy}):");
+    for (a, b) in alone.into_iter().zip(meanwhile) {
+        report("  alone", a);
+        report("  meanwhile", b);
+    }
     for text in [
         "report",
         "nha",

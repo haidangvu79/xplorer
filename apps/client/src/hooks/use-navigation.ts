@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { TauriAPI } from '@/lib/tauri-api';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { loadAdvancedFeatures } from '@/lib/ui-state';
 import { extensionHost } from '@/lib/extension-host';
 import { PATH_SEPARATOR } from '@/lib/constants';
 import type { TabItem } from '@/types/split-view';
@@ -70,11 +71,14 @@ export const useNavigation = ({ currentPath, splitLayout, activeGroup }: UseNavi
           console.error('Failed to set search context:', err),
         );
         // Defer indexing so the folder renders first — prevents UI freezes
-        setTimeout(() => {
-          TauriAPI.indexDirectory(newPath).catch((err) =>
-            console.error('Failed to index directory:', err),
-          );
-        }, 1000);
+        // Only the AI search uses this older index; it reads the files of the folder.
+        if (loadAdvancedFeatures()) {
+          setTimeout(() => {
+            TauriAPI.indexDirectory(newPath).catch((err) =>
+              console.error('Failed to index directory:', err),
+            );
+          }, 1000);
+        }
         // Watch the directory for FS changes so the search index auto-rebuilds.
         TauriAPI.startWatching(newPath).catch((err: unknown) =>
           console.warn('Failed to start search watcher:', err),

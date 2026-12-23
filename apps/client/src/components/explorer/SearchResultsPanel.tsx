@@ -7,7 +7,9 @@ import {
   isImeComposing,
   pinIndexInRange,
   useSearchKeyboard,
+  type SearchFlatItem,
 } from '@/hooks/use-search-keyboard';
+import { toLiveResult, useContentSearch } from '@/hooks/use-content-search';
 import { toast } from '@/hooks/use-toast';
 import { useAdvancedFeatures } from '@/hooks/use-advanced-features';
 import {
@@ -29,6 +31,11 @@ import {
   SearchStatusBar,
 } from './search-results/SearchStates';
 import { ContentSearchResults } from './search-results/ContentSearchResults';
+import {
+  CONTENT_ROW_HEIGHT,
+  ContentHeader,
+  ContentResultRow,
+} from './search-results/ContentResultRow';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -59,6 +66,14 @@ const getErrorMessage = (err: unknown): string => {
   if (err instanceof Error) return err.message;
   if (typeof err === 'string') return err;
   return '';
+};
+
+const rowKey = (row: SearchFlatItem | undefined, index: number): string => {
+  if (!row) return String(index);
+  if (row.type === 'group-header') return `folder:${row.parentDir}`;
+  if (row.type !== 'result') return row.type;
+  // A file can be found by its name and by its text
+  return `${row.content ? 'text' : 'name'}:${row.item.file.path}`;
 };
 
 // ── Main component ───────────────────────────────────────────────────────────
@@ -112,6 +127,16 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
       triggerContentSearch = NOOP,
     } = useLiveSearch(basePath);
 
+    // ── Search inside documents ─────────────────────────────────────────────
+    const documents = useContentSearch({
+      query: localQuery,
+      basePath,
+      activeFilter,
+      filters,
+      scope,
+      active: searchMode === 'local',
+    });
+
     // ── AI search ───────────────────────────────────────────────────────────
     const {
       aiQuery,
@@ -151,7 +176,19 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
     const isSearching = searchMode === 'local' ? isLocalSearching : isAiSearching;
 
     // Build a flat list of renderable items for virtualization (local mode):
-    const flatItems = useMemo(() => flattenGroupedResults(groupedResults), [groupedResults]);
+    // files found by name, then those found by their text
+    const nameItems = useMemo(() => flattenGroupedResults(groupedResults), [groupedResults]);
+    const flatItems = useMemo((): SearchFlatItem[] => {
+      const items: SearchFlatItem[] = [...nameItems];
+      if (hasMore) items.push({ type: 'show-more' });
+      if (documents.results.length > 0) {
+        items.push({ type: 'content-header' });
+        for (const content of documents.results) {
+          items.push({ type: 'result', item: toLiveResult(content), content });
+        }
+      }
+      return items;
+    }, [nameItems, hasMore, documents.results]);
 
     // Focus the input when the panel opens
     useEffect(() => {
@@ -253,11 +290,16 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
 
     // Virtualizer (local mode only)
     const virtualizer = useVirtualizer({
-      count: searchMode === 'local' ? flatItems.length + (hasMore ? 1 : 0) : 0,
+      count: searchMode === 'local' ? flatItems.length : 0,
       getScrollElement: () => scrollContainerRef.current,
+      // A new function whenever the rows change: their heights are looked up again
+      getItemKey: useCallback((index: number) => rowKey(flatItems[index], index), [flatItems]),
       estimateSize: (index: number) => {
-        if (index >= flatItems.length) return 32;
-        return flatItems[index].type === 'group-header' ? 28 : 26;
+        const row = flatItems[index];
+        if (row?.type === 'show-more') return 32;
+        if (row?.type === 'group-header') return 28;
+        if (row?.type === 'content-header') return 30;
+        return row?.type === 'result' && row.content ? CONTENT_ROW_HEIGHT : 26;
       },
       overscan: 10,
       rangeExtractor,
@@ -357,25 +399,35 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
     );
 
     const resultCount = searchMode === 'local' ? localResultCount : aiResults.length;
-    const noResults = !noQuery && !isSearching && resultCount === 0;
+    const foundInDocuments = searchMode === 'local' ? documents.results.length : 0;
+    const noResults =
+      !noQuery &&
+      !isSearching &&
+      resultCount === 0 &&
+      foundInDocuments === 0 &&
+      !(searchMode === 'local' && documents.isSearching);
 
     const showLocalList =
-      searchMode === 'local' && !noQuery && !filtersUnavailable && localResultCount > 0;
+      searchMode === 'local' && !noQuery && !filtersUnavailable && flatItems.length > 0;
     const virtualItems = showLocalList ? virtualizer.getVirtualItems() : [];
+    const firstDocument = flatItems.findIndex((row) => row.type === 'content-header');
     const activeDescendantId =
       showLocalList && activeIndex !== null && virtualItems.some((row) => row.index === activeIndex)
         ? getOptionId(activeIndex)
         : undefined;
 
     // AutoContentSearch runs only with text, no metadata filters, an absolute
-    // folder basePath, and "this folder" scope.
+    // folder basePath, and "this folder" scope. It reads every file of the folder,
+    // so documents that are indexed are asked first.
     const canAutoContentSearch =
       searchMode === 'local' &&
       Boolean(localQuery.trim()) &&
       !hasMetaFilters &&
       canToggleScope &&
       scope === 'folder' &&
-      !filtersUnavailable;
+      !filtersUnavailable &&
+      !documents.isSearching &&
+      foundInDocuments === 0;
 
     const renderAiStatus = (): React.ReactNode => {
       if (isAiSearching) {
@@ -466,13 +518,35 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
           </span>
         );
       }
+      const inDocuments = foundInDocuments > 0 && (
+        <button
+          type="button"
+          className="ml-auto text-xp-text underline"
+          onClick={() => virtualizer.scrollToIndex(firstDocument, { align: 'start' })}
+        >
+          {t('search.content.found', { count: foundInDocuments })}
+        </button>
+      );
       if (localResultCount > 0) {
         return (
-          <span>
-            Found {localResultCount} file{localResultCount !== 1 ? 's' : ''} in {folderCount} folder
-            {folderCount !== 1 ? 's' : ''}
-            {localTotalResultCount > localResultCount && <> ({localTotalResultCount} total)</>}
-          </span>
+          <>
+            <span>
+              Found {localResultCount} file{localResultCount !== 1 ? 's' : ''} in {folderCount}{' '}
+              folder
+              {folderCount !== 1 ? 's' : ''}
+              {localTotalResultCount > localResultCount && <> ({localTotalResultCount} total)</>}
+            </span>
+            {inDocuments}
+          </>
+        );
+      }
+      if (inDocuments) return inDocuments;
+      if (documents.isSearching) {
+        return (
+          <>
+            <Spinner />
+            <span>{t('search.content.searching')}</span>
+          </>
         );
       }
       if (!localQuery.trim()) {
@@ -565,7 +639,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         return <FiltersUnavailableState />;
       }
 
-      if (localResultCount > 0) {
+      if (flatItems.length > 0) {
         return (
           <div
             style={{
@@ -585,7 +659,10 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
                 transform: `translateY(${virtualRow.start}px)`,
               };
 
-              if (index >= flatItems.length) {
+              const flatItem = flatItems[index];
+              if (!flatItem) return null;
+
+              if (flatItem.type === 'show-more') {
                 return (
                   <div
                     key="show-more"
@@ -617,8 +694,6 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
                 );
               }
 
-              const flatItem = flatItems[index];
-
               if (flatItem.type === 'group-header') {
                 return (
                   <div key={`header-${flatItem.parentDir}`} style={rowStyle}>
@@ -627,8 +702,33 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
                 );
               }
 
+              if (flatItem.type === 'content-header') {
+                return (
+                  <div key="content-header" style={rowStyle}>
+                    <ContentHeader count={foundInDocuments} more={documents.more} />
+                  </div>
+                );
+              }
+
+              if (flatItem.content) {
+                return (
+                  <div key={rowKey(flatItem, index)} style={rowStyle}>
+                    <ContentResultRow
+                      item={flatItem.item}
+                      result={flatItem.content}
+                      query={localQuery}
+                      id={getOptionId(index)}
+                      isActive={activeIndex === index}
+                      onActivate={() => setActiveIndex(index)}
+                      onNavigate={handleNavigateItem}
+                      onOpen={handleOpenItem}
+                    />
+                  </div>
+                );
+              }
+
               return (
-                <div key={flatItem.item.file.path} style={rowStyle}>
+                <div key={rowKey(flatItem, index)} style={rowStyle}>
                   <ResultRow
                     item={flatItem.item}
                     query={localQuery}
@@ -645,7 +745,11 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
         );
       }
 
-      // No filename matches: content search or single no-results state
+      // Nothing found by name: look into the files, or say so once
+      if (documents.isSearching) {
+        return renderLoading(t('search.content.searching'));
+      }
+
       if (isContentSearching) {
         return renderLoading('Searching file contents...');
       }
@@ -661,13 +765,14 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
       }
 
       if (canAutoContentSearch && !contentSearchTriggered) {
-        return <AutoContentSearch trigger={triggerContentSearch} />;
+        return <AutoContentSearch key={localQuery} trigger={triggerContentSearch} />;
       }
 
       return (
         <NoResultsState
           query={localQuery}
           searchMode="local"
+          hint={documents.available ? undefined : t('search.content.offHint')}
           onSwitchToAi={
             advanced
               ? () => {
@@ -740,7 +845,7 @@ const SearchResultsPanel = React.forwardRef<SearchResultsPanelHandle, SearchResu
             {/* Result count / status (local mode) */}
             {searchMode === 'local' && !noQuery && (
               <SearchStatusBar
-                isSearching={isLocalSearching || isContentSearching}
+                isSearching={isLocalSearching || isContentSearching || documents.isSearching}
                 noResults={noResults && !contentSearchTriggered && !filtersUnavailable}
                 query={query}
               >

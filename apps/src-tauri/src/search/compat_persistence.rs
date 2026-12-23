@@ -66,8 +66,12 @@ pub(crate) fn is_text_indexable(path: &Path, blacklisted: &HashSet<String>, max_
         return false;
     }
 
-    // Skip files exceeding the size limit.
+    // Skip files exceeding the size limit, and never make the cloud provider
+    // download a file just to index it.
     if let Ok(meta) = path.metadata() {
+        if crate::search::global::scanner::is_dataless(&meta) {
+            return false;
+        }
         if meta.len() > max_size {
             return false;
         }

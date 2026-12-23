@@ -3,15 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { Spinner } from './SearchResultItem';
 import type { SearchMode } from './SearchInputBar';
 
-// Auto-trigger content search when local filename search returns nothing
+/** Longer than it takes the other searches to start */
+const FOLDER_READ_DELAY_MS = 400;
+
+/**
+ * Reads the files of the folder when nothing else was found. Not at once: right
+ * after a key press there are no results either, and no search has begun yet.
+ */
 export const AutoContentSearch = ({ trigger }: { trigger: () => void }) => {
-  const calledRef = useRef(false);
+  const triggerRef = useRef(trigger);
+  triggerRef.current = trigger;
   useEffect(() => {
-    if (!calledRef.current) {
-      calledRef.current = true;
-      trigger();
-    }
-  }, [trigger]);
+    const timer = setTimeout(() => triggerRef.current(), FOLDER_READ_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return null;
 };
 
@@ -156,6 +161,7 @@ export const NoResultsState = ({
   onSwitchToAi,
   onSearchContents,
   isContentSearching,
+  hint,
 }: {
   query: string;
   searchMode: SearchMode;
@@ -163,6 +169,8 @@ export const NoResultsState = ({
   onSwitchToAi?: () => void;
   onSearchContents?: () => void;
   isContentSearching?: boolean;
+  /** What could find more */
+  hint?: string;
 }) => {
   const { t } = useTranslation();
   const trimmed = query.trim();
@@ -197,6 +205,9 @@ export const NoResultsState = ({
       <span style={{ fontSize: '12px', textAlign: 'center' }}>
         {trimmed ? <>No files matching &apos;{query}&apos;</> : t('search.filters.noMatchingFiles')}
       </span>
+      {trimmed && hint && (
+        <span style={{ fontSize: '11px', maxWidth: '220px', textAlign: 'center' }}>{hint}</span>
+      )}
       {searchMode === 'local' && onSearchContents && (
         <button
           type="button"

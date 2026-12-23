@@ -59,6 +59,7 @@ const {
 
 vi.mock('@/lib/tauri-api', () => ({
   TauriAPI: {
+    getContentIndexSettings: vi.fn(() => Promise.resolve({ enabled: false })),
     readDirectory: vi.fn(() => Promise.resolve([])),
     indexDirectory: mockIndexDirectory,
     setSearchContext: mockSetSearchContext,
@@ -174,7 +175,21 @@ describe('Navigation Integration', () => {
       expect(deps.splitLayout.navigate).not.toHaveBeenCalled();
     });
 
-    it('indexes the directory on navigation', () => {
+    it('does not read the files of a visited folder without advanced features', () => {
+      vi.useFakeTimers();
+      const { result } = renderHook(() => useNavigation(createNavigationDeps()));
+      act(() => {
+        result.current.navigateToPath('C:\\Users\\Test\\Projects');
+      });
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      vi.useRealTimers();
+      expect(mockIndexDirectory).not.toHaveBeenCalled();
+    });
+
+    it('indexes the directory on navigation with advanced features', () => {
+      localStorage.setItem('xplorer:ui-state', JSON.stringify({ advancedFeatures: true }));
       vi.useFakeTimers();
       const deps = createNavigationDeps();
       const { result } = renderHook(() => useNavigation(deps));
@@ -190,6 +205,7 @@ describe('Navigation Integration', () => {
       vi.useRealTimers();
 
       expect(mockIndexDirectory).toHaveBeenCalledWith('C:\\Users\\Test\\Projects');
+      localStorage.removeItem('xplorer:ui-state');
     });
 
     it('sets the search context on navigation', () => {

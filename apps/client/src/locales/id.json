@@ -727,6 +727,53 @@
       "sponsorDescription": "Xplorer gratis dan open source. Jika Anda merasa berguna, pertimbangkan untuk mensponsori proyek ini agar pengembangan tetap berjalan. Setiap kontribusi, sekecil apa pun, sangat berarti.",
       "sponsorButton": "Sponsor di GitHub",
       "license": "Berlisensi AGPL-3.0. Dibuat dengan cinta."
+    },
+    "contentIndex": {
+      "title": "Cari di dalam dokumen",
+      "subtitle": "Menemukan file dari teks di dalamnya. Teks dibaca di latar belakang dan tetap berada di komputer ini. File cloud tidak pernah diunduh untuk ini.",
+      "state": {
+        "off": "Mati",
+        "starting": "Memulai…",
+        "working": "Membaca file…",
+        "idle": "Terbaru",
+        "paused": "Dijeda",
+        "full": "Batas ukuran indeks tercapai",
+        "error": "Berhenti karena kesalahan; segera dicoba lagi"
+      },
+      "summary": "{{done}} dari {{total}} file dapat dicari · {{size}}",
+      "pending": "{{count}} file menunggu",
+      "offline": "{{count}} file di disk yang tidak terhubung",
+      "cloudOnly": "{{count}} file hanya ada di cloud dan tidak dibaca",
+      "problems": "File tanpa teks yang dapat dicari",
+      "show": "tampilkan",
+      "hide": "sembunyikan",
+      "moreFiles": "…dan {{count}} lagi",
+      "problem": {
+        "no_text": "hanya gambar, biasanya hasil pindaian",
+        "locked": "dilindungi kata sandi",
+        "damaged": "rusak",
+        "too_large": "melebihi batas ukuran",
+        "unsupported": "format lama yang tidak dapat dibaca",
+        "not_text": "bukan teks, meski namanya demikian",
+        "limit_reached": "terlalu lama dibaca",
+        "crashed": "tidak dapat dibaca",
+        "unreadable": "tidak ada izin untuk membuka"
+      },
+      "pause": "Jeda",
+      "resume": "Lanjutkan",
+      "clear": "Matikan dan hapus",
+      "clearTitle": "Hapus indeks dokumen?",
+      "clearDesc": "Pencarian di dalam dokumen dimatikan dan yang sudah dibaca dihapus. File Anda tidak tersentuh.",
+      "actionError": "Tidak berhasil",
+      "kinds": "Yang dibaca",
+      "kind": {
+        "documents": "PDF, Word, Excel, dan PowerPoint",
+        "text": "File teks (TXT, Markdown, CSV, log)",
+        "code": "Kode sumber",
+        "data": "File data (JSON, XML, HTML…)"
+      },
+      "maxFile": "Lewati dokumen yang lebih besar dari",
+      "maxIndex": "Ukuran indeks terbesar"
     }
   },
   "tour": {
@@ -2208,7 +2255,7 @@
       "dateThisYear": "Tahun ini",
       "noMatchingFiles": "Tidak ada file yang cocok dengan filter aktif",
       "unavailableTitle": "Filter memerlukan folder ini untuk diindeks",
-      "unavailableHint": "Tambahkan folder ini di Pengaturan > Pengindeksan untuk memfilter berdasarkan ekstensi, ukuran, atau tanggal."
+      "unavailableHint": "Tambahkan folder ini di Pengaturan > Pencarian untuk memfilter berdasarkan ekstensi, ukuran, atau tanggal."
     },
     "results": {
       "offline": "Luring",
@@ -2218,7 +2265,13 @@
       "revealFailedDescription": "Gagal menampilkan di pengelola file: {{error}}",
       "revealFailedFallback": "Gagal menampilkan item ini di pengelola file."
     },
-    "options": "Opsi pencarian"
+    "options": "Opsi pencarian",
+    "content": {
+      "title": "Di dalam dokumen",
+      "searching": "Mencari di dalam dokumen…",
+      "found": "{{count}} di dalam dokumen",
+      "offHint": "Untuk mencari juga di dalam dokumen, aktifkan di Pengaturan > Pencarian."
+    }
   },
   "agentManager": {
     "sections": {
