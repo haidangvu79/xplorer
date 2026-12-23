@@ -304,7 +304,7 @@ export const stopAutoSync = async (): Promise<SyncResult> => await transport('st
 export const getAutoSyncStatus = async (): Promise<boolean> =>
   await transport('get_auto_sync_status');
 
-// ── Shell integration (Windows) ─────────────────────────────────────────────
+// ── Shell integration (Windows, macOS) ─────────────────────────────────────────────
 
 export const setDefaultFolderHandler = async (enable: boolean): Promise<void> =>
   await transport('set_default_folder_handler', { enable });
@@ -319,6 +319,10 @@ export const getShellIntegrationStatus = async (): Promise<{
   is_default_handler: boolean;
   context_menu_installed: boolean;
 }> => await transport('get_shell_integration_status', {});
+
+/** Folders and files macOS asked the app to show, handed over once */
+export const takeOpenedPaths = async (): Promise<{ path: string; is_dir: boolean }[]> =>
+  await transport('take_opened_paths', {});
 
 // ── Google Drive Operations ─────────────────────────────────────────────────
 

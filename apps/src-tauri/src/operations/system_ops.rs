@@ -1152,8 +1152,11 @@ pub async fn show_in_folder(path: String) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
+        // The Finder by name: this app may stand in for it (see macos_file_viewer),
+        // and would only be sent its own file back
         std::process::Command::new("open")
             .args(["-R", &path.to_string_lossy()])
+            .args(["--args", "-NSFileViewer", "com.apple.finder"])
             .spawn()
             .map_err(|e| format!("Failed to show in folder: {}", e))?;
     }

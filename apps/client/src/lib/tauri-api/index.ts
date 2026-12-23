@@ -371,6 +371,7 @@ export class TauriAPI {
   static addContextMenuEntry = system.addContextMenuEntry;
   static removeContextMenuEntry = system.removeContextMenuEntry;
   static getShellIntegrationStatus = system.getShellIntegrationStatus;
+  static takeOpenedPaths = system.takeOpenedPaths;
   static gdriveAuthenticate = system.gdriveAuthenticate;
   static gdriveDisconnect = system.gdriveDisconnect;
   static gdriveListAccounts = system.gdriveListAccounts;

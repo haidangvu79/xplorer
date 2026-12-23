@@ -279,10 +279,14 @@ pub fn set_default_folder_handler(enable: bool) -> Result<(), String> {
     {
         windows_impl::set_default_folder_handler(enable)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        super::macos_file_viewer::set_default(enable)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = enable;
-        Err("Setting default folder handler is only supported on Windows".to_string())
+        Err("Setting default folder handler is only supported on Windows and macOS".to_string())
     }
 }
 
@@ -316,7 +320,14 @@ pub fn get_shell_integration_status() -> Result<ShellIntegrationStatus, String> 
     {
         windows_impl::get_shell_integration_status()
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        Ok(ShellIntegrationStatus {
+            is_default_handler: super::macos_file_viewer::is_default(),
+            context_menu_installed: false,
+        })
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Ok(ShellIntegrationStatus {
             is_default_handler: false,
