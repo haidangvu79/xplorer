@@ -284,7 +284,7 @@ export const formatDate = (timestamp: number): string => {
   return date.toLocaleString();
 };
 
-const listDateFormats = new Map<string, Intl.DateTimeFormat>();
+const listDateFormats = new Map<string, (date: number) => string>();
 
 /** Short enough for a column: "Dec 18, 2026, 6:32 PM". */
 export const formatListDate = (timestamp: number): string => {
@@ -292,10 +292,13 @@ export const formatListDate = (timestamp: number): string => {
   const locale = i18n.language || 'en';
   let format = listDateFormats.get(locale);
   if (!format) {
-    format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+    // Together, some systems write "Dec 18, 2026 at 6:32 PM", too long for the column
+    const day = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+    const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
+    format = (date) => `${day.format(date)}, ${time.format(date)}`;
     listDateFormats.set(locale, format);
   }
-  return format.format(timestamp * 1000);
+  return format(timestamp * 1000);
 };
 
 /** "PDF Document", or "PDF file" where the system has no words for it. */
