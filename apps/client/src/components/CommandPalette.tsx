@@ -744,7 +744,7 @@ const CommandPaletteInner = ({
           <span>
             <kbd style={kbdStyle}>Esc</kbd> {t('commandPalette.closeAction')}
           </span>
-          <span style={{ marginLeft: 'auto' }}>
+          <span className="ml-auto flex items-center gap-1">
             <StarIcon filled={false} size={11} /> {t('commandPalette.favorite')}
           </span>
         </div>
