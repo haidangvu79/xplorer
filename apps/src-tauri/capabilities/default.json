@@ -33,7 +33,6 @@
     "dialog:default",
     "global-shortcut:default",
     "drag:default",
-    "updater:default",
     "process:default"
   ]
 }

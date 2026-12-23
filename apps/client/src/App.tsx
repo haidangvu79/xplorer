@@ -10,7 +10,6 @@ import { TauriAPI } from '@/lib/tauri-api';
 import { extensionHost } from '@/lib/extension-host';
 import { useToast } from '@/hooks/use-toast';
 import XtensionInstallDialog from '@/components/dialogs/XtensionInstallDialog';
-import UpdateBanner from '@/components/UpdateBanner';
 import { Toaster } from '@/components/ui/Toast';
 import './styles/tokyo-night.css';
 
@@ -125,7 +124,6 @@ const App = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <UpdateBanner />
       <ErrorBoundary>
         <Router />
       </ErrorBoundary>
