@@ -61,8 +61,8 @@ describe('useGridLayout', () => {
 
   describe('getEstimatedRowHeight', () => {
     const heightCases: Array<[string, number]> = [
-      ['large', 120],
-      ['medium', 100],
+      ['large', 140],
+      ['medium', 112],
       ['small', 48],
       ['tiles', 100],
       ['list', 36],
@@ -129,11 +129,11 @@ describe('useGridLayout', () => {
 
   describe('getItemSize', () => {
     const sizeCases: Array<[string, string]> = [
-      ['large', 'text-4xl'],
-      ['medium', 'text-2xl'],
+      ['large', 'text-6xl'],
+      ['medium', 'text-4xl'],
       ['small', 'text-lg'],
       ['tiles', 'text-2xl'],
-      ['list', 'text-sm'],
+      ['list', 'text-xl'],
       ['details', 'text-sm'],
       ['tree', 'text-sm'],
     ];

@@ -462,7 +462,7 @@ const FileGridItem = React.memo(
         {showSizeBadge && sizeBadgeInfo && <SizeBadge file={file} info={sizeBadgeInfo} />}
         <div className={isListView ? 'flex min-w-0 items-center gap-2' : 'contents'}>
           <div
-            className={`${itemSize} ${isGridView ? 'mb-2' : ''} flex-shrink-0`}
+            className={`${itemSize} ${isGridView ? 'mb-2' : 'flex'} flex-shrink-0`}
             style={folderColorHex ? { color: folderColorHex } : undefined}
           >
             {getFileIcon(file)}
@@ -474,7 +474,7 @@ const FileGridItem = React.memo(
             >
               {renderNameArea()}
             </div>
-            {file.name.endsWith('.chat') && !isRenaming && (
+            {file.name.endsWith('.chat') && !isRenaming && !isListView && (
               <span className="mt-0.5 inline-block rounded-full bg-xp-purple/20 px-1.5 py-0.5 text-2xs text-xp-purple">
                 Chat
               </span>

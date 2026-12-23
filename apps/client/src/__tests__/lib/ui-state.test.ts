@@ -158,9 +158,20 @@ describe('ui-state', () => {
     expect(loadSavedTheme()).toBe('nord');
   });
 
-  it('defaults coloured file icons to off when unset or unreadable', () => {
-    expect(loadColoredFileIcons()).toBe(false);
+  it('colours file icons when unset or unreadable', () => {
+    expect(loadColoredFileIcons()).toBe(true);
     localStorage.setItem(STORAGE_KEYS.UI_STATE, '{broken');
+    expect(loadColoredFileIcons()).toBe(true);
+  });
+
+  it('turns the redrawn icons on once, and changes nothing else for recent versions', () => {
+    save({ version: 2, coloredFileIcons: false, theme: 'glass', rightSidebarCollapsed: false });
+    migrateUiState();
+    expect(loadColoredFileIcons()).toBe(true);
+    expect(saved()).toEqual({ version: 3, theme: 'glass', rightSidebarCollapsed: false });
+
+    saveColoredFileIcons(false);
+    migrateUiState();
     expect(loadColoredFileIcons()).toBe(false);
   });
 

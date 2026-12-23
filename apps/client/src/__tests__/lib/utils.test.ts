@@ -618,54 +618,35 @@ describe('applyCustomThemeVars', () => {
 // ── getFileIcon ───────────────────────────────────────────────────────────
 
 describe('getFileIcon', () => {
-  const getIconProps = (entry: FileEntry): { className?: string; style?: React.CSSProperties } => {
-    const el = getFileIcon(entry);
-    expect(React.isValidElement(el)).toBe(true);
-    return (el as React.ReactElement<{ className?: string; style?: React.CSSProperties }>).props;
-  };
+  const getIconProps = (entry: FileEntry) =>
+    (getFileIcon(entry) as React.ReactElement<{ type: string; tint: string | null }>).props;
 
-  it('adds xp-file-icon marker and type colour class for files and folders', () => {
-    const dirProps = getIconProps(makeFile({ name: 'docs', path: '/docs', is_dir: true }));
-    expect(dirProps.className).toContain('xp-file-icon');
-    expect(dirProps.className).toContain('xp-file-icon-blue');
-    expect(dirProps.style).toBeUndefined();
-
-    const tsProps = getIconProps(makeFile({ name: 'app.ts' }));
-    expect(tsProps.className).toContain('xp-file-icon');
-    expect(tsProps.className).toContain('xp-file-icon-yellow');
-
-    const imgProps = getIconProps(makeFile({ name: 'photo.png' }));
-    expect(imgProps.className).toContain('xp-file-icon-purple');
-
-    const pdfProps = getIconProps(makeFile({ name: 'doc.pdf' }));
-    expect(pdfProps.className).toContain('xp-file-icon-red');
-
-    const jsonProps = getIconProps(makeFile({ name: 'data.json' }));
-    expect(jsonProps.className).toContain('xp-file-icon-green');
-
-    const zipProps = getIconProps(makeFile({ name: 'archive.zip' }));
-    expect(zipProps.className).toContain('xp-file-icon-orange');
-
-    const mp3Props = getIconProps(makeFile({ name: 'song.mp3' }));
-    expect(mp3Props.className).toContain('xp-file-icon-cyan');
-
-    const txtProps = getIconProps(makeFile({ name: 'notes.txt' }));
-    expect(txtProps.className).toContain('xp-file-icon-muted');
+  it('goes by the kind of file', () => {
+    const typeOf = (name: string, is_dir = false) => getIconProps(makeFile({ name, is_dir })).type;
+    expect(typeOf('docs', true)).toBe('folder');
+    expect(typeOf('Report.PDF')).toBe('pdf');
+    expect(typeOf('cv.docx')).toBe('word');
+    expect(typeOf('budget.xlsx')).toBe('sheet');
+    expect(typeOf('photo.heic')).toBe('image');
+    expect(typeOf('backup.tar.gz')).toBe('archive');
+    expect(typeOf('app.ts')).toBe('code');
+    expect(typeOf('unknown.zzz')).toBe('file');
+    expect(typeOf('Makefile')).toBe('file');
   });
 
-  it('always applies user-picked folder colour via inline style', () => {
+  it('knows Mac applications from folders', () => {
+    const typeOf = (name: string) => getIconProps(makeFile({ name, is_dir: true })).type;
+    expect(typeOf('Notes.app')).toBe('app');
+    expect(typeOf('app')).toBe('folder');
+    expect(typeOf('photos.zip')).toBe('folder');
+  });
+
+  it('passes on the colour the user gave a folder', () => {
     store['xplorer:folder-colors'] = JSON.stringify([
       { path: '/home/user/work', colorId: 'red', label: 'Urgent' },
     ]);
-    const coloredDir = getIconProps(
-      makeFile({ name: 'work', path: '/home/user/work', is_dir: true }),
-    );
-    expect(coloredDir.className).toContain('xp-file-icon');
-    expect(coloredDir.style).toEqual({ color: '#ef4444' });
-
-    const plainDir = getIconProps(
-      makeFile({ name: 'other', path: '/home/user/other', is_dir: true }),
-    );
-    expect(plainDir.style).toBeUndefined();
+    const work = makeFile({ name: 'work', path: '/home/user/work', is_dir: true });
+    expect(getIconProps(work).tint).toBe('#ef4444');
+    expect(getIconProps({ ...work, path: '/home/user/other' }).tint).toBeNull();
   });
 });
