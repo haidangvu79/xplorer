@@ -21,6 +21,8 @@ interface FolderViewSettingsResult {
   setSortOrder: (order: 'asc' | 'desc') => void;
   setGroupByDate: (enabled: boolean) => void;
   toggleSortOrder: () => void;
+  /** Sort by this field, or turn the order around if it already is */
+  sortByColumn: (field: SortField) => void;
 }
 
 // ── Defaults ──────────────────────────────────────────────────────────────────
@@ -74,6 +76,10 @@ const isDateGroupedFolder = (path: string): boolean => {
   return /\/(downloads|desktop|documents)\/?$/i.test(lowerPath);
 };
 
+/** Downloads keep the date their author gave them: what matters is when they came */
+const dateSortOf = (path: string): SortField =>
+  /[/\\]downloads[/\\]?$/i.test(path) ? 'dateAdded' : 'dateModified';
+
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
 /**
@@ -102,7 +108,7 @@ export const useFolderViewSettings = (
 
       return {
         viewMode: saved?.viewMode ?? globalViewMode ?? DEFAULT_VIEW_MODE,
-        sortBy: saved?.sortBy ?? (isDateFolder ? 'dateModified' : DEFAULT_SORT_BY),
+        sortBy: saved?.sortBy ?? (isDateFolder ? dateSortOf(path) : DEFAULT_SORT_BY),
         sortOrder: saved?.sortOrder ?? (isDateFolder ? 'desc' : DEFAULT_SORT_ORDER),
         groupByDate: saved?.groupByDate ?? (isDateFolder ? true : DEFAULT_GROUP_BY_DATE),
       };
@@ -187,6 +193,19 @@ export const useFolderViewSettings = (
     });
   }, [currentPath]);
 
+  const sortByColumn = useCallback(
+    (field: SortField) => {
+      if (field === sortBy) {
+        toggleSortOrder();
+        return;
+      }
+      setSortBy(field);
+      // The largest and the newest are what one looks for
+      setSortOrder(field === 'name' || field === 'type' ? 'asc' : 'desc');
+    },
+    [sortBy, setSortBy, setSortOrder, toggleSortOrder],
+  );
+
   return {
     viewMode,
     sortBy,
@@ -197,5 +216,6 @@ export const useFolderViewSettings = (
     setSortOrder,
     setGroupByDate,
     toggleSortOrder,
+    sortByColumn,
   };
 };

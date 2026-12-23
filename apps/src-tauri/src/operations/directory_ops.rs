@@ -1,3 +1,4 @@
+use crate::operations::finder_info;
 use crate::operations::types::*;
 use crate::operations::validate_file_path;
 use rayon::prelude::*;
@@ -46,6 +47,13 @@ pub async fn read_directory(path: String) -> Result<Vec<FileEntry>, String> {
                 let file_type = crate::file_lib::get_file_type(&path, is_dir);
                 let mime_type = crate::file_lib::get_mime_type(&path);
                 let is_readonly = metadata.permissions().readonly();
+                let added = finder_info::date_added(&path);
+                // A link would be described as one, not as what its name says
+                let kind = if metadata.is_symlink() {
+                    None
+                } else {
+                    finder_info::kind(&path, is_dir)
+                };
                 Some(FileEntry {
                     name,
                     path: path.to_string_lossy().to_string(),
@@ -59,6 +67,8 @@ pub async fn read_directory(path: String) -> Result<Vec<FileEntry>, String> {
                     file_type,
                     mime_type,
                     is_readonly,
+                    added,
+                    kind,
                 })
             })
             .collect();

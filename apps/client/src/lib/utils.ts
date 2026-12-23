@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { FileEntry, FolderSizeInfo } from '@/lib/tauri-api';
 import React from 'react';
+import i18n from '@/i18n';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { getFolderColorHex } from '@/lib/folder-colors';
 import {
@@ -377,10 +378,41 @@ export const formatDate = (timestamp: number): string => {
   return date.toLocaleString();
 };
 
+const listDateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** Short enough for a column: "Dec 18, 2026, 6:32 PM". */
+export const formatListDate = (timestamp: number): string => {
+  if (!timestamp || !isFinite(timestamp)) return '—';
+  const locale = i18n.language || 'en';
+  let format = listDateFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+    listDateFormats.set(locale, format);
+  }
+  return format.format(timestamp * 1000);
+};
+
+/** "PDF Document", or "PDF file" where the system has no words for it. */
+export const getFileKind = (file: FileEntry): string => {
+  if (file.kind) return file.kind;
+  if (file.is_dir) return i18n.t('common.folder');
+  const ext = /[^.]\.([^.]+)$/.exec(file.name)?.[1];
+  return ext
+    ? i18n.t('explorer.details.kindOfExtension', { ext: ext.toUpperCase() })
+    : i18n.t('common.file');
+};
+
 // Natural-sort collator: "file2" before "file10", case-insensitive
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
-export type SortField = 'name' | 'dateModified' | 'size' | 'dateCreated' | 'type' | 'extension';
+export type SortField =
+  | 'name'
+  | 'dateModified'
+  | 'dateAdded'
+  | 'size'
+  | 'dateCreated'
+  | 'type'
+  | 'extension';
 
 // File sorting utility
 export const sortFiles = (
@@ -404,6 +436,10 @@ export const sortFiles = (
         comparison = a.modified - b.modified;
         break;
 
+      case 'dateAdded':
+        comparison = getFileDate(a, 'added') - getFileDate(b, 'added');
+        break;
+
       case 'size': {
         const aExt = a as FileEntry & { folder_size?: { total_size: number } };
         const bExt = b as FileEntry & { folder_size?: { total_size: number } };
@@ -421,8 +457,8 @@ export const sortFiles = (
       }
 
       case 'type': {
-        const aType = a.file_type || '';
-        const bType = b.file_type || '';
+        const aType = a.kind || a.file_type || '';
+        const bType = b.kind || b.file_type || '';
         comparison = naturalCollator.compare(aType, bType);
         if (comparison === 0) {
           comparison = naturalCollator.compare(a.name, b.name);
@@ -448,83 +484,69 @@ export const sortFiles = (
   });
 };
 
-// ── Date-based file grouping (Windows Explorer–style) ───────────────────────
+// ── The date a list shows and groups by ─────────────────────────────────────
 
-export type DateGroup =
-  | 'Today'
-  | 'Yesterday'
-  | 'Earlier This Week'
-  | 'Last Week'
-  | 'Earlier This Month'
-  | 'Last Month'
-  | 'Older';
+export type DateField = 'added' | 'modified';
 
-const DATE_GROUP_ORDER: DateGroup[] = [
-  'Today',
-  'Yesterday',
-  'Earlier This Week',
-  'Last Week',
-  'Earlier This Month',
-  'Last Month',
-  'Older',
-];
+/**
+ * Which date matters in this list. A download keeps the date its author gave it,
+ * so the day it arrived says more, unless the user sorts by the other one.
+ */
+export const getDateField = (files: FileEntry[], sortBy?: SortField): DateField =>
+  sortBy !== 'dateModified' && files.some((f) => f.added) ? 'added' : 'modified';
 
-export const getDateGroup = (modifiedTimestamp: number): DateGroup => {
+export const getFileDate = (file: FileEntry, field: DateField): number =>
+  (field === 'added' ? file.added : undefined) ?? file.modified;
+
+// ── Date-based file grouping (like the Finder) ──────────────────────────────
+
+const DAY_MS = 86_400_000;
+
+/** Name of the group, and its place among the others: the newest is first. */
+export const getDateGroup = (timestamp: number): { rank: number; group: string } => {
+  if (!timestamp) return { rank: Infinity, group: i18n.t('explorer.dateGroup.none') };
   const now = new Date();
-  const modified = new Date(modifiedTimestamp * 1000);
+  const date = new Date(timestamp * 1000);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const yesterdayStart = todayStart - 86_400_000;
-
-  const modifiedMs = modified.getTime();
-
-  if (modifiedMs >= todayStart) return 'Today';
-  if (modifiedMs >= yesterdayStart) return 'Yesterday';
-
-  // Start of the week (Monday-based for consistency)
-  const dayOfWeek = (now.getDay() + 6) % 7; // 0=Mon, 6=Sun
-  const weekStart = todayStart - dayOfWeek * 86_400_000;
-  if (modifiedMs >= weekStart) return 'Earlier This Week';
-
-  const lastWeekStart = weekStart - 7 * 86_400_000;
-  if (modifiedMs >= lastWeekStart) return 'Last Week';
-
-  // Same month but before last week
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  if (modifiedMs >= monthStart) return 'Earlier This Month';
-
-  // Previous month
-  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
-  if (modifiedMs >= lastMonthStart) return 'Last Month';
-
-  return 'Older';
+  if (date.getTime() >= today) return { rank: 0, group: i18n.t('explorer.dateGroup.today') };
+  if (date.getTime() >= today - DAY_MS) {
+    return { rank: 1, group: i18n.t('explorer.dateGroup.yesterday') };
+  }
+  if (date.getTime() >= today - 7 * DAY_MS) {
+    return { rank: 2, group: i18n.t('explorer.dateGroup.previous7Days') };
+  }
+  if (date.getTime() >= today - 30 * DAY_MS) {
+    return { rank: 3, group: i18n.t('explorer.dateGroup.previous30Days') };
+  }
+  const years = now.getFullYear() - date.getFullYear();
+  if (years === 0) {
+    return {
+      rank: 4 + now.getMonth() - date.getMonth(),
+      group: date.toLocaleDateString(i18n.language, { month: 'long' }),
+    };
+  }
+  return { rank: 100 + years, group: String(date.getFullYear()) };
 };
 
 export interface FileGroup {
-  group: DateGroup;
+  group: string;
   files: FileEntry[];
 }
 
-export const groupFilesByDate = (files: FileEntry[]): FileGroup[] => {
-  const groups: Record<DateGroup, FileEntry[]> = {
-    Today: [],
-    Yesterday: [],
-    'Earlier This Week': [],
-    'Last Week': [],
-    'Earlier This Month': [],
-    'Last Month': [],
-    Older: [],
-  };
-
+/** Files keep their order within a group. */
+export const groupFilesByDate = (
+  files: FileEntry[],
+  field: DateField = 'modified',
+): FileGroup[] => {
+  const groups = new Map<number, FileGroup>();
   for (const file of files) {
-    const group = getDateGroup(file.modified);
-    groups[group].push(file);
+    const { rank, group } = getDateGroup(getFileDate(file, field));
+    const known = groups.get(rank);
+    if (known) known.files.push(file);
+    else groups.set(rank, { group, files: [file] });
   }
-
-  return DATE_GROUP_ORDER.filter((g) => groups[g].length > 0).map((g) => ({
-    group: g,
-    files: groups[g],
-  }));
+  return [...groups].sort(([a], [b]) => a - b).map(([, group]) => group);
 };
 
 // Built-in themes. The colours here only feed the swatches in theme pickers;
@@ -581,11 +603,15 @@ export const sortOptions: Record<
 > = {
   name: { id: 'name', name: 'Name', icon: cfgIcon(ArrowDownAZ) },
   dateModified: { id: 'dateModified', name: 'Date Modified', icon: cfgIcon(Calendar) },
+  dateAdded: { id: 'dateAdded', name: 'Date Added', icon: cfgIcon(Calendar) },
   dateCreated: { id: 'dateCreated', name: 'Date Created', icon: cfgIcon(Calendar) },
   size: { id: 'size', name: 'Size', icon: cfgIcon(HardDrive) },
   type: { id: 'type', name: 'Type', icon: cfgIcon(Tag) },
   extension: { id: 'extension', name: 'Extension', icon: cfgIcon(FileText) },
 };
+
+/** The list has all the columns the separate "details" view once had. */
+export const normalizeViewMode = (mode: string): string => (mode === 'details' ? 'list' : mode);
 
 // View modes configuration
 export const viewModes = {
@@ -595,7 +621,6 @@ export const viewModes = {
   tiles: { id: 'tiles', name: 'Tiles', icon: cfgIcon(LayoutPanelTop) },
   content: { id: 'content', name: 'Content View', icon: cfgIcon(FileText) },
   list: { id: 'list', name: 'List View', icon: cfgIcon(List) },
-  details: { id: 'details', name: 'Details View', icon: cfgIcon(Table) },
   tree: { id: 'tree', name: 'Tree View', icon: cfgIcon(FolderTree) },
   gallery: { id: 'gallery', name: 'Gallery', icon: cfgIcon(GalleryHorizontal) },
   column: { id: 'column', name: 'Column View', icon: cfgIcon(Columns) },

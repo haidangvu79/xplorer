@@ -8,6 +8,7 @@ import { formatFileSize } from '@/lib/utils';
 import { getFolderColorHex } from '@/lib/folder-colors';
 import { validateFileName } from '@/lib/validate-filename';
 import ThumbnailPreview from './ThumbnailPreview';
+import { ListCells } from './ListCells';
 
 // ─── Chat file display name helper ───────────────────────────────────────────
 
@@ -326,6 +327,8 @@ const FileGridItem = React.memo(
     onFileRightClick,
     getFolderSize,
     isCalculatingSize,
+    dateField = 'modified',
+    onCalculateFolderSize,
     showSizeBadge,
     sizeBadgeInfo,
     thumbnailUrl,
@@ -392,11 +395,16 @@ const FileGridItem = React.memo(
 
       return (
         <>
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 truncate" title={isListView ? file.name : undefined}>
             {file.name.endsWith('.chat') ? getChatDisplayName(file.name) : file.name}
           </span>
           <LockBadge isReadonly={file.is_readonly} />
           <GitStatusDot status={gitStatus} />
+          {isListView && tags.length > 0 && (
+            <span className="ml-1.5 shrink-0">
+              <TagDots tags={tags} />
+            </span>
+          )}
         </>
       );
     };
@@ -419,7 +427,7 @@ const FileGridItem = React.memo(
         } ${(() => {
           if (isGridView) return 'min-w-0 overflow-hidden p-3 text-center';
           if (isListView) {
-            return 'flex min-w-0 items-center space-x-2 overflow-hidden p-2 text-left';
+            return 'file-list-row h-full scroll-mt-10 overflow-hidden px-2 text-left';
           }
           return 'flex items-center space-x-3 overflow-hidden p-2';
         })()} `}
@@ -452,49 +460,62 @@ const FileGridItem = React.memo(
           />
         )}
         {showSizeBadge && sizeBadgeInfo && <SizeBadge file={file} info={sizeBadgeInfo} />}
-        <div
-          className={`${itemSize} ${isGridView ? 'mb-2' : ''} flex-shrink-0`}
-          style={folderColorHex ? { color: folderColorHex } : undefined}
-        >
-          {getFileIcon(file)}
-        </div>
-        <div className={`${isGridView ? 'w-full min-w-0' : 'min-w-0 flex-1'} select-none`}>
+        <div className={isListView ? 'flex min-w-0 items-center gap-2' : 'contents'}>
           <div
-            className={`font-medium text-xp-text ${isRenaming ? '' : 'overflow-hidden'} ${isListView ? 'text-xs' : 'text-sm'} ${isGridView ? 'justify-center' : ''} flex items-center`}
-            style={isRenaming ? { position: 'relative', overflow: 'visible' } : undefined}
+            className={`${itemSize} ${isGridView ? 'mb-2' : ''} flex-shrink-0`}
+            style={folderColorHex ? { color: folderColorHex } : undefined}
           >
-            {renderNameArea()}
+            {getFileIcon(file)}
           </div>
-          {file.name.endsWith('.chat') && !isRenaming && (
-            <span className="mt-0.5 inline-block rounded-full bg-xp-purple/20 px-1.5 py-0.5 text-[9px] text-xp-purple">
-              Chat
-            </span>
-          )}
-          {isGridView && !isRenaming && <TagDots tags={tags} />}
-          {!isGridView && !isListView && !isRenaming && (
-            <div className="flex items-center space-x-4 text-xs text-xp-text-muted">
-              <span>
-                {file.is_dir
-                  ? formatFolderSize(getFolderSize(file.path), isCalculatingSize(file.path))
-                  : formatFileSize(file.size)}
+          <div className={`${isGridView ? 'w-full min-w-0' : 'min-w-0 flex-1'} select-none`}>
+            <div
+              className={`font-medium text-xp-text ${isRenaming ? '' : 'overflow-hidden'} ${isListView ? 'text-[0.8125rem]' : 'text-sm'} ${isGridView ? 'justify-center' : ''} flex items-center`}
+              style={isRenaming ? { position: 'relative', overflow: 'visible' } : undefined}
+            >
+              {renderNameArea()}
+            </div>
+            {file.name.endsWith('.chat') && !isRenaming && (
+              <span className="mt-0.5 inline-block rounded-full bg-xp-purple/20 px-1.5 py-0.5 text-[9px] text-xp-purple">
+                Chat
               </span>
-              <span>{formatDate(file.modified)}</span>
-              <span className="capitalize">{file.file_type}</span>
-              <TagDots tags={tags} />
-            </div>
-          )}
-          {viewMode === 'content' && !isRenaming && (
-            <div className="mt-1 text-xs text-xp-text-muted">
-              <div>
-                {file.is_dir
-                  ? formatFolderSize(getFolderSize(file.path), isCalculatingSize(file.path))
-                  : formatFileSize(file.size)}
+            )}
+            {isGridView && !isRenaming && <TagDots tags={tags} />}
+            {!isGridView && !isListView && !isRenaming && (
+              <div className="flex items-center space-x-4 text-xs text-xp-text-muted">
+                <span>
+                  {file.is_dir
+                    ? formatFolderSize(getFolderSize(file.path), isCalculatingSize(file.path))
+                    : formatFileSize(file.size)}
+                </span>
+                <span>{formatDate(file.modified)}</span>
+                <span className="capitalize">{file.file_type}</span>
+                <TagDots tags={tags} />
               </div>
-              <div>{formatDate(file.modified)}</div>
-              <TagDots tags={tags} />
-            </div>
-          )}
+            )}
+            {viewMode === 'content' && !isRenaming && (
+              <div className="mt-1 text-xs text-xp-text-muted">
+                <div>
+                  {file.is_dir
+                    ? formatFolderSize(getFolderSize(file.path), isCalculatingSize(file.path))
+                    : formatFileSize(file.size)}
+                </div>
+                <div>{formatDate(file.modified)}</div>
+                <TagDots tags={tags} />
+              </div>
+            )}
+          </div>
         </div>
+        {isListView && (
+          <ListCells
+            file={file}
+            dateField={dateField}
+            formatFileSize={formatFileSize}
+            formatFolderSize={formatFolderSize}
+            getFolderSize={getFolderSize}
+            isCalculatingSize={isCalculatingSize}
+            onCalculateFolderSize={onCalculateFolderSize}
+          />
+        )}
         {/* Thumbnail preview tooltip (portal) */}
         {showThumb &&
           thumbnailUrl &&

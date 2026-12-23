@@ -237,25 +237,6 @@ describe('FileGrid', () => {
       expect(grid).toHaveClass('grid-cols-auto-fill-small');
     });
 
-    it('renders list view mode correctly', () => {
-      const listProps = { ...mockProps, viewMode: 'list' };
-      render(<FileGrid {...listProps} />);
-
-      const grid = document.querySelector('.grid');
-      expect(grid).toHaveClass('grid-cols-auto-fill-list');
-    });
-
-    it('renders details view mode with table structure', () => {
-      const detailsProps = { ...mockProps, viewMode: 'details' };
-      render(<FileGrid {...detailsProps} />);
-
-      // Details view should show column headers
-      expect(screen.getByText('nameCol')).toBeInTheDocument();
-      expect(screen.getByText('sizeCol')).toBeInTheDocument();
-      expect(screen.getByText('typeCol')).toBeInTheDocument();
-      expect(screen.getByText('modifiedCol')).toBeInTheDocument();
-    });
-
     it('renders tree view mode', () => {
       const treeProps = { ...mockProps, viewMode: 'tree' };
       render(<FileGrid {...treeProps} />);
@@ -277,29 +258,18 @@ describe('FileGrid', () => {
     });
 
     it('formats file sizes correctly', () => {
-      const detailsProps = { ...mockProps, viewMode: 'details' };
-      render(<FileGrid {...detailsProps} />);
+      const listProps = { ...mockProps, viewMode: 'list' };
+      render(<FileGrid {...listProps} />);
 
       expect(mockProps.formatFileSize).toHaveBeenCalledWith(1024);
       expect(mockProps.formatFileSize).toHaveBeenCalledWith(2048);
     });
 
     it('formats folder sizes correctly', () => {
-      const detailsProps = { ...mockProps, viewMode: 'details' };
-      render(<FileGrid {...detailsProps} />);
+      const listProps = { ...mockProps, viewMode: 'list' };
+      render(<FileGrid {...listProps} />);
 
       expect(mockProps.formatFolderSize).toHaveBeenCalled();
-    });
-
-    it('formats dates correctly', () => {
-      const detailsProps = { ...mockProps, viewMode: 'details' };
-      render(<FileGrid {...detailsProps} />);
-
-      // formatDate is called once per file; async effects may cause additional renders
-      expect(mockProps.formatDate.mock.calls.length).toBeGreaterThanOrEqual(3);
-      expect(mockProps.formatDate).toHaveBeenCalledWith(mockFiles[0].modified);
-      expect(mockProps.formatDate).toHaveBeenCalledWith(mockFiles[1].modified);
-      expect(mockProps.formatDate).toHaveBeenCalledWith(mockFiles[2].modified);
     });
   });
 
@@ -364,12 +334,11 @@ describe('FileGrid', () => {
       const propsWithoutSize = {
         ...mockProps,
         getFolderSize: vi.fn(() => null),
-        viewMode: 'details',
+        viewMode: 'list',
       };
 
       render(<FileGrid {...propsWithoutSize} />);
 
-      // In details view, folder size shows a "Calculate" button when there's no cached info
       expect(propsWithoutSize.getFolderSize).toHaveBeenCalled();
     });
   });

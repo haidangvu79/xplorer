@@ -11,7 +11,6 @@ describe('OperationBar', () => {
     medium: { id: 'medium', name: 'Medium Icons', icon: '🔷' },
     large: { id: 'large', name: 'Large Icons', icon: '🔶' },
     list: { id: 'list', name: 'List', icon: '📋' },
-    details: { id: 'details', name: 'Details', icon: '📊' },
   };
 
   const mockSortOptions: Record<string, { id: string; name: string; icon: React.ReactNode }> = {
@@ -175,7 +174,6 @@ describe('OperationBar', () => {
       expect(screen.getByText('Small Icons')).toBeInTheDocument();
       expect(screen.getByText('Large Icons')).toBeInTheDocument();
       expect(screen.getByText('List')).toBeInTheDocument();
-      expect(screen.getByText('Details')).toBeInTheDocument();
     });
 
     it('calls setViewMode when a view mode is selected', () => {

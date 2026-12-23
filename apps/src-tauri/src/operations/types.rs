@@ -12,6 +12,12 @@ pub struct FileEntry {
     pub mime_type: Option<String>,
     /// Whether the file/directory is read-only (permissions).
     pub is_readonly: bool,
+    /// When the file came into its folder, where the system knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added: Option<u64>,
+    /// The type in words, as the system calls it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -188,6 +194,8 @@ mod tests {
             file_type: "file".to_string(),
             mime_type: Some("text/plain".to_string()),
             is_readonly: false,
+            added: None,
+            kind: None,
         };
         let json = serde_json::to_string(&entry).unwrap();
         let deserialized: FileEntry = serde_json::from_str(&json).unwrap();
@@ -211,6 +219,8 @@ mod tests {
             file_type: "file".to_string(),
             mime_type: None,
             is_readonly: false,
+            added: None,
+            kind: None,
         };
         let json = serde_json::to_string(&entry).unwrap();
         let deserialized: FileEntry = serde_json::from_str(&json).unwrap();
@@ -228,6 +238,8 @@ mod tests {
             file_type: "directory".to_string(),
             mime_type: None,
             is_readonly: false,
+            added: None,
+            kind: None,
         };
         assert!(entry.is_dir);
         assert_eq!(entry.file_type, "directory");

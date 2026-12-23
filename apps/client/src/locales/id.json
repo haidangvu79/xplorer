@@ -194,7 +194,6 @@
     "mediumIcons": "Ikon sedang",
     "smallIcons": "Ikon kecil",
     "list": "Daftar",
-    "details": "Detail",
     "sortBy": "Urutkan",
     "name": "Nama",
     "dateModified": "Tanggal diubah",
@@ -311,7 +310,6 @@
       "defaultViewDesc": "Cara file ditampilkan secara default",
       "grid": "Grid",
       "list": "List",
-      "details": "Details",
       "showHidden": "Tampilkan File Tersembunyi",
       "showHiddenDesc": "Tampilkan file yang diawali titik",
       "fileExtensions": "Ekstensi File",
@@ -1447,7 +1445,6 @@
     "largeIcons": "Ikon Besar",
     "mediumIcons": "Ikon Sedang",
     "listView": "Tampilan Daftar",
-    "detailsView": "Tampilan Detail",
     "galleryView": "Tampilan Galeri",
     "treeView": "Tampilan Pohon",
     "togglePreview": "Tampilkan/Sembunyikan Panel Pratinjau",
@@ -2200,13 +2197,13 @@
     },
     "details": {
       "fileListAria": "File list",
-      "iconCol": "Icon",
       "nameCol": "Name",
       "sizeCol": "Size",
-      "typeCol": "Type",
-      "modifiedCol": "Modified",
-      "calculate": "Calculate",
-      "calculateTitle": "Click to calculate folder size"
+      "typeCol": "Jenis",
+      "modifiedCol": "Tanggal Diubah",
+      "calculateTitle": "Click to calculate folder size",
+      "addedCol": "Tanggal Ditambahkan",
+      "kindOfExtension": "File {{ext}}"
     },
     "quickLook": {
       "loadingImage": "Loading image...",
@@ -2225,6 +2222,13 @@
       "pressKey": "Press",
       "orKey": "or",
       "toClose": "to close"
+    },
+    "dateGroup": {
+      "today": "Hari Ini",
+      "yesterday": "Kemarin",
+      "previous7Days": "7 Hari Terakhir",
+      "previous30Days": "30 Hari Terakhir",
+      "none": "Tanpa Tanggal"
     }
   },
   "search": {

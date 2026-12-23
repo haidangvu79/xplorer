@@ -194,7 +194,6 @@
     "mediumIcons": "Medium icons",
     "smallIcons": "Small icons",
     "list": "List",
-    "details": "Details",
     "sortBy": "Sort by",
     "name": "Name",
     "dateModified": "Date modified",
@@ -311,7 +310,6 @@
       "defaultViewDesc": "How files are displayed by default",
       "grid": "Grid",
       "list": "List",
-      "details": "Details",
       "showHidden": "Show Hidden Files",
       "showHiddenDesc": "Display files starting with a dot",
       "fileExtensions": "File Extensions",
@@ -1447,7 +1445,6 @@
     "largeIcons": "Large Icons",
     "mediumIcons": "Medium Icons",
     "listView": "List View",
-    "detailsView": "Details View",
     "galleryView": "Gallery View",
     "treeView": "Tree View",
     "togglePreview": "Toggle Preview Panel",
@@ -2200,13 +2197,13 @@
     },
     "details": {
       "fileListAria": "File list",
-      "iconCol": "Icon",
       "nameCol": "Name",
       "sizeCol": "Size",
-      "typeCol": "Type",
-      "modifiedCol": "Modified",
-      "calculate": "Calculate",
-      "calculateTitle": "Click to calculate folder size"
+      "typeCol": "Kind",
+      "modifiedCol": "Date Modified",
+      "calculateTitle": "Click to calculate folder size",
+      "addedCol": "Date Added",
+      "kindOfExtension": "{{ext}} file"
     },
     "quickLook": {
       "loadingImage": "Loading image...",
@@ -2225,6 +2222,13 @@
       "pressKey": "Press",
       "orKey": "or",
       "toClose": "to close"
+    },
+    "dateGroup": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "previous7Days": "Previous 7 Days",
+      "previous30Days": "Previous 30 Days",
+      "none": "No Date"
     }
   },
   "search": {

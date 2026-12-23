@@ -110,12 +110,6 @@ export const useCommandPaletteCommands = ({
         action: () => setViewMode('list'),
       },
       {
-        id: 'view-details',
-        title: t('commands.detailsView'),
-        category: t('commands.categories.view'),
-        action: () => setViewMode('details'),
-      },
-      {
         id: 'view-gallery',
         title: t('commands.galleryView'),
         category: t('commands.categories.view'),

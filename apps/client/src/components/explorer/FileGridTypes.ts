@@ -1,5 +1,6 @@
 import React from 'react';
 import { FileEntry, FolderSizeInfo, FileTag } from '@/lib/tauri-api';
+import type { DateField } from '@/lib/utils';
 
 export interface ViewComponentProps {
   files: FileEntry[];
@@ -45,6 +46,10 @@ export interface FileGridItemProps {
   onFileRightClick: (file: FileEntry, event: React.MouseEvent) => void;
   getFolderSize: (path: string) => FolderSizeInfo | null;
   isCalculatingSize: (path: string) => boolean;
+  /** List view: the date to show */
+  dateField?: DateField;
+  /** List view: called when the user asks for the size of a folder */
+  onCalculateFolderSize?: (path: string) => void;
   /** When true, show a color-coded size percentile badge */
   showSizeBadge?: boolean;
   /** Size percentile info for this file (color, label, percentile) */

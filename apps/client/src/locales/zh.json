@@ -194,7 +194,6 @@
     "mediumIcons": "中图标",
     "smallIcons": "小图标",
     "list": "列表",
-    "details": "详细信息",
     "sortBy": "排序方式",
     "name": "名称",
     "dateModified": "修改日期",
@@ -311,7 +310,6 @@
       "defaultViewDesc": "文件的默认显示方式",
       "grid": "网格",
       "list": "列表",
-      "details": "详情",
       "showHidden": "显示隐藏文件",
       "showHiddenDesc": "显示以点号开头的文件",
       "fileExtensions": "文件扩展名",
@@ -1447,7 +1445,6 @@
     "largeIcons": "大图标",
     "mediumIcons": "中图标",
     "listView": "列表视图",
-    "detailsView": "详细视图",
     "galleryView": "画廊视图",
     "treeView": "树视图",
     "togglePreview": "切换预览面板",
@@ -2200,13 +2197,13 @@
     },
     "details": {
       "fileListAria": "File list",
-      "iconCol": "Icon",
       "nameCol": "Name",
       "sizeCol": "Size",
-      "typeCol": "Type",
-      "modifiedCol": "Modified",
-      "calculate": "Calculate",
-      "calculateTitle": "Click to calculate folder size"
+      "typeCol": "种类",
+      "modifiedCol": "修改日期",
+      "calculateTitle": "Click to calculate folder size",
+      "addedCol": "添加日期",
+      "kindOfExtension": "{{ext}} 文件"
     },
     "quickLook": {
       "loadingImage": "Loading image...",
@@ -2225,6 +2222,13 @@
       "pressKey": "Press",
       "orKey": "or",
       "toClose": "to close"
+    },
+    "dateGroup": {
+      "today": "今天",
+      "yesterday": "昨天",
+      "previous7Days": "过去 7 天",
+      "previous30Days": "过去 30 天",
+      "none": "无日期"
     }
   },
   "search": {
