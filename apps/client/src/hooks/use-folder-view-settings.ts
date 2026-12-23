@@ -52,11 +52,6 @@ const loadAllSettings = (): Record<string, FolderSettings> => {
   return {};
 };
 
-const getSettingsForPath = (path: string): FolderSettings | null => {
-  const all = loadAllSettings();
-  return all[path] ?? null;
-};
-
 const saveSettingsForPath = (path: string, settings: FolderSettings): void => {
   const all = loadAllSettings();
   all[path] = { ...all[path], ...settings };
@@ -66,6 +61,53 @@ const saveSettingsForPath = (path: string, settings: FolderSettings): void => {
     delete all[keys[0]];
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+};
+
+// ── Inheritance helpers ───────────────────────────────────────────────────────
+
+/**
+ * One spelling per folder, to compare paths: no trailing slash, and for Windows
+ * forward slashes in lower case. The POSIX root becomes an empty string.
+ * Null for anything but an absolute path, so also for `xplorer://`, `gdrive://`...
+ */
+const toFolderKey = (path: string): string | null => {
+  if (!/^([a-z]:|[\\/])/i.test(path)) return null;
+  const isWindows = /^([a-z]:|\\\\|\/\/)/i.test(path);
+  const key = isWindows ? path.replace(/\\/g, '/').toLowerCase() : path;
+  return key.replace(/\/+$/, '');
+};
+
+/** Keys of the folders above this one, closest first, up to `/`, the drive or the share */
+const getAncestorKeys = (path: string): string[] => {
+  const key = toFolderKey(path);
+  if (key === null) return [];
+
+  const rootLength = /^([a-z]:|\/\/[^/]+(\/[^/]+)?)/.exec(key)?.[0].length ?? 0;
+  const ancestors: string[] = [];
+  let current = key;
+  while (current.length > rootLength) {
+    current = current.slice(0, Math.max(current.lastIndexOf('/'), rootLength));
+    ancestors.push(current);
+  }
+  return ancestors;
+};
+
+/** View mode saved on the closest folder above this one that has any */
+export const findInheritedViewMode = (
+  path: string,
+  allSettings: Record<string, FolderSettings>,
+): string | undefined => {
+  const ancestors = getAncestorKeys(path);
+  if (ancestors.length === 0) return undefined;
+
+  const savedModes = new Map<string, string>();
+  for (const [savedPath, settings] of Object.entries(allSettings)) {
+    const key = toFolderKey(savedPath);
+    if (key !== null && settings?.viewMode) savedModes.set(key, settings.viewMode);
+  }
+
+  const closest = ancestors.find((ancestor) => savedModes.has(ancestor));
+  return closest === undefined ? undefined : savedModes.get(closest);
 };
 
 // ── Auto-detection helpers ────────────────────────────────────────────────────
@@ -90,9 +132,12 @@ const dateSortOf = (path: string): SortField =>
  * auto-detected defaults (date-grouped for Downloads/Desktop/Documents,
  * otherwise medium icons sorted by name ascending).
  *
+ * The view mode (and only it) is inherited: a folder without its own takes the
+ * one saved on the closest folder above it.
+ *
  * The `globalViewMode` parameter provides a baseline from the smart-view
- * auto-detection system — it's used only when no per-folder sort/group
- * settings exist yet.
+ * auto-detection system — it's used only when neither the folder nor any
+ * folder above it has a saved view mode.
  */
 export const useFolderViewSettings = (
   currentPath: string,
@@ -103,11 +148,16 @@ export const useFolderViewSettings = (
     (
       path: string,
     ): { viewMode: string; sortBy: SortField; sortOrder: 'asc' | 'desc'; groupByDate: boolean } => {
-      const saved = getSettingsForPath(path);
+      const allSettings = loadAllSettings();
+      const saved: FolderSettings | undefined = allSettings[path];
       const isDateFolder = isDateGroupedFolder(path);
 
       return {
-        viewMode: saved?.viewMode ?? globalViewMode ?? DEFAULT_VIEW_MODE,
+        viewMode:
+          saved?.viewMode ??
+          findInheritedViewMode(path, allSettings) ??
+          globalViewMode ??
+          DEFAULT_VIEW_MODE,
         sortBy: saved?.sortBy ?? (isDateFolder ? dateSortOf(path) : DEFAULT_SORT_BY),
         sortOrder: saved?.sortOrder ?? (isDateFolder ? 'desc' : DEFAULT_SORT_ORDER),
         groupByDate: saved?.groupByDate ?? (isDateFolder ? true : DEFAULT_GROUP_BY_DATE),
@@ -139,14 +189,15 @@ export const useFolderViewSettings = (
   }, [currentPath, computeDefaults]);
 
   // Sync viewMode when globalViewMode (from useSmartView) changes for this path
-  // Only apply if the user hasn't explicitly saved settings for this folder
+  // Only apply if the user hasn't saved a view mode for this folder or one above it
   const prevGlobalViewRef = useRef(globalViewMode);
   useEffect(() => {
     if (prevGlobalViewRef.current === globalViewMode) return;
     prevGlobalViewRef.current = globalViewMode;
 
-    const saved = getSettingsForPath(currentPath);
-    if (!saved?.viewMode) {
+    const allSettings = loadAllSettings();
+    const saved: FolderSettings | undefined = allSettings[currentPath];
+    if (!saved?.viewMode && !findInheritedViewMode(currentPath, allSettings)) {
       setViewModeState(globalViewMode);
     }
   }, [globalViewMode, currentPath]);
