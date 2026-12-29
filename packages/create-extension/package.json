@@ -19,7 +19,7 @@
     "url": "https://github.com/your-repo/xplorer"
   },
   "dependencies": {
-    "chalk": "^5.3.0",
+    "chalk": "^6.0.1",
     "inquirer": "^9.2.0",
     "fs-extra": "^11.2.0",
     "commander": "^11.0.0",
