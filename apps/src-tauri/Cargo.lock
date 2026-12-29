@@ -7892,7 +7892,7 @@ dependencies = [
  "argon2",
  "base64 0.22.1",
  "bincode",
- "bzip2 0.4.4",
+ "bzip2 0.6.1",
  "chrono",
  "crossbeam",
  "dashmap",
